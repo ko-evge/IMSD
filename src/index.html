@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IMS2 — Warehouse Management System‌‍‌‌‍‍‍‍‌‍‌‌‍‍‌‌‌‍‌‌‌‍‌‍‌‍‌‍‌‍‍‌‌‍‌‍‌‌‍‍‌‍‌‌‍‍‍‍‌‍‌‌‌‍‍‌‌‍‌‍‌‍‌‌</title>
+
+  <!-- UIKit Styles -->
+  <link rel="stylesheet" href="UIKit/styles/components.css?v=34">
+  <link rel="stylesheet" id="theme-link">
+  <script>
+    // Синхронно, до отрисовки — иначе страница на миг мигнёт дефолтной темой
+    // (FOUC) перед тем, как применится сохранённый выбор пользователя.
+    document.getElementById('theme-link').href =
+      'UIKit/styles/' + (localStorage.getItem('ims2Theme') || 'modern') + '.css?v=47';
+  </script>
+
+  <!-- Cache bust for JS changes -->
+  <script>const APP_VERSION = '6.7-' + Date.now();</script>
+
+  <!-- App Styles -->
+  <link rel="stylesheet" href="app.css?v=8">
+</head>
+<body>
+  <div id="app"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

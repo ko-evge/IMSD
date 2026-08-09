@@ -1,0 +1,49 @@
+<!-- PForm2 template -->
+<table>
+  <tr><td>{header}</td><td></td><td></td></tr>
+  <tr><td></td><td style="width:93px;">{$logo}</td><td style="width:407px;">{$company_name}</td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:16px;white-space:nowrap;border-top:2px solid #555;border-left:2px solid #555;">{$tr_title}</td><td style="border-top:2px solid #555;border-right:2px solid #555;"></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;border-bottom:2px solid #555;">{$tr_date}:</td><td style="font-size:11px;border-right:2px solid #555;border-bottom:2px solid #555;">{$today}</td></tr>
+  <tr><td></td><td></td><td></td></tr>
+  <tr><td>{/}</td><td></td><td></td></tr>
+</table>
+<!-- Колонки: # 30 + Product 350 + Code 100 + Sell Price 90 + Cost 90 = 660px, единая ширина
+     для колонок и итоговой строки в обоих режимах. -->
+<!-- Short: один изделие — одна строка -->
+<table>
+  <tr><td>{colheads_short}</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:30px;">{$tr_num}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:350px;">{$tr_product}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:100px;">{$tr_code}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:90px;">{$tr_sellprice}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:90px;">{$tr_cost}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{product_short}</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-size:11px;text-align:center;width:30px;background-color:{$rowbg};">{$seq}</td><td style="font-size:11px;width:350px;background-color:{$rowbg};">{$im_iz}</td><td style="font-size:11px;text-align:center;width:100px;background-color:{$rowbg};">{$km_iz}</td><td style="font-size:11px;text-align:right;width:90px;background-color:{$rowbg};">{$st_izs:z,f2}</td><td style="font-size:11px;text-align:right;width:90px;background-color:{$rowbg};">{$sb_izs:z,f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<!-- Full: изделие + под ним список компонентов -->
+<table>
+  <tr><td>{colheads_full}</td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:30px;">{$tr_num}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:350px;">{$tr_product}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:100px;">{$tr_code}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:90px;">{$tr_sellprice}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:90px;">{$tr_cost}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{product_full}</td><td></td><td></td><td></td></tr>
+  <tr><td></td><td colspan="5" style="font-weight:bold;font-size:12px;color:#333;background-color:#e8eaf2;padding:4px 6px;border:1px solid #555;"><span style="float:left">{$seq}. {$im_iz}</span><span style="float:right">{$tr_code}: {$km_iz}</span></td></tr>
+  <tr><td></td><td style="font-size:10px;width:30px;"></td><td style="font-size:10px;text-align:right;width:350px;"></td><td style="font-size:10px;text-align:center;width:100px;"></td><td style="font-size:10px;text-align:right;width:90px;">{$tr_sell}: {$st_izs:z,f2}</td><td style="font-size:10px;text-align:right;width:90px;">{$tr_cost}: {$sb_izs:z,f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{component_row}</td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-size:10px;text-align:center;width:30px;background-color:{$rowbg};color:#999;">{$comp_seq}</td><td style="font-size:11px;width:350px;padding-left:16px;background-color:{$rowbg};">— {$comp_name}</td><td style="font-size:11px;text-align:center;width:100px;background-color:{$rowbg};">{$comp_code}</td><td style="font-size:11px;text-align:right;width:90px;background-color:{$rowbg};">{$comp_qty:z,f0}</td><td style="font-size:11px;text-align:right;width:90px;background-color:{$rowbg};">{$comp_cost:z,f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{endReport_short}</td><td></td></tr>
+  <tr><td></td><td style="font-size:11px;text-align:center;background-color:#f6f5f4;border:1px solid #555;width:660px;">{$tr_products}: {$count}</td></tr>
+  <tr><td>{/}</td><td></td></tr>
+</table>
+<table>
+  <tr><td>{endReport_full}</td><td></td></tr>
+  <tr><td></td><td style="font-size:11px;text-align:center;background-color:#f6f5f4;border:1px solid #555;width:660px;">{$tr_products}: {$count}   {$tr_complines}: {$comp_count}</td></tr>
+  <tr><td>{/}</td><td></td></tr>
+</table>

@@ -1,0 +1,22 @@
+<!-- PForm2 template -->
+<table>
+  <tr><td>{header}</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="width:93px;">{$logo}</td><td style="width:167px;">{$company_name}</td><td style="width:100px;"></td><td></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:16px;white-space:nowrap;" colspan="2">{$tr_title}</td><td style="font-size:11px;text-align:right;">{$tr_asof} {$report_date}</td><td></td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{colheads}</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:230px;">{$tr_company}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:100px;">{$tr_theyowe}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:100px;">{$tr_weowe}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:100px;">{$tr_net}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{data}</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-size:11px;width:230px;">{$ps_name}</td><td style="font-size:11px;text-align:right;width:100px;">{$they_owe:SUM(1),z,f2}</td><td style="font-size:11px;text-align:right;width:100px;">{$we_owe:SUM(1),z,f2}</td><td style="font-size:11px;text-align:right;width:100px;">{$net:SUM(1),f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{endReport}</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="background-color:#f6f5f4;border-top:1px solid #555;border-left:1px solid #555;border-bottom:1px solid #555;width:230px;">{$tr_total}:</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:100px;">{$SUM($they_owe,1):f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:100px;">{$SUM($we_owe,1):f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border-top:1px solid #555;border-right:1px solid #555;border-bottom:1px solid #555;width:100px;">{$SUM($net,1):f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+</table>

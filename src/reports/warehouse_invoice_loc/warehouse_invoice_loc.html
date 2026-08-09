@@ -1,0 +1,35 @@
+<!-- PForm2 template -->
+<table>
+  <tr><td>{header}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="width:93px;">{$logo}</td><td style="width:167px;">{$company_name}</td><td style="width:40px;"></td><td style="width:56px;"></td><td></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:16px;white-space:nowrap;border-top:2px solid #555;border-left:2px solid #555;width:93px;">{$tr_title}</td><td style="border-top:2px solid #555;width:167px;"></td><td style="border-top:2px solid #555;width:40px;"></td><td style="border-top:2px solid #555;width:56px;"></td><td style="border-top:2px solid #555;border-right:2px solid #555;"></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;width:93px;">{$tr_docnum}:</td><td style="font-weight:bold;width:167px;">{$doc_number}</td><td style="width:40px;"></td><td style="font-weight:bold;font-size:11px;width:56px;">{$tr_date}:</td><td style="font-weight:bold;font-size:11px;border-right:2px solid #555;">{$doc_date}</td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;width:93px;">{$tr_supplier}:</td><td style="width:167px;">{$supplier}</td><td style="width:40px;"></td><td style="width:56px;"></td><td style="border-right:2px solid #555;"></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;width:93px;">{$tr_warehouse}:</td><td style="font-size:11px;width:167px;">{$warehouse}</td><td style="width:40px;"></td><td style="font-weight:bold;font-size:11px;width:56px;">{$tr_order}:</td><td style="font-size:11px;border-right:2px solid #555;">{$order_num}</td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;border-bottom:2px solid #555;width:93px;">{$tr_comment}:</td><td style="font-size:11px;border-bottom:2px solid #555;width:167px;">{$comment}</td><td style="border-bottom:2px solid #555;width:40px;"></td><td style="border-bottom:2px solid #555;width:56px;"></td><td style="border-right:2px solid #555;border-bottom:2px solid #555;"></td></tr>
+  <tr><td></td><td style="width:93px;"></td><td style="width:167px;"></td><td style="width:40px;"></td><td style="width:56px;"></td><td></td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{colheads}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:20px;">{$tr_num}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:100px;">{$tr_part}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:200px;">{$tr_description}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:60px;">{$tr_qty}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:45px;">{$tr_unit}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:80px;">{$tr_price}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:90px;">{$tr_total_col}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{data}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-size:11px;text-align:center;width:20px;">{$__rownum__}</td><td style="font-size:11px;width:100px;">{$part_no}</td><td style="font-size:11px;width:200px;">{$description}</td><td style="font-size:11px;text-align:right;width:60px;">{$qty:SUM(1),f2}</td><td style="font-size:11px;text-align:center;width:45px;">{$unit}</td><td style="font-size:11px;text-align:right;width:80px;">{$price:f2}</td><td style="font-size:11px;text-align:right;width:90px;">{$total:SUM(1),f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{subdata}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td></td><td style="font-size:10px;color:#555;" colspan="6">S/N: {$serial_no}&nbsp;&nbsp;{$part_no_s}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{endReport}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="border-top:1px solid #555;border-left:1px solid #555;border-bottom:1px solid #555;width:20px;"></td><td style="border-top:1px solid #555;border-bottom:1px solid #555;width:100px;">{$tr_total}:</td><td style="border-top:1px solid #555;border-bottom:1px solid #555;width:200px;"></td><td style="font-size:11px;text-align:right;border-top:1px solid #555;border-bottom:1px solid #555;width:60px;">{$SUM($qty,1):f2}</td><td style="border-top:1px solid #555;border-bottom:1px solid #555;width:45px;"></td><td style="border-top:1px solid #555;border-bottom:1px solid #555;width:80px;"></td><td style="font-size:11px;text-align:right;border-top:1px solid #555;border-right:1px solid #555;border-bottom:1px solid #555;width:90px;">{$SUM($total,1):f2}</td></tr>
+  <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td colspan="3" style="font-size:11px;">{$tr_received} ___________________</td><td></td><td colspan="3" style="font-size:11px;">{$tr_authorized} ___________________</td></tr>
+  <tr><td></td><td colspan="3" style="font-size:11px;">{$tr_date}: ___________________</td><td></td><td colspan="3" style="font-size:11px;">{$tr_date}: ___________________</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>

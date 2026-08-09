@@ -1,0 +1,16 @@
+<!-- PForm2 template -->
+<table>
+  <tr style="height:28px"><td>{title}</td><td style="font-weight:bold;background-color:#dce6f1;">Report for period: {$period}</td><td style="background-color:#dce6f1;"></td><td style="width:90px;background-color:#dce6f1;"></td><td style="width:110px;background-color:#dce6f1;"></td></tr>
+  <tr><td>{/}</td><td></td><td></td><td style="width:90px;"></td><td style="width:110px;"></td></tr>
+  <tr><td></td><td></td><td></td><td style="width:90px;"></td><td style="width:110px;"></td></tr>
+  <tr><td>{colhdr}</td><td style="font-weight:bold;text-align:center;background-color:#ededed;">#</td><td style="font-weight:bold;background-color:#ededed;">Description</td><td style="width:90px;font-weight:bold;text-align:center;background-color:#ededed;">Qty</td><td style="width:110px;font-weight:bold;text-align:right;background-color:#ededed;">Amount</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td style="width:90px;"></td><td style="width:110px;"></td></tr>
+  <tr><td>{item}</td><td style="text-align:center;">{$__rownum__}</td><td>{$name}</td><td style="width:90px;text-align:right;">{$qty:SUM(2),f2,z}</td><td style="width:110px;text-align:right;">{$amount:SUM(2),f2,z}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td style="width:90px;"></td><td style="width:110px;"></td></tr>
+  <tr><td></td><td></td><td></td><td style="width:90px;"></td><td style="width:110px;"></td></tr>
+  <tr><td>{footer}</td><td style="font-weight:bold;background-color:#e2efda;">Total:</td><td style="background-color:#e2efda;"></td><td style="width:90px;font-weight:bold;text-align:right;background-color:#e2efda;">{$SUM($qty,1):f2}</td><td style="width:110px;font-weight:bold;text-align:right;background-color:#e2efda;">{$SUM($amount,1):f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td style="width:90px;"></td><td style="width:110px;"></td></tr>
+  <tr><td></td><td></td><td></td><td style="width:90px;"></td><td style="width:110px;"></td></tr>
+  <tr style="height:26px"><td>{total}</td><td style="font-weight:bold;background-color:#fff2cc;">GRAND TOTAL:</td><td style="background-color:#fff2cc;"></td><td style="width:90px;font-weight:bold;text-align:right;background-color:#fff2cc;">{$SUM($qty,2):f2}</td><td style="width:110px;font-weight:bold;text-align:right;background-color:#fff2cc;">{$SUM($amount,2):f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td style="width:90px;"></td><td style="width:110px;"></td></tr>
+</table>

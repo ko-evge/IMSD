@@ -1,0 +1,85 @@
+<!-- PForm2 template -->
+<table>
+  <tr><td>{header}</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="width:93px;">{$logo}</td><td style="width:167px;">{$company_name}</td><td style="width:150px;"></td><td></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:16px;white-space:nowrap;border-top:2px solid #555;border-left:2px solid #555;">{$tr_title}</td><td style="border-top:2px solid #555;"></td><td style="border-top:2px solid #555;"></td><td style="border-top:2px solid #555;border-right:2px solid #555;"></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;">{$tr_projnum}:</td><td style="font-weight:bold;">{$doc_number}</td><td style="font-weight:bold;font-size:11px;">{$tr_start}:</td><td style="font-weight:bold;font-size:11px;border-right:2px solid #555;">{$dt_start}</td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;border-bottom:2px solid #555;">{$tr_end}:</td><td style="font-size:11px;border-bottom:2px solid #555;">{$dt_end}</td><td style="border-bottom:2px solid #555;"></td><td style="border-right:2px solid #555;border-bottom:2px solid #555;"></td></tr>
+  <tr><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{products_colheads}</td><td></td><td></td></tr>
+  <tr>
+    <td></td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#ddeedd;border:1px solid #555;width:290px;">{$tr_products}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#ddeedd;border:1px solid #555;width:80px;">{$tr_qty}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{products_data}</td><td></td><td></td></tr>
+  <tr>
+    <td></td>
+    <td style="font-size:11px;width:290px;">{$prod_name}</td>
+    <td style="font-size:11px;text-align:right;width:80px;">{$prod_qty:f2}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{colheads}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr>
+    <td></td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:28px;">{$tr_num}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:230px;">{$tr_component}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:70px;">{$tr_needed}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:70px;">{$tr_instock}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:70px;">{$tr_toorder}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:80px;">{$tr_cost}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{data}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr>
+    <td></td>
+    <td style="{$rowbg}border-top:2px solid #888;padding-top:5px;font-size:11px;text-align:center;width:28px;">{$__rownum__,3}</td>
+    <td style="{$rowbg}border-top:2px solid #888;padding-top:5px;font-size:11px;width:230px;">{$component}</td>
+    <td style="{$rowbg}border-top:2px solid #888;padding-top:5px;font-size:11px;text-align:right;width:70px;">{$needed:SUM(1),f2}</td>
+    <td style="{$rowbg}border-top:2px solid #888;padding-top:5px;font-size:11px;text-align:right;width:70px;">{$in_stock:f2}</td>
+    <td style="{$rowbg}border-top:2px solid #888;padding-top:5px;font-size:11px;text-align:right;width:70px;color:#c0392b;">{$to_order:f2,z}<span style="display:none">{$to_order_cost:SUM(1)}</span></td>
+    <td style="{$rowbg}border-top:2px solid #888;padding-top:5px;font-size:11px;text-align:right;width:80px;">{$cost:SUM(1),f2}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{subdata}</td><td></td></tr>
+  <tr>
+    <td></td>
+    <td style="font-size:9px;font-style:italic;color:#555;text-align:right;padding-right:8px;width:230px;">{$used_in_product}</td>
+    <td style="font-size:9px;text-align:right;width:70px;">{$used_in_needed:f2,z}</td>
+  </tr>
+  <tr><td>{/}</td><td></td></tr>
+</table>
+<table>
+  <tr><td>{endReport}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr>
+    <td></td>
+    <td style="background-color:#f6f5f4;border-top:1px solid #555;border-left:1px solid #555;width:28px;"></td>
+    <td style="background-color:#f6f5f4;border-top:1px solid #555;width:230px;">{$tr_totalcost}</td>
+    <td style="background-color:#f6f5f4;border-top:1px solid #555;width:70px;"></td>
+    <td style="background-color:#f6f5f4;border-top:1px solid #555;width:70px;"></td>
+    <td style="background-color:#f6f5f4;border-top:1px solid #555;width:70px;"></td>
+    <td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border-top:1px solid #555;border-right:1px solid #555;width:80px;">{$SUM($cost,1):f2}</td>
+  </tr>
+  <tr>
+    <td></td>
+    <td style="background-color:#f6f5f4;border-left:1px solid #555;border-bottom:1px solid #555;width:28px;"></td>
+    <td style="background-color:#f6f5f4;border-bottom:1px solid #555;width:230px;">{$tr_toordercost}</td>
+    <td style="background-color:#f6f5f4;border-bottom:1px solid #555;width:70px;"></td>
+    <td style="background-color:#f6f5f4;border-bottom:1px solid #555;width:70px;"></td>
+    <td style="background-color:#f6f5f4;border-bottom:1px solid #555;width:70px;"></td>
+    <td style="font-weight:bold;font-size:11px;text-align:right;color:#c0392b;background-color:#f6f5f4;border-right:1px solid #555;border-bottom:1px solid #555;width:80px;">{$SUM($to_order_cost,1):f2}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>

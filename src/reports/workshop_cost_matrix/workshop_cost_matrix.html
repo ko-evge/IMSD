@@ -1,0 +1,92 @@
+<!-- PForm2 template -->
+<table>
+  <tr><td>{header}</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="width:93px;">{$logo}</td><td style="width:167px;">{$company_name}</td><td style="width:150px;"></td><td></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:16px;white-space:nowrap;border-top:2px solid #555;border-left:2px solid #555;">{$tr_title}</td><td style="border-top:2px solid #555;"></td><td style="border-top:2px solid #555;"></td><td style="border-top:2px solid #555;border-right:2px solid #555;"></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;">{$tr_docnum}:</td><td style="font-weight:bold;">{$doc_number}</td><td style="font-weight:bold;font-size:11px;">{$tr_date}:</td><td style="font-weight:bold;font-size:11px;border-right:2px solid #555;">{$doc_date}</td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;border-bottom:2px solid #555;">{$tr_warehouse}:</td><td style="font-size:11px;border-bottom:2px solid #555;">{$warehouse}</td><td style="border-bottom:2px solid #555;"></td><td style="border-right:2px solid #555;border-bottom:2px solid #555;"></td></tr>
+  <tr><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{products_colheads}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr>
+    <td></td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#ddeedd;border:1px solid #555;width:190px;">{$tr_products_batch}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#ddeedd;border:1px solid #555;width:70px;">{$tr_qty}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#ddeedd;border:1px solid #555;width:80px;">{$tr_components}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#ddeedd;border:1px solid #555;width:70px;">{$tr_charges}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#ddeedd;border:1px solid #555;width:80px;">{$tr_unit_cost}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{products_data}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr>
+    <td></td>
+    <td style="font-size:11px;width:190px;">{$prod_name}</td>
+    <td style="font-size:11px;text-align:right;width:70px;">{$prod_qty:f2}</td>
+    <td style="font-size:11px;text-align:right;width:80px;">{$prod_component_cost:f2}</td>
+    <td style="font-size:11px;text-align:right;width:70px;">{$prod_charges_cost:f2,z}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:right;width:80px;">{$prod_unit_cost:f2}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{colheads}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr>
+    <td></td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:28px;">{$tr_num}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:290px;">{$tr_component}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:70px;">{$tr_qty}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:70px;">{$tr_price}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:80px;">{$tr_cost}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<!-- border-top:2px + padding-top:5px на каждой td строки — граница начала новой
+     группы компонента (компонент + его under-строки в subdata ниже). Без этого
+     соседние компоненты визуально сливались (пользователь путал "used in" строку
+     ПРЕДЫДУЩЕГО компонента со следующим номером — см. историю правок 2026-07). -->
+<table>
+  <tr><td>{data}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr>
+    <td></td>
+    <td style="{$rowbg}border-top:2px solid #888;padding-top:5px;font-size:11px;text-align:center;width:28px;">{$__rownum__,3}</td>
+    <td style="{$rowbg}border-top:2px solid #888;padding-top:5px;font-size:11px;width:290px;">{$component}</td>
+    <td style="{$rowbg}border-top:2px solid #888;padding-top:5px;font-size:11px;text-align:right;width:70px;">{$qty:SUM(1),f2}</td>
+    <td style="{$rowbg}border-top:2px solid #888;padding-top:5px;font-size:11px;text-align:right;width:70px;">{$price:f2}</td>
+    <td style="{$rowbg}border-top:2px solid #888;padding-top:5px;font-size:11px;text-align:right;width:80px;">{$cost:SUM(1),f2}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<!-- Нет своей строки заголовков (subcolheads) намеренно — см. workshop_cost_matrix.php:
+     "used in / qty / cost share" убрали по просьбе пользователя, компонент сам по
+     себе достаточно вводит разбивку. Порядок чисел слева направо: needed (сколько
+     нужно по рецепту BOM) → qty (сколько реально забрали со склада, может отличаться
+     при нехватке) → cost (стоимость реально забранного). Все три через f2,z —
+     подавляем "0,00" (пусто), но саму строку изделия не прячем (см. usedInRows()
+     в .php: "его там не может быть" — прячем только если needed=0 И qty=0 И cost=0). -->
+<table>
+  <tr><td>{subdata}</td><td></td><td></td><td></td></tr>
+  <tr>
+    <td></td>
+    <td style="font-size:9px;font-style:italic;color:#555;text-align:right;padding-right:8px;width:230px;">{$used_in_product}</td>
+    <td style="font-size:9px;text-align:right;width:60px;">{$used_in_needed:f2,z}</td>
+    <td style="font-size:9px;text-align:right;width:60px;">{$used_in_qty:f2,z}</td>
+    <td style="font-size:9px;text-align:right;width:80px;">{$used_in_cost:f2,z}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{endReport}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr>
+    <td></td>
+    <td style="background-color:#f6f5f4;border-top:1px solid #555;border-left:1px solid #555;border-bottom:1px solid #555;width:28px;"></td>
+    <td style="background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:290px;">{$tr_total_cost}</td>
+    <td style="background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:70px;"></td>
+    <td style="background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:70px;"></td>
+    <td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border-top:1px solid #555;border-right:1px solid #555;border-bottom:1px solid #555;width:80px;">{$SUM($cost,1):f2}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>

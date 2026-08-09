@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IMS — Business Logic</title>
+<style>
+
+@page {
+    size: A4;
+    margin: 15mm 15mm 15mm 15mm;
+}
+
+body {
+    font-family: 'Arial', 'Helvetica', sans-serif;
+    font-size: 9.5pt;
+    line-height: 1.35;
+    color: #1a1a1a;
+    background: white;
+}
+
+h1 {
+    font-size: 16pt;
+    font-weight: bold;
+    color: #1a1a1a;
+    margin-top: 14pt;
+    margin-bottom: 8pt;
+    padding-bottom: 4pt;
+    border-bottom: 2px solid #1677ff;
+    page-break-before: auto;
+    break-after: avoid;
+}
+
+h1:first-of-type {
+    margin-top: 0;
+}
+
+h2 {
+    font-size: 12pt;
+    font-weight: bold;
+    color: #1677ff;
+    margin-top: 10pt;
+    margin-bottom: 4pt;
+    break-after: avoid;
+}
+
+h3 {
+    font-size: 10.5pt;
+    font-weight: bold;
+    color: #333;
+    margin-top: 8pt;
+    margin-bottom: 3pt;
+    break-after: avoid;
+}
+
+p {
+    margin: 3pt 0;
+    text-align: justify;
+}
+
+ul, ol {
+    margin: 3pt 0;
+    padding-left: 16pt;
+}
+
+li {
+    margin: 1pt 0;
+}
+
+strong {
+    font-weight: bold;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 5pt 0;
+    font-size: 8.5pt;
+    break-inside: avoid;
+}
+
+th {
+    background-color: #1677ff;
+    color: white;
+    padding: 3pt 5pt;
+    text-align: left;
+    font-weight: bold;
+}
+
+td {
+    padding: 2.5pt 5pt;
+    border-bottom: 1px solid #e0e0e0;
+    vertical-align: top;
+}
+
+tr:nth-child(even) td {
+    background-color: #f8f9fa;
+}
+
+img {
+    max-width: 85%;
+    max-height: 110pt;
+    display: block;
+    margin: 5pt auto;
+    border: 1px solid #e0e0e0;
+    border-radius: 3pt;
+    break-inside: avoid;
+}
+
+code {
+    font-family: 'Courier New', monospace;
+    font-size: 8pt;
+    background: #f4f4f4;
+    padding: 1pt 3pt;
+    border-radius: 2pt;
+}
+
+pre {
+    background: #f4f4f4;
+    padding: 6pt;
+    border-radius: 3pt;
+    font-size: 8pt;
+    overflow-x: auto;
+    break-inside: avoid;
+}
+
+hr {
+    border: none;
+    border-top: 1px solid #e0e0e0;
+    margin: 8pt 0;
+}
+
+.page-break {
+    page-break-before: always;
+}
+
+</style>
+</head>
+<body>
+<h1>IMS — Operating Concept</h1>
+<p>Every program written for real use, especially for record-keeping, rests<br />
+on some underlying idea. Everything else follows from it.</p>
+<p>The idea behind this program is <strong>currency of data</strong> — that the system<br />
+always reflects the real, current state of things.</p>
+<p>Which means:</p>
+<ol>
+<li>
+<p>When a user opens the system, they should see a picture as close as<br />
+   possible to the real state of the business.</p>
+</li>
+<li>
+<p>Any company communicates with the world through documents — it sends<br />
+   something or reports something. That's what its activity consists of.<br />
+   Of all the documents a company might use, we only deal with the ones<br />
+   that change the quantity of goods/components, their location, or money<br />
+   (only the part tied to goods/components). Technical or process<br />
+   documentation, for instance, is out of scope.</p>
+</li>
+<li>
+<p>From the "Document" concept it follows that a document in the system<br />
+   must appear <strong>before</strong> the real-world operation. If changes are<br />
+   recorded from the document only after the real operation has happened,<br />
+   the data will sooner or later drift from reality — the person doing<br />
+   the work no longer has any incentive to process the document<br />
+   accurately.</p>
+</li>
+<li>
+<p>In small companies, operations happening inside the company are<br />
+   usually not tracked (not processed) — accounting doesn't need it for<br />
+   reporting. In our system, it's mandatory. Any change in the position<br />
+   or state of goods/components must be recorded as a document.</p>
+</li>
+<li>
+<p>We assume that any person will make the right decision if they're<br />
+   working from correct data. If the data doesn't match reality, the<br />
+   decision will be wrong.</p>
+</li>
+<li>
+<p>No record-keeping system makes life easier. It demands effort and<br />
+   constant discipline. It creates a lot of friction at the start. But it<br />
+   always leads to order and stronger control — which enables more<br />
+   accurate decisions.</p>
+</li>
+<li>
+<p>The system works only through reference tables. Operators don't type<br />
+   free text, they only pick values from reference tables. This<br />
+   minimizes mistakes.</p>
+</li>
+<li>
+<p>This approach lets an untrained person start working almost<br />
+   immediately. They see a document and enter it into the system — only<br />
+   by picking from reference tables. It's hard to get wrong.</p>
+</li>
+</ol>
+<p>Of course, real life is far richer and less predictable than any<br />
+record-keeping system. But keeping our overarching goal in mind — making<br />
+the system's state as current as possible — we allow any information in<br />
+the system to be corrected, through special documents that themselves<br />
+become part of the reporting trail (who corrected it, when, where, what<br />
+changed to what). Correctness is verified by people.</p>
+<p><strong>So:</strong><br />
+- Every action is a document.<br />
+- The document comes before the action.<br />
+- Only system-generated documents circulate within the company.<br />
+- Verbal orders or notes must not be used.</p>
+<hr />
+<h2>What this actually is</h2>
+<p>IMS is an operational-control system. Not accounting, not an ERP, not a<br />
+warehouse program in the usual sense. IMS keeps data current — it records<br />
+what happens to goods and money: who, when, how much, from where, to<br />
+where. Everything else — reports, stock levels, balances owed — follows<br />
+from the recorded operations rather than being independent data of its<br />
+own.</p>
+<hr />
+<h2>The main principle: currency of data matters more than convenience</h2>
+<p>The system doesn't block business activity, but it does demand order. If a<br />
+document isn't recorded, the system loses its currency — and at that<br />
+point it's useless. Therefore:</p>
+<ul>
+<li>Releasing goods without a document is <strong>not allowed</strong> — not because the<br />
+  system forbids it as such, but because the data would stop matching<br />
+  reality.</li>
+<li>Selling something that isn't in stock is <strong>not allowed</strong>. You can't<br />
+  write off what doesn't exist.</li>
+<li>Manufacturing from components that aren't in stock <strong>is allowed</strong>. The<br />
+  shortage is recorded but doesn't block the output. The exact behavior<br />
+  is left to each deployment's requirements.</li>
+<li>A document with a zero price is <strong>not processed</strong>. A zero price<br />
+  devalues every calculation and report downstream. This is a hard rule.</li>
+</ul>
+<p><strong>Why the document must come before the action</strong>: experience shows that if<br />
+you ship goods first and record the document afterward, the document<br />
+either never gets recorded at all, or gets recorded with errors. The<br />
+person doing the work no longer cares — the goods are already gone, so<br />
+there's no incentive to get the paperwork right. Hence: document in the<br />
+system first, physical operation against the document second.</p>
+<hr />
+<h2>The document — the unit of work</h2>
+<p>Everything in the system happens through documents. A document is a fact:<br />
+"On June 15th, 100 units of item Z arrived at warehouse Y from supplier X<br />
+at a price of 10."</p>
+<p><strong>Why a document, and not individual operations</strong>: because in reality,<br />
+events come in groups. A supplier doesn't deliver one part, they deliver<br />
+an invoice with 50 line items. A sale isn't one item, it's a receipt with<br />
+several lines. A document ties together all the lines of a single event:<br />
+one date, one supplier, one warehouse.</p>
+<h3>Document lifecycle</h3>
+<ol>
+<li><strong>Creation</strong> — the header is entered (number, date, supplier,<br />
+   warehouse)</li>
+<li><strong>Filling in</strong> — lines are added (item, quantity, price)</li>
+<li><strong>Processing</strong> — "Processing" is clicked. At this moment the system<br />
+   updates stock levels</li>
+<li><strong>Done</strong> — the document is processed, changes are reflected in stock</li>
+</ol>
+<p><strong>Why processing is a separate step, not automatic</strong>: because a document<br />
+can take hours or days to fill in. While you're entering 50 lines, stock<br />
+shouldn't twitch after every single one. Processing is the moment you say:<br />
+"this is it, the document is ready, apply it."</p>
+<p>Before processing, a document can be changed freely. After processing —<br />
+only through a rollback.</p>
+<hr />
+<h2>Operation types</h2>
+<p>The type defines what happened — the direction of goods or money movement:</p>
+<ul>
+<li><strong>Receiving</strong> (+) — goods arrived into stock</li>
+<li><strong>Expenditure</strong> (−) — goods left stock</li>
+<li><strong>Cash/Bank</strong> — money movement</li>
+<li><strong>Order</strong> — an intent (not yet goods, not yet money)</li>
+<li><strong>Manufacture</strong> — a product was assembled from components (minus parts,<br />
+  plus product)</li>
+<li><strong>Correction</strong> — a price change with no goods movement</li>
+</ul>
+<p>Each type (receiving, expenditure, etc.) is only a direction. Within one<br />
+type there can be any number of distinct named operations. For example:<br />
+"Receiving from Supplier," "Receiving Against Debt Repayment," "Receiving<br />
+Return." Any name you'll later want a report broken down by.</p>
+<p><strong>Why it's set up this way</strong>: because any business operation is one of<br />
+two things — a movement of goods or a movement of money. The type defines<br />
+the direction: goods arrived (+) or left (−). The operation name defines<br />
+the reason.</p>
+<hr />
+<h2>Two prices on every line</h2>
+<p>Every document line carries two prices:<br />
+- <strong>the price BEFORE the operation</strong><br />
+- <strong>the price AFTER the operation</strong></p>
+<p>The actual meaning depends on the operation type. For receiving: the price<br />
+AFTER is the supplier's price, the price BEFORE is the cost including<br />
+extra charges. For expenditure: the price AFTER is the warehouse (cost)<br />
+price, the price BEFORE is the sale price.</p>
+<p><strong>Why two prices</strong>: because buying something for 100 and getting it into<br />
+stock at 100 are two different things. Shipping cost 20, customs cost 10 —<br />
+the real unit cost is higher. Calculate distributes extra charges across<br />
+all lines proportionally to their value.</p>
+<hr />
+<h2>Stock — a dynamic reflection of reality</h2>
+<p>Stock is current as of "now," but can show its state as of any date in the<br />
+past. The balance is the result of all processed documents — it isn't<br />
+stored on its own, it's computed.</p>
+<p><strong>Why</strong>: because manually maintaining stock balances is a source of<br />
+errors. If a balance is stored separately from the operations, it can<br />
+drift out of sync. In our system, a balance can never be "corrupted" — it<br />
+always follows from the documents. If a balance is wrong, that means some<br />
+document is wrong, and that document needs to be found and fixed.</p>
+<h3>Lot-based (batch) tracking</h3>
+<p>Every receipt creates a separate lot. If an item arrives twice at<br />
+different prices, that's two lots. On a sale, goods are written off from a<br />
+specific lot.</p>
+<p><strong>Why by lot</strong>: because the incoming price differs each time. A lot<br />
+carries its own history: where from, when, at what price, from which<br />
+supplier.</p>
+<hr />
+<h2>Rollback — the only way to fix a processed document</h2>
+<p>A processed document cannot be edited. To fix it, you roll it back: the<br />
+system undoes all the stock changes, and the document returns to "not<br />
+processed" state.</p>
+<p><strong>Why not just edit it directly</strong>: because a processed document has<br />
+already changed stock balances. A rollback guarantees consistency: the old<br />
+changes are undone first, then the new ones are applied.</p>
+<p>A bulk rollback lets you "roll back" the whole warehouse to a specific<br />
+date — undoing every document after that date in reverse chronological<br />
+order.</p>
+<hr />
+<h2>Products — recipes (BOM)</h2>
+<p>A product is an item made up of other items. A TV made of parts. Borscht<br />
+made of ingredients. A stool made of boards and nails.</p>
+<p>During manufacture the system automatically creates a plus for the<br />
+finished product and a minus for each component per the recipe. A<br />
+shortage of components doesn't block the process — the system records<br />
+what's available and what's missing.</p>
+<hr />
+<h2>Orders — an intent, not an operation</h2>
+<p>An order doesn't move goods or money. It's a checkpoint: this much was<br />
+ordered, this much was received, this much remains to be received.</p>
+<p>An order can have several variants, for choosing the best composition for<br />
+a budget. A component breakdown matrix shows: what's needed, how much is<br />
+in stock, how much to order, what it costs.</p>
+<hr />
+<h2>Reservation — a promise, not a fact</h2>
+<p>Goods are physically in stock, but marked as "promised to a specific<br />
+customer." The system shows how much is really available for others.</p>
+<p><strong>Why not write it off immediately</strong>: a promise isn't a fact. The<br />
+customer might change their mind.</p>
+<hr />
+<h2>Reports — computed, not stored</h2>
+<p>A report is recomputed from scratch, from the operations, every time it's<br />
+run. If an error in a January document is found and fixed in March, a<br />
+March report covering January will show the corrected data.</p>
+<p>A report as of a past date — the system takes the current balances and<br />
+rolls back every operation after the requested date, in a temporary copy.<br />
+The real data is never touched.</p>
+<h3>User-defined queries</h3>
+<p>Large companies with regional dealers want reports broken down by<br />
+arbitrary groups. A user creates a named filter: "Region 1" = dealers A,<br />
+B, C. The filter can be plugged into any report. Dealers can move between<br />
+regions — you only need to change the group's membership.</p>
+<hr />
+<h2>Summary: why it's built this way</h2>
+<table>
+<thead>
+<tr>
+<th>Principle</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Document before action</td>
+<td>Otherwise the document is never recorded, or recorded with errors</td>
+</tr>
+<tr>
+<td>Zero price forbidden</td>
+<td>It devalues every calculation</td>
+</tr>
+<tr>
+<td>Balance is computed</td>
+<td>A separately stored balance will drift from the operations</td>
+</tr>
+<tr>
+<td>Lot-based tracking</td>
+<td>Same item, different price and history each time</td>
+</tr>
+<tr>
+<td>Rollback instead of direct edit</td>
+<td>Data consistency</td>
+</tr>
+<tr>
+<td>Only through reference tables</td>
+<td>Fewer mistakes, fast onboarding</td>
+</tr>
+<tr>
+<td>Reports aren't stored</td>
+<td>Data can be corrected after the fact</td>
+</tr>
+<tr>
+<td>The system doesn't make life easier</td>
+<td>But it leads to order and accurate decisions</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h1>IMS — Subsystems</h1>
+<p>The system consists of several subsystems, each responsible for its own<br />
+area of work. All subsystems are connected through documents and<br />
+reference tables — data entered in one subsystem is automatically<br />
+available in the rest.</p>
+<hr />
+<h2>Documents</h2>
+<p>The central subsystem. Everything that happens in the company involving<br />
+goods and money is recorded as a document. A document has a header<br />
+(number, date, counterparty, warehouse) and lines (item, quantity,<br />
+price).</p>
+<p>Document types are defined by the operations reference table. Each<br />
+operation has a direction — receiving, expenditure, cash, order — and its<br />
+own name. There can be several kinds of receiving alone: "Receiving from<br />
+Supplier," "Receiving Return," "Receiving Free of Charge." The system<br />
+distinguishes them and lets you build a report for each kind separately.</p>
+<p><strong>What you can do:</strong><br />
+- Create documents of any type<br />
+- Add, edit, and delete lines<br />
+- Process a document — this is the moment changes are reflected in stock<br />
+- Roll back processing — to fix a mistake<br />
+- Print invoices and bills<br />
+- View a document's change history<br />
+- Attach serial numbers to items<br />
+- Reserve an item for a specific customer</p>
+<p>Before processing, a document is a draft and can be changed freely. After<br />
+processing — only through a rollback.</p>
+<p>When creating a document, the user picks an operation from the reference<br />
+table. The operation determines which fields need to be filled in: for<br />
+receiving — supplier and warehouse, for expenditure — warehouse and<br />
+customer, for a cash operation — bank account.</p>
+<p>If the operations reference table has auto-numbering configured, the<br />
+system assigns the document number itself and increments the counter for<br />
+the next one.</p>
+<hr />
+<h2>Customer orders</h2>
+<p>When a customer orders from us, an order is created. An order by itself<br />
+doesn't move goods or money. It's a checkpoint: this much was ordered,<br />
+this much was shipped, this much remains.</p>
+<p>An order groups several documents under one number. For example: a<br />
+customer ordered 100 units, we shipped 60 on one invoice and 40 on<br />
+another — both documents are linked to the same order, and the system<br />
+shows that the order has been fulfilled in full.</p>
+<p><strong>What you can do:</strong><br />
+- See the list of active orders<br />
+- Track each order's fulfillment status<br />
+- Open the linked documents (receipts, shipments)<br />
+- Create new documents from an order</p>
+<hr />
+<h2>Supplier orders (Projects)</h2>
+<p>The mirror situation — when we order from a supplier. The supplier-order<br />
+form is one of the most developed in the system.</p>
+<p><strong>Order lines</strong> — exactly what's being ordered: item, quantity, price,<br />
+unit of measure. Variants of the order can be saved for comparison — for<br />
+example, one variant with cheap components, another with high-quality<br />
+ones — and any of them can be loaded back.</p>
+<p><strong>Linked documents</strong> — which receipts have already been recorded against<br />
+this order. You can see what's arrived and what's still in transit.</p>
+<p><strong>Components</strong> — automatic breakdown of the order by BOM. If 10 products<br />
+are ordered and each consists of 4 parts, the system shows that 40 parts<br />
+are needed. For each component you can see:<br />
+- how much is <strong>required</strong> by the order<br />
+- how much is <strong>in stock</strong><br />
+- how much is <strong>already ordered</strong> from suppliers<br />
+- how much is <strong>reserved</strong></p>
+<p>This lets you pinpoint exactly what needs to be bought.</p>
+<p><strong>Component matrix</strong> — a summary report: rows are components, columns are<br />
+orders. The intersection shows how much is needed. The bottom row totals<br />
+each component. Indispensable when several orders sharing common parts<br />
+are in progress at once.</p>
+<p><strong>What you can do:</strong><br />
+- Create and edit order lines<br />
+- Automatically expand the BOM into components<br />
+- Refresh stock and reservation data<br />
+- Manually add or remove components<br />
+- Save and load order variants<br />
+- Print the supplier order<br />
+- Process the order</p>
+<hr />
+<h2>Reports</h2>
+<p>89 reports (as of 2026-07-31, the count keeps growing), covering every<br />
+aspect of the work. Before building, each report asks for parameters —<br />
+period, warehouse, counterparty, operation — and is built fresh from<br />
+current data.</p>
+<p><strong>Stock reports:</strong><br />
+- Stock on hand — current and as of any past date<br />
+- Turnover — item movement over a period (receiving, expenditure,<br />
+  balance)<br />
+- Item card — full history of a single item: every operation, every<br />
+  document<br />
+- Inventory count — a list for reconciling against physical count<br />
+- Movement — a detailed report on transfers between warehouses</p>
+<p><strong>Document reports:</strong><br />
+- Document registers — a list of documents for a period by operation type<br />
+- Invoices — a document's printed form<br />
+- Bills — for issuing to a customer</p>
+<p><strong>Financial reports:</strong><br />
+- Bank operations — money movement across accounts<br />
+- Revenue — income over a period<br />
+- Balances owed — who owes us / who we owe<br />
+- Customer turnover — how much each customer bought over a period</p>
+<p><strong>Order reports:</strong><br />
+- Order turnover — order fulfillment over a period<br />
+- Component matrix — a summary table of part requirements</p>
+<p><strong>Other:</strong><br />
+- Employees and personnel<br />
+- Discounts and price lists<br />
+- Corrections</p>
+<p>A report as of a past date is a special capability. The system takes<br />
+current balances and mathematically rolls back every operation after the<br />
+requested date. Real data is never touched. This lets you see the state<br />
+of stock at any point in the past.</p>
+<hr />
+<h2>Point of Sale</h2>
+<p>The cash-register module for retail sales. A fast interface for the<br />
+cashier: find the item, add it to the receipt, complete the sale.</p>
+<p><strong>What you can do:</strong><br />
+- Fast item search by name or SKU<br />
+- Add an item to the receipt with a quantity<br />
+- Automatic total calculation<br />
+- Apply discounts from price lists — the system automatically picks the<br />
+  right discount for the customer and item<br />
+- Complete the sale — a sale document is created<br />
+- Print the receipt</p>
+<p>Discount price lists let you set different prices for different customers<br />
+or customer groups. On sale, the system finds the applicable price list<br />
+itself.</p>
+<hr />
+<h2>History</h2>
+<p>View the history of changes. Who changed what and when — by document and<br />
+by item.</p>
+<p><strong>What you can do:</strong><br />
+- View the history of a specific item — every operation with it:<br />
+  receipts, expenditures, which documents, from which suppliers<br />
+- View the system event log</p>
+<hr />
+<h2>Tools</h2>
+<p>Utility functions for managing data and configuring the system.</p>
+<p><strong>Reservation</strong> — mark stock as "promised" to a specific customer or<br />
+order. The item stays physically in place, but the system shows how much<br />
+is really available for others.</p>
+<p><strong>Placement</strong> — indicate exactly where on the warehouse the item sits:<br />
+rack, shelf, cell. Helps find items quickly when shipping.</p>
+<p><strong>Serial numbers</strong> — attach a unique number to a unit of stock. On<br />
+receiving, enter the number; on expenditure, pick from the ones on hand.</p>
+<p><strong>Specifications (BOM)</strong> — describe what a product is made of. A product<br />
+is a list of components with quantities. Used in manufacturing and when<br />
+breaking down orders into components.</p>
+<p><strong>Expense distribution</strong> — spread shipping, customs, and other extra<br />
+charges across receiving lines proportionally to their value. After<br />
+distribution, the item's stock price reflects the real acquisition cost.</p>
+<p><strong>Extra sums</strong> — services, taxes, and totals added to a document on top of<br />
+the goods value.</p>
+<p><strong>Stock viewer</strong> — current balances for any warehouse, with search.</p>
+<p><strong>Ad-hoc queries</strong> — for power users: build a custom query against the<br />
+data with arbitrary conditions and groupings.</p>
+<p><strong>Event log</strong> — a system log: which operations were performed, by whom,<br />
+and when.</p>
+<p><strong>Access management</strong> — assign user permissions: who can see which<br />
+sections, work with which warehouses.</p>
+<p><strong>Employees</strong> — the company personnel reference.</p>
+<p><strong>Rollback</strong> — undo document processing. A single document can be rolled<br />
+back, or every document after a given date.</p>
+<p><strong>Report manager</strong> — configure report templates: which reports are<br />
+available, which operation type they're tied to.</p>
+<hr />
+<h2>Reference tables</h2>
+<p>Master data — everything documents and reports refer to. Work in the<br />
+system starts with filling in reference tables.</p>
+<p><strong>Main reference tables:</strong><br />
+- <strong>Items</strong> — everything the company receives and issues: parts,<br />
+  materials, products, services<br />
+- <strong>Partners</strong> — suppliers and customers. One company can be both<br />
+- <strong>Warehouses</strong> — physical storage locations<br />
+- <strong>Operations</strong> — document kinds: "Receiving from Supplier," "Retail<br />
+  Sale," "Transfer," etc.<br />
+- <strong>Bank accounts</strong> — for cash operations<br />
+- <strong>Units of measure</strong> — pieces, kilograms, meters, packs<br />
+- <strong>Contracts</strong> — linking documents to counterparty contracts<br />
+- <strong>Payment methods</strong> — cash, bank transfer, card, etc.<br />
+- <strong>Specifications</strong> — a product's recipe (what it's made of)<br />
+- <strong>Price lists</strong> — discount and special prices for customers</p>
+<p>The system has over 50 reference tables in total (registry — the <code>sysfl</code><br />
+table, 52 records). All of them work the same way: search, view, add,<br />
+edit. Deleted records don't disappear, they're marked inactive — so as<br />
+not to break references from old documents.</p>
+<hr />
+<h2>Security and login</h2>
+<p><strong>Login.</strong> The user enters a username/password. The password is stored in<br />
+the database as a bcrypt hash (not plain text) — comparison is done via<br />
+<code>password_verify</code>, not a direct string match. On a successful login, the<br />
+server creates a session — a random token is actually written to the<br />
+database (sessions table: token → who logged in → expiry, 12 hours), not<br />
+just handed to the client on trust.</p>
+<p><strong>Every request to the server.</strong> The app automatically attaches the<br />
+current session's token to every action — this is done in a single,<br />
+central place, not repeated per form, so every section of the app gets<br />
+this the same way.</p>
+<p><strong>Server-side check.</strong> Before performing any action (creating a document,<br />
+deleting, running a report — anything), the server checks: is there a<br />
+valid token, does such a session exist, has it expired. No valid session<br />
+— the action isn't performed at all. The exception is login itself and<br />
+token verification (otherwise there'd be nothing to log in with).</p>
+<p><strong>Login is mandatory.</strong> Previously, in a test mode, the app opened the<br />
+menu right away, without login. That's been removed — without login<br />
+there's no session, without a session the server refuses the very first<br />
+action, so login has become not just the first screen but effectively a<br />
+required condition for using the app.</p>
+<p><strong>What isn't checked yet.</strong> The server currently only checks "is the user<br />
+logged in at all," not "can this particular user perform this particular<br />
+action." Role-based permissions are currently only enforced in the UI<br />
+(hiding unavailable buttons) — the server doesn't re-verify them. This is<br />
+the next step in the system's development, not yet done.</p>
+<hr />
+<h2>How the subsystems connect</h2>
+<p>Everything converges on documents and reference tables:</p>
+<ul>
+<li>A customer <strong>order</strong> generates an expenditure document when shipped</li>
+<li>A supplier <strong>order</strong> generates a receiving document when received</li>
+<li><strong>Point of Sale</strong> creates a sale document</li>
+<li><strong>Reservation</strong> ties to lines in stock</li>
+<li>A <strong>specification</strong> expands into order components or manufacturing<br />
+  operations</li>
+<li><strong>Reports</strong> are built from documents and reference tables</li>
+<li><strong>History</strong> shows every document for an item or a counterparty</li>
+</ul>
+<p>Data is entered once and used everywhere. There's no duplication — there's<br />
+a single source of truth.</p>
+<hr />
+<h1>Orders (F3) in IMS2 — business logic for the user</h1>
+<p>Orders track <strong>what has been ordered from us</strong>: an external customer wants<br />
+a certain quantity of items, we may not have that full quantity in stock<br />
+yet, and we ship it gradually, tracking "ordered / shipped".</p>
+<hr />
+<h2>1. Structure</h2>
+<ul>
+<li><strong>Order</strong> (header) — customer, period (a start and end date), comment.</li>
+<li><strong>Line</strong> — any item from the reference (raw material or finished product<br />
+  — no restriction), with fields:</li>
+<li><strong>Ordered</strong> — how much the customer wants.</li>
+<li><strong>Shipped</strong> — how much has actually been sent so far,<br />
+    accumulates as shipments happen. Starts at 0.</li>
+<li><strong>Remaining</strong> — computed on screen as "Ordered minus Shipped", not<br />
+    stored separately.</li>
+</ul>
+<hr />
+<h2>2. How shipping happens</h2>
+<p>Orders does <strong>not</strong> ship from the Orders screen itself — it's a reference<br />
+list of "what's owed". Actual shipping happens through a normal expenditure<br />
+document (the "Order" button on the expenditure form) — you pick an open<br />
+order line, enter the quantity to ship, and process the document as usual.</p>
+<p>When the document is processed the system automatically:<br />
+- adds the shipped quantity to the line's shipped total;<br />
+- if the shipped total reaches what was ordered — the line <strong>closes automatically</strong>;<br />
+- if all lines of the order are closed — the <strong>order closes automatically</strong>.</p>
+<p>No separate "close" click is needed if shipping goes through in full.</p>
+<h2>3. Manual close</h2>
+<p>The <strong>Close Order</strong> button forcibly closes an order even if something is<br />
+not yet fully shipped (e.g. the customer canceled the remainder). This is<br />
+a separate action from auto-close-on-shipment — used only when the order<br />
+needs to be closed earlier than it's actually fulfilled.</p>
+<hr />
+<h2>4. Editing restrictions</h2>
+<ul>
+<li>The ordered quantity of a line cannot be reduced below what's already<br />
+  shipped.</li>
+<li>A line cannot be deleted if anything has already been shipped against it.</li>
+<li>The whole order cannot be deleted if at least one line has shipments.</li>
+</ul>
+<p>This protects against accidentally losing history — if something has<br />
+already left the warehouse against a line, its data can't be erased, only<br />
+closed.</p>
+<hr />
+<h2>5. Notifications</h2>
+<p>Closing a line/order is logged in the general event log (Tools → Events →<br />
+the Events tab) — you can see there when and what closed. <strong>These<br />
+notifications do not pop up on the main-screen panel</strong> — that panel only<br />
+shows stock shortages (see <code>docs/en/business-logic/events_en.md</code>); order<br />
+closures are intentionally left out to avoid distracting from the main<br />
+signal. The full order history is always available in the log itself.</p>
+<hr />
+<h1>Projects (F4) in IMS2 — business logic for the user</h1>
+<p>Projects are the mirror opposite of Orders: here <strong>we ourselves</strong> want to<br />
+manufacture/assemble a certain quantity of products, and we track how much<br />
+has already been made, plus see in advance which components will fall<br />
+short.</p>
+<hr />
+<h2>1. Structure</h2>
+<ul>
+<li><strong>Project</strong> (header) — period (a start and end date), comment. Unlike<br />
+  Orders, there's no "customer" here — a project is internal.</li>
+<li><strong>Line</strong> — a product (an item with a recipe/BOM, see Tools → Products),<br />
+  with fields:</li>
+<li><strong>Target</strong> — how much needs to be made.</li>
+<li><strong>Made</strong> — how much has already been made, accumulates as<br />
+    manufacture happens. Starts at 0.</li>
+</ul>
+<p>A line can technically be added without a recipe — but then the system<br />
+can't compute which components are short (see §3), and such a line is<br />
+flagged with a warning ("⚠ N without BOM") in the list.</p>
+<hr />
+<h2>2. How manufacturing happens</h2>
+<p>Same as Orders — the Projects screen itself makes nothing, it's just a<br />
+list of "what's needed". Actual manufacturing happens through the Workshop<br />
+form (the "Project" button): pick an open project line, enter the<br />
+quantity made, the document is processed as manufacture (consumes<br />
+components per the recipe, receives the finished product).</p>
+<p>When the document is processed:<br />
+- the made quantity is added to the line's made total;<br />
+- when the made total equals the target — the line closes automatically;<br />
+- when all lines are closed — the project closes automatically.</p>
+<h2>3. The "Components" tab — what's short for assembly</h2>
+<p>A separate tab inside a project computes <strong>on the fly</strong> (stores nothing)<br />
+how much of each component is needed to make everything still remaining<br />
+across all open lines:</p>
+<ol>
+<li>Takes each product's recipe (BOM) from Products/BOM.</li>
+<li>Multiplies by the line's <strong>remaining</strong> quantity (target minus already<br />
+   made).</li>
+<li>Sums across all project lines — one component can be part of several<br />
+   different products at once, shown as a single row with the combined<br />
+   requirement.</li>
+<li>Compares against current stock on hand — the <strong>Deficit</strong> column shows<br />
+   directly what and how much is short.</li>
+</ol>
+<p>This is "what needs to be bought" reconnaissance, not a document and not a<br />
+reservation — refreshed with the <strong>Refresh</strong> button, doesn't process or<br />
+lock anything.</p>
+<p><strong>Example.</strong> A birthday party project: the target is 40 servings of Pizza<br />
+Margherita. Each serving's BOM: 1 unit dough, 0.2 unit tomato sauce, 0.3<br />
+unit mozzarella cheese, 0.02 unit fresh basil. With 0 made so far and<br />
+current stock of 50 dough / 10 sauce / 5 cheese / 0.3 basil, the<br />
+Components tab computes the requirement for all 40 remaining servings (40<br />
+dough, 8 sauce, 12 cheese, 0.8 basil) and shows the Deficit against stock:<br />
+dough 0 (covered by 50 on hand), sauce 0 (covered by 10), cheese 7 short<br />
+(need 12, have 5), basil 0.5 short (need 0.8, have 0.3). This tells the<br />
+buyer exactly what to order before the party, without reserving anything<br />
+or blocking the project.</p>
+<hr />
+<h2>4. Manual close</h2>
+<p>The <strong>Close Project</strong> button forcibly closes a project even if something<br />
+isn't finished (same as Close Order in Orders).</p>
+<hr />
+<h2>5. Editing restrictions</h2>
+<p>Same rules as Orders: the target can't be reduced below what's already<br />
+made, a line with an already-made quantity can't be deleted, a project<br />
+with at least one non-empty line can't be deleted.</p>
+<hr />
+<h2>6. Notifications</h2>
+<p>Same as Orders — closing a line/project is visible in the general log<br />
+(Tools → Events → Events), but <strong>does not pop up</strong> on the main-screen<br />
+panel (that panel only shows stock shortages).</p>
+<h2>7. Report</h2>
+<p><strong>Project Cost Report</strong> — a separate button inside a project, cost based<br />
+on what was actually made (not on the target) — separate from the general<br />
+reports system, called directly.</p>
+<hr />
+<h1>Events in IMS2 — business logic and user guide</h1>
+<p>For users who configure and work with tracking rules (Tools → Events).<br />
+Explains how the system works at the business-logic level, not how to<br />
+click buttons.</p>
+<hr />
+<h2>1. What this actually is</h2>
+<p>Events is a mechanism that <strong>watches</strong> stock and operations by itself and<br />
+reports when something needs attention — no need to manually check stock<br />
+levels every day. Two parts:</p>
+<ul>
+<li><strong>Rule</strong> (Rules tab) — what exactly to track and how often to<br />
+  check. Configured once.</li>
+<li><strong>Message</strong> (Events tab + the main-screen panel) — the result<br />
+  of a rule firing. Appears by itself once the condition is met.</li>
+</ul>
+<hr />
+<h2>2. What a rule can track</h2>
+<p>A rule checks one of two things:</p>
+<h3>2.1. Stock below a threshold (the main scenario)</h3>
+<p>You specify an item and a minimum threshold (<strong>Min Stock Threshold</strong>) —<br />
+the system compares current stock against the threshold on every check.</p>
+<ul>
+<li>If stock falls <strong>below</strong> the threshold — a "shortage" message opens.</li>
+<li>If stock rises <strong>above</strong> the threshold again (a new lot arrived, stock<br />
+  was moved in) — the message <strong>closes itself</strong>, no action needed. The<br />
+  problem is considered resolved once the stock is sufficient again.</li>
+<li>Repeated messages for the same unresolved case are not spawned — while<br />
+  the problem persists, a single message stays open (its current stock<br />
+  value just gets refreshed), not a dozen identical ones.</li>
+</ul>
+<p><strong>Warehouse</strong> — an optional refining parameter. If not specified, the<br />
+threshold is checked against the <strong>combined stock across all<br />
+warehouses</strong>. If a specific warehouse is specified, only that one is<br />
+checked.</p>
+<p>This matters if you have several warehouses with different roles (e.g. a<br />
+main purchasing warehouse and a working location/kitchen/shop floor where<br />
+the needed quantity is moved to). In that case the combined total can be<br />
+misleading: the item is "sufficient overall" while the place it's<br />
+actually consumed from is already empty. Specify a particular warehouse<br />
+if consumption happens from that warehouse specifically, not from<br />
+anywhere.</p>
+<h3>2.2. Whether an operation happened within a period</h3>
+<p>You specify company/item/operation type/order number (any combination) —<br />
+the system checks whether at least one matching operation happened during<br />
+the tracked period. Used less often, to check "did we forget to make a<br />
+delivery/payment."</p>
+<hr />
+<h2>3. One-time or recurring check</h2>
+<ul>
+<li><strong>One-time</strong> (Period field empty) — checked once, then the rule<br />
+  deactivates itself.</li>
+<li><strong>Recurring</strong> (Period in the format <code>W;2;6</code> or <code>M;1;15</code>) — checked<br />
+  regularly, the next date is recalculated automatically after each<br />
+  check:</li>
+<li><code>W;2;6</code> — weekly, on the given days of the week (1=Sunday, 2=Monday<br />
+    ... 6=Friday — Delphi-compatible numbering, 1-based starting on<br />
+    Sunday).</li>
+<li><code>M;1;15</code> — monthly, on the given days of the month (the 1st and 15th).</li>
+</ul>
+<p>For "stock below threshold" rules the period is effectively irrelevant —<br />
+they're checked <strong>on every login</strong>, continuously, until closed manually<br />
+(see §5). The period format is primarily meaningful for the §2.2<br />
+scenario.</p>
+<hr />
+<h2>4. Where the result shows up</h2>
+<ul>
+<li><strong>The main-screen panel</strong> (left side) — shows <strong>only</strong> open "stock below<br />
+  threshold" messages. Nothing else — not operations, not orders, so it<br />
+  doesn't distract from what matters most.</li>
+<li><strong>Tools → Events → the Events tab</strong> — the full log of all messages (open<br />
+  and closed, both types), with company/item filters.</li>
+</ul>
+<hr />
+<h2>5. How to close a message</h2>
+<p><strong>There is no "dismiss" button on the main-screen panel.</strong> This is a<br />
+deliberate decision: only whoever configured the rule and understands<br />
+what's happening should be able to close a problem — not any user with a<br />
+single click.</p>
+<p>The only way to close a message manually:</p>
+<ol>
+<li>Tools → Events → the <strong>Rules</strong> tab.</li>
+<li>Select the rule.</li>
+<li><strong>Close Rule</strong> button — deactivates the rule and closes all its open<br />
+   messages at the same time.</li>
+</ol>
+<p>If the problem was real and was resolved (stock arrived, stock was moved<br />
+in) — the message closes <strong>by itself</strong>, no manual step needed (see §2.1).<br />
+Manual closing is for "false alarm" cases or when a rule is no longer<br />
+relevant (e.g. an item was discontinued).</p>
+<p><strong>Delete Rule</strong> is a different action — it fully removes the rule from the<br />
+reference table (not just closes it). Use it if a rule was created by<br />
+mistake or will never be needed again.</p>
+<hr />
+<h1>Taxes in IMS2 — Business Logic and Reference Setup Guide</h1>
+<p>This document is for specialists who maintain reference data (accountant,<br />
+system administrator). Regular users never deal with tax setup while<br />
+entering documents — everything is configured once here and then applied<br />
+automatically.</p>
+<hr />
+<h2>1. Main rule: receiving is manual, expenditure is automatic</h2>
+<table>
+<thead>
+<tr>
+<th>Document type</th>
+<th>How tax is determined</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Receiving</strong></td>
+<td>Entered <strong>manually</strong> by the operator in the document's extra sums (Charges → Taxes), taken as-is from the supplier's invoice. The system never calculates or validates it.</td>
+</tr>
+<tr>
+<td><strong>Expenditure / Sale</strong></td>
+<td>Calculated <strong>automatically</strong> when the document is processed. The operator enters nothing.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Why</strong>: the tax amount on a receiving document is whatever the supplier<br />
+billed — it must not be changed, even if it "looks wrong" (accountants have<br />
+confirmed this) — it's entered exactly as stated. On a sale/expenditure,<br />
+however, computing the tax correctly is our own responsibility, so the<br />
+engine handles it automatically.</p>
+<p>If an expenditure document ends up with no calculated tax, the tax<br />
+configuration for the involved item(s)/operation is simply missing in the<br />
+reference data (see §3) — this is not a system bug, it's an unconfigured<br />
+reference.</p>
+<hr />
+<h2>2. Where tax rates come from</h2>
+<p>Three references participate in the calculation:</p>
+<pre><code>Item     ──▶  Tax Group      ──▶┐
+                                  ├──▶ Tax Rate
+Document ──▶  Operation      ──▶┘
+</code></pre>
+<h3>2.1. Priority: operation overrides tax group</h3>
+<p>For each document line, up to 3 taxes are resolved, slot by slot (1st, 2nd, 3rd):</p>
+<ul>
+<li>If the document's <strong>operation</strong> has a tax code set for that slot<br />
+  — <strong>it</strong> is used.</li>
+<li>If the operation's slot is empty (0) — the tax code from the line's<br />
+<strong>item tax group</strong> is used instead.</li>
+</ul>
+<p><strong>Example</strong>: a regular sale (operation "Sale") has no taxes configured of its<br />
+own — the item's tax group is used (e.g. "Standard Goods" → 20% VAT).<br />
+Operation "Export Sale" has slot 1 explicitly set to "0% Export" — an export<br />
+sale then goes through with no tax <strong>even though</strong> the item has its normal<br />
+VAT tax group.</p>
+<h3>2.2. The rate depends on the document date</h3>
+<p>The rate reference stores <strong>validity periods</strong> — when a rate<br />
+changes, the old record is not deleted, it is closed with an end date, and a<br />
+new record is added. Calculation always uses the rate that was in effect <strong>on<br />
+the document's date</strong>, not the current one — so historical<br />
+documents never silently move to a new rate retroactively.</p>
+<hr />
+<h2>3. Reading the three key tax fields</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Question</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Calc Level</strong></td>
+<td>At what level is it calculated?</td>
+<td><code>0</code> = per line (each item line separately, then summed), <code>1</code> = per document (calculated once on the grand total)</td>
+</tr>
+<tr>
+<td><strong>Apply Order</strong></td>
+<td>In what order relative to other taxes?</td>
+<td>integer — lower applies earlier</td>
+</tr>
+<tr>
+<td><strong>Base</strong></td>
+<td>Which amount is the rate applied to?</td>
+<td><code>0</code> = the original amount (ignoring other taxes), <code>1</code> = original amount <strong>+ taxes already computed with a lower Apply Order</strong> — tax-on-tax</td>
+</tr>
+</tbody>
+</table>
+<h3>Worked examples</h3>
+<p><strong>Example A — simple VAT (single rate, EU/most countries)</strong></p>
+<p>Line: 100.00, tax "VAT 20%": <code>Calc Level=0</code> (per line), <code>Apply Order=1</code>, <code>Base=0</code>.</p>
+<pre><code>Step 1: VAT 20% of 100.00 = 20.00
+Total tax: 20.00
+</code></pre>
+<p><strong>Example B — GST + QST (Canada, tax-on-tax)</strong></p>
+<p>Line: 100.00. The item's tax group has 2 taxes configured:<br />
+- slot 1 = "GST 5%": <code>Apply Order=1</code>, <code>Base=0</code> (from the original amount)<br />
+- slot 2 = "QST 9.975%": <code>Apply Order=2</code>, <code>Base=1</code> (from the amount <strong>including</strong> GST)</p>
+<pre><code>Step 1: GST 5% of 100.00              = 5.00
+Step 2: QST 9.975% of (100.00+5.00)=105.00 = 10.47
+Total tax: 15.47
+</code></pre>
+<p><strong>Example C — per-line excise + per-document sales tax</strong></p>
+<p>Document with two lines: an excisable item at 50.00 and a regular item at 30.00.<br />
+- "Excise 10%" (only on the excisable item): <code>Calc Level=0</code> (per line), <code>Apply Order=1</code>, <code>Base=0</code><br />
+- "Sales Tax 8%" (set on the document's operation): <code>Calc Level=1</code> (per document), <code>Apply Order=2</code>, <code>Base=0</code> (calculated from the line total, no tax-on-tax needed here)</p>
+<pre><code>Step 1 (per line &quot;Excise&quot;): 10% of 50.00 = 5.00
+Step 2 (per document &quot;Sales Tax&quot;): 8% of (50.00+30.00)=80.00 = 6.40
+Total tax: 11.40
+</code></pre>
+<p><strong>Example D — tax-free export (operation override)</strong></p>
+<p>Item with a regular tax group "Standard Goods" (VAT 20%), but the<br />
+document's operation is "Export Sale" with slot 1 = "Export 0%".</p>
+<pre><code>Operation overrides the item's tax group → &quot;Export 0%&quot; is used instead
+Step 1: Export 0% of 100.00 = 0.00
+Total tax: 0.00
+</code></pre>
+<hr />
+<h2>4. Setup guide: filling in the references</h2>
+<p>Tax rates ("Taxes") and tax groups ("Category of Goods")<br />
+are ordinary references, opened through <strong>Directory (F9)</strong> → pick the name<br />
+from the list (the same universal editor used for every reference — see<br />
+<code>docs/en/manual/24_directory.md</code>). The operation type is the only<br />
+one of the three with its own dedicated button on the <strong>Tools</strong> panel,<br />
+bypassing the general Directory menu (see<br />
+<code>docs/en/manual/13_tools_overview.md</code>).</p>
+<h3>4.1. Directory → Taxes — create a new tax</h3>
+<ol>
+<li>New → fill in:</li>
+<li><strong>Tax code</strong> — a number you choose, must be unique among<br />
+<strong>currently active</strong> taxes — later periods of the same tax reuse the<br />
+     same code, see below</li>
+<li><strong>Name</strong> — e.g. "VAT 20%", "GST", "Export 0%"</li>
+<li><strong>Rate</strong> — in % (fractional rates supported — 9.975)</li>
+<li><strong>Calc Level / Apply Order / Base</strong> — see §3</li>
+<li><strong>Valid From</strong> — the date the rate takes effect</li>
+<li><strong>Valid To</strong> — leave empty (this is the current active period)</li>
+<li><strong>Accounting code</strong> — if bookkeeping is used (optional)</li>
+</ol>
+<h3>4.2. Directory → Taxes — changing an existing tax's rate</h3>
+<p><strong>Do not edit the existing record directly</strong> — doing so loses the record of<br />
+what rate applied previously (breaking calculations for older documents).<br />
+Instead:</p>
+<ol>
+<li>Find the tax's current active record (<strong>Valid To</strong> is empty).</li>
+<li>Set its <strong>Valid To</strong> = the day before the new rate takes effect.</li>
+<li>Create a <strong>new</strong> record (New) with the same tax code, the new rate,<br />
+   a new <strong>Valid From</strong> (the effective date), <strong>Valid To</strong> left empty.</li>
+</ol>
+<p>The old record stays in the reference forever — it's history, not clutter.</p>
+<h3>4.3. Directory → Category of Goods — attach a tax to an item group</h3>
+<ol>
+<li>Open (or create) a tax group.</li>
+<li>In the three tax-slot fields click "..." — this opens the tax<br />
+   list, pick the one you need. If several taxes apply<br />
+   (tax-on-tax), fill in several slots — the order between them is<br />
+   determined by each tax's own <strong>Apply Order</strong> field (§3), not by which<br />
+   slot you put it in here.</li>
+<li>Items are attached to a group via the item card's tax group field.</li>
+</ol>
+<h3>4.4. Tools → Operations — override tax for an operation</h3>
+<p>Use this when a specific kind of operation must <strong>always</strong> be taxed a<br />
+certain way regardless of the item (export, tax-free services, a special<br />
+rate, etc.):</p>
+<ol>
+<li>Open the operation (e.g. "Export Sale").</li>
+<li>In the three tax-slot fields, pick the tax(es) that should<br />
+   apply for THIS operation.</li>
+<li>Leaving a slot empty (0) means that slot falls back to the line's item<br />
+   tax group (no override for that slot).</li>
+</ol>
+<hr />
+<h2>5. Verifying the calculation — "how was this tax calculated" report</h2>
+<p>For any processed document you can get a step-by-step breakdown of the<br />
+calculation (no need to take the system's word for it) — the same logic as<br />
+the examples in §3, but for a specific document: each step with the tax<br />
+name, level, base, rate, and amount. Ask the developer / use the in-app<br />
+report (F5 in the relevant section) when you need to explain to an<br />
+accountant where a figure in a specific document came from.</p>
+<hr />
+<h2>6. Checklist when setting up a new tax</h2>
+<ul>
+<li>[ ] There is a record in <strong>Directory → Taxes</strong> with the correct rate and <strong>Valid From</strong></li>
+<li>[ ] <strong>Calc Level</strong> is set (per line / per document)</li>
+<li>[ ] <strong>Apply Order</strong> is set, if this tax participates in a chain with others</li>
+<li>[ ] <strong>Base</strong> is set, if this tax is "on top of" another tax</li>
+<li>[ ] The tax is attached to either an item's <strong>Tax Group</strong> or a document's<br />
+<strong>Operation</strong> (or both — the operation wins)</li>
+<li>[ ] Verified on a test expenditure document via the "how was this tax<br />
+      calculated" report</li>
+</ul>
+<hr />
+<h1>Why the app can feel slow, and how it's addressed</h1>
+<p>IMS is a build-free web app (a deliberate choice: all code is open and<br />
+readable, nothing hidden behind a compiled bundle). Because of this, a<br />
+screen loads not one file but dozens of separate ones — and there are a<br />
+few typical reasons this can feel slow. Below is what's already been<br />
+fixed, and what you can check yourself if it slows down again.</p>
+<h2>Already fixed in this release</h2>
+<ol>
+<li>
+<p><strong><code>127.0.0.1</code> instead of <code>localhost</code>.</strong> On some Windows machines the<br />
+   word <code>localhost</code> first tries to connect over IPv6, gets no response for<br />
+   about 2 seconds, and only then tries the regular address — and this<br />
+   happens on EVERY new connection, of which a single screen can make<br />
+   dozens. We measured this directly (see "How to check" below) — actual<br />
+   server work responds in 40-130 milliseconds, while the connection wait<br />
+   was eating up to 4 seconds. That's why all our scripts and the browser<br />
+   address use <code>http://127.0.0.1:8010</code>, not <code>localhost</code>.</p>
+</li>
+<li>
+<p><strong>Browser cache for UI files.</strong> Previously the browser re-downloaded<br />
+   every interface file on each visit. Now the server tells the browser<br />
+   "this file can be cached", so on a repeat visit anything unchanged is<br />
+   read from disk, not over the network.</p>
+</li>
+<li>
+<p><strong>"Busy" cursor while waiting for a server response.</strong> Previously,<br />
+   clicking a button gave no sign the app was already working — which<br />
+   tempted users to click again while it was still processing. Now the<br />
+   cursor turns into a "wait" icon for the duration of the request.</p>
+</li>
+<li>
+<p><strong>Don't store the app inside OneDrive/Google Drive/Dropbox.</strong> Folders<br />
+   that sync in real time noticeably slow down file access — and this app<br />
+   has a lot of files. Keep <code>IMSD</code> on a plain local disk.</p>
+</li>
+</ol>
+<h2>If it slows down again — how to check what's wrong</h2>
+<p>The most reliable approach is not to guess but to see where the time is<br />
+actually going:</p>
+<ol>
+<li>Open the app in the browser, press <code>F12</code> (opens developer tools).</li>
+<li>Go to the <strong>Network</strong> tab.</li>
+<li>Check <strong>Preserve log</strong>, if available.</li>
+<li>Repeat the action that feels slow (open a screen, click a button).</li>
+<li>Right-click the request list → <strong>Save all as HAR</strong> — this saves a<br />
+<code>.har</code> file.</li>
+</ol>
+<p>That file can be handed off for analysis — it shows exactly how much time<br />
+went into connecting, how much into the server response, how much into<br />
+downloading the file. That's how cause #1 above was found — without such<br />
+a file it would have been just a guess.</p>
+<h2>What we deliberately don't do (and why)</h2>
+<ul>
+<li><strong>We don't bundle JS into a single file</strong> (so-called "bundling"). This<br />
+  would speed up loading, but the code would stop being directly readable<br />
+  file-by-file — the whole project is built on the principle "what you<br />
+  see is what runs", with no build step. We consider this more important<br />
+  than the initial-load speed gain (especially since the browser cache<br />
+  already solves this on repeat visits).</li>
+<li><strong>We're not moving to Electron/Tauri</strong> (packaging as a separate desktop<br />
+  app). This would give speed on par with the old Delphi version (the<br />
+  code sits on disk once, only data travels over the network/locally) —<br />
+  but that's a separate, larger effort, not a point fix. It's under<br />
+  consideration as a possible future direction.</li>
+<li><strong>We don't tune the app for weak/old computers.</strong> The browser has to<br />
+  parse the interface code on every first visit (afterward it's served<br />
+  from cache) — on an old CPU this is noticeably slower, and that's a<br />
+  limitation of that specific computer, not of the app's settings.<br />
+  Requirements — see <code>RUN_ME.md</code>, "Computer requirements" section. If a<br />
+  computer doesn't meet them, the sensible path is to replace the<br />
+  computer, not to endlessly optimize the app for old hardware.</li>
+</ul>
+</body>
+</html>

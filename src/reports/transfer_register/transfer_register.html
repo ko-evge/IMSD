@@ -1,0 +1,84 @@
+<!-- PForm2 template -->
+<table>
+  <tr><td>{header}</td><td></td><td></td></tr>
+  <tr style="height:64px"><td></td><td style="width:93px;padding:4px 6px;">{$logo}</td><td style="width:460px;padding:4px 6px;font-size:20px;font-weight:bold;color:#333;">{$company_name}</td><td style="width:170px;"></td></tr>
+  <tr style="height:27px"><td></td><td style="width:93px;border-top:2px solid #555;border-left:2px solid #555;"></td><td colspan="2" style="width:630px;font-weight:bold;font-size:16px;white-space:nowrap;border-top:2px solid #555;border-right:2px solid #555;padding:4px 6px;">{$tr_title}</td></tr>
+  <tr style="height:15px"><td></td><td style="width:93px;border-left:2px solid #555;"></td><td colspan="2" style="width:630px;font-size:11px;color:#444;border-right:2px solid #555;padding:2px 6px;white-space:nowrap;">{$date_from} — {$date_to} &nbsp;&nbsp; {$filters_summary}</td></tr>
+  <tr style="height:6px"><td></td><td style="width:93px;border-left:2px solid #555;border-bottom:2px solid #555;"></td><td colspan="2" style="width:630px;border-right:2px solid #555;border-bottom:2px solid #555;height:4px;"></td></tr>
+  <tr><td>{/}</td><td></td><td></td></tr>
+</table>
+
+<!-- Единая шапка для short/full. № — порядковый номер позиции ВНУТРИ
+     документа (сбрасывается на каждом новом документе, заполнен только у
+     строк-позиций в mode=full, у строки документа — пусто). -->
+<table>
+  <tr><td>{colheads}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:28px"><td></td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;vertical-align:bottom;background-color:#dddddd;border:1px solid #555;width:30px;">{$tr_num}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;vertical-align:bottom;background-color:#dddddd;border:1px solid #555;width:60px;">{$tr_docnum}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;vertical-align:bottom;background-color:#dddddd;border:1px solid #555;width:70px;">{$tr_date}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;vertical-align:bottom;background-color:#dddddd;border:1px solid #555;width:320px;">{$tr_counterpart}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;vertical-align:bottom;line-height:13px;background-color:#dddddd;border:1px solid #555;width:50px;">{$tr_qty_out}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;vertical-align:bottom;line-height:13px;background-color:#dddddd;border:1px solid #555;width:65px;">{$tr_amount_out}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;vertical-align:bottom;line-height:13px;background-color:#dddddd;border:1px solid #555;width:50px;">{$tr_qty_in}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;vertical-align:bottom;line-height:13px;background-color:#dddddd;border:1px solid #555;width:65px;">{$tr_amount_in}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+
+<!-- {doc} — ОДНА строка на документ (итог целиком), ВСЕГДА первая, до
+     своих позиций. {$rowbg} — обычная построчная зебра (общий счётчик
+     строк, растёт и на {doc}, и на {data_line} — не сбрасывается по
+     документу). -->
+<table>
+  <tr><td>{doc}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:16px"><td></td>
+    <td style="{$rowbg}font-size:11px;text-align:center;width:30px;"></td>
+    <td style="{$rowbg}font-size:11px;text-align:center;width:60px;">{$kd_dk}</td>
+    <td style="{$rowbg}font-size:11px;text-align:center;width:70px;">{$dt_dk}</td>
+    <td style="{$rowbg}font-size:11px;width:320px;">{$counterpart}</td>
+    <td style="{$rowbg}font-size:11px;text-align:right;width:50px;">{$qty_out:f2,z}</td>
+    <td style="{$rowbg}font-size:11px;text-align:right;width:65px;">{$amount_out:f2,z}</td>
+    <td style="{$rowbg}font-size:11px;text-align:right;width:50px;">{$qty_in:f2,z}</td>
+    <td style="{$rowbg}font-size:11px;text-align:right;width:65px;">{$amount_in:f2,z}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+
+<!-- {data_line} — расшифровка по товару (только mode=full), № — позиция
+     внутри документа (1,2,3…), без Doc#/Date (уже показаны в {doc} выше). -->
+<table>
+  <tr><td>{data_line}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:15px"><td></td>
+    <td style="{$rowbg}font-size:10px;text-align:center;color:#888;width:30px;">{$n}</td>
+    <td style="{$rowbg}font-size:10px;color:#888;width:450px;" colspan="3">{$nm_im}</td>
+    <td style="{$rowbg}font-size:10px;text-align:right;color:#888;width:50px;">{$qty_out:f2,z}</td>
+    <td style="{$rowbg}font-size:10px;text-align:right;color:#888;width:65px;">{$amount_out:f2,z}</td>
+    <td style="{$rowbg}font-size:10px;text-align:right;color:#888;width:50px;">{$qty_in:f2,z}</td>
+    <td style="{$rowbg}font-size:10px;text-align:right;color:#888;width:65px;">{$amount_in:f2,z}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+
+<table>
+  <tr><td>{page_footer}</td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td>
+    <td style="font-weight:bold;font-size:11px;background-color:#fff3cd;border:2px solid #d4a017;width:480px;" colspan="4">{$tr_page_total}:</td>
+    <td style="font-size:11px;text-align:right;background-color:#fff3cd;border:2px solid #d4a017;width:50px;">{$qty_out:f2,z}</td>
+    <td style="font-size:11px;text-align:right;background-color:#fff3cd;border:2px solid #d4a017;width:65px;">{$amount_out:f2,z}</td>
+    <td style="font-size:11px;text-align:right;background-color:#fff3cd;border:2px solid #d4a017;width:50px;">{$qty_in:f2,z}</td>
+    <td style="font-size:11px;text-align:right;background-color:#fff3cd;border:2px solid #d4a017;width:65px;">{$amount_in:f2,z}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{endReport}</td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td>
+    <td style="font-weight:bold;font-size:11px;background-color:#f6f5f4;border:1px solid #555;width:480px;" colspan="4">{$tr_documents}: {$docs}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border:1px solid #555;width:50px;">{$qty_out:f2,z}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border:1px solid #555;width:65px;">{$amount_out:f2,z}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border:1px solid #555;width:50px;">{$qty_in:f2,z}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border:1px solid #555;width:65px;">{$amount_in:f2,z}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td></tr>
+</table>

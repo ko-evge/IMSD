@@ -1,0 +1,70 @@
+<!-- PForm2 template -->
+<!-- Приведено к образцу receiving_register.html/sale_register.html
+     (2026-07-22): явные высоты строк, согласованные ширины колонок между
+     всеми блоками, добавлен page_footer ("Итого по странице"). -->
+<table>
+  <tr><td>{header}</td><td></td><td></td></tr>
+  <tr style="height:64px"><td></td><td style="width:93px;padding:4px 6px;">{$logo}</td><td style="width:460px;padding:4px 6px;font-size:20px;font-weight:bold;color:#333;">{$company_name}</td><td style="width:170px;"></td></tr>
+  <tr style="height:27px"><td></td><td style="width:93px;border-top:2px solid #555;border-left:2px solid #555;"></td><td colspan="2" style="width:630px;font-weight:bold;font-size:16px;white-space:nowrap;border-top:2px solid #555;border-right:2px solid #555;padding:4px 6px;">{$tr_title}</td></tr>
+  <tr style="height:15px"><td></td><td style="width:93px;border-left:2px solid #555;"></td><td colspan="2" style="width:630px;font-size:11px;color:#444;border-right:2px solid #555;padding:2px 6px;white-space:nowrap;">{$date_from} — {$date_to} &nbsp;&nbsp; {$filters_summary}</td></tr>
+  <tr style="height:6px"><td></td><td style="width:93px;border-left:2px solid #555;border-bottom:2px solid #555;"></td><td colspan="2" style="width:630px;border-right:2px solid #555;border-bottom:2px solid #555;height:4px;"></td></tr>
+  <tr><td>{/}</td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{colheads_short}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:60px;">{$tr_docnum}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:70px;">{$tr_date}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:200px;">{$tr_company}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:70px;">{$tr_qty}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:80px;">{$tr_sale_amount}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:80px;">{$tr_warehouse_amount}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{doc_short}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:16px"><td></td><td style="font-size:11px;text-align:center;width:60px;">{$kd_dk}</td><td style="font-size:11px;text-align:center;width:70px;">{$dt_dk}</td><td style="font-size:11px;width:200px;">{$ps_name}</td><td style="font-size:11px;text-align:right;width:70px;">{$kol_op:SUM(1),f2}</td><td style="font-size:11px;text-align:right;width:80px;">{$amount_before:SUM(1),f2}</td><td style="font-size:11px;text-align:right;width:80px;">{$amount_after:SUM(1),f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{colheads_full}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:30px;">{$tr_num}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:55px;">{$tr_code}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:160px;">{$tr_item}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:59px;">{$tr_qty}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:65px;">{$tr_sale_price}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:68px;">{$tr_warehouse_cost}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:75px;">{$tr_sale_amount}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:78px;">{$tr_warehouse_amount}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{doc_header}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:32px"><td></td><td colspan="8" style="font-weight:bold;font-size:12px;background-color:#e8eaf2;color:#333;border:1px solid #555;width:590px;box-sizing:border-box;padding:4px 6px;"><span>{$tr_docnum} {$kd_dk} — {$dt_dk}</span><span style="margin-left:40px">{$sk_name} &rarr; {$ps_name}</span></td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{data}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:16px"><td></td><td style="font-size:11px;text-align:center;width:30px;">{$n}</td><td style="font-size:11px;text-align:center;width:55px;">{$kd_st}</td><td style="font-size:11px;width:160px;">{$nm_im}</td><td style="font-size:11px;text-align:right;width:59px;">{$kol_op:f2}</td><td style="font-size:11px;text-align:right;width:65px;">{$price_before:f2}</td><td style="font-size:11px;text-align:right;width:68px;">{$price_after:f2}</td><td style="font-size:11px;text-align:right;width:75px;">{$amount_before:f2}</td><td style="font-size:11px;text-align:right;width:78px;">{$amount_after:f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{doc_subtotal}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:17px"><td></td><td style="font-size:11px;text-align:right;background-color:#f6f5f4;border-top:1px solid #555;width:245px;">{$tr_docnum} {$kd_dk} {$tr_total}:</td><td style="font-size:11px;text-align:right;background-color:#f6f5f4;border-top:1px solid #555;width:59px;">{$kol_op:f2}</td><td style="background-color:#f6f5f4;border-top:1px solid #555;width:133px;"></td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border-top:1px solid #555;width:75px;">{$amount_before:f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border-top:1px solid #555;width:78px;">{$amount_after:f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{group_header}</td><td></td></tr>
+  <tr style="height:20px"><td></td><td style="font-weight:bold;font-size:13px;background-color:#5a6b8c;color:#fff;border:1px solid #555;">{$group_name}</td></tr>
+  <tr><td>{/}</td><td></td></tr>
+</table>
+<table>
+  <tr><td>{group_subtotal}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="font-weight:bold;font-size:11px;background-color:#eef0f5;border:1px solid #555;width:245px;">{$tr_subtotal} — {$group_name}:</td><td style="font-size:11px;text-align:right;background-color:#eef0f5;border:1px solid #555;width:59px;">{$kol_op:f2}</td><td style="background-color:#eef0f5;border:1px solid #555;width:133px;"></td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#eef0f5;border:1px solid #555;width:75px;">{$amount_before:f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#eef0f5;border:1px solid #555;width:78px;">{$amount_after:f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{endReport_short}</td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="font-size:11px;background-color:#f6f5f4;border:1px solid #555;width:330px;">{$tr_documents}: {$docs}</td><td style="font-size:11px;text-align:right;background-color:#f6f5f4;border:1px solid #555;width:59px;">{$kol_op:f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border:1px solid #555;width:75px;">{$amount_before:f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border:1px solid #555;width:78px;">{$amount_after:f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{endReport_full}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="font-size:11px;background-color:#f6f5f4;border:1px solid #555;width:245px;">{$tr_documents}: {$docs}   {$tr_lines}: {$lines}</td><td style="font-size:11px;text-align:right;background-color:#f6f5f4;border:1px solid #555;width:59px;">{$kol_op:f2}</td><td style="background-color:#f6f5f4;border:1px solid #555;width:133px;"></td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border:1px solid #555;width:75px;">{$amount_before:f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border:1px solid #555;width:78px;">{$amount_after:f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<!-- page_footer — "Итого по странице": печатается движком ПЕРЕД принудительным
+     разрывом (см. ReportEngine::onPageEnd), не браузером — см. память
+     report_pagination_px. -->
+<table>
+  <tr><td>{page_footer}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="font-weight:bold;font-size:11px;background-color:#fff3cd;border:2px solid #d4a017;width:245px;">{$tr_page_total}:</td><td style="font-size:11px;text-align:right;background-color:#fff3cd;border:2px solid #d4a017;width:59px;">{$kol_op:f2}</td><td style="background-color:#fff3cd;border:2px solid #d4a017;width:133px;"></td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#fff3cd;border:2px solid #d4a017;width:75px;">{$amount_before:f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#fff3cd;border:2px solid #d4a017;width:78px;">{$amount_after:f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>

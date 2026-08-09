@@ -1,0 +1,48 @@
+<!-- PForm2 template -->
+<table>
+  <tr><td>{header}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="width:93px;">{$logo}</td><td style="width:167px;">{$company_name}</td><td style="width:80px;"></td><td style="width:80px;"></td><td></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:16px;white-space:nowrap;border-top:2px solid #555;border-left:2px solid #555;">{$tr_title}</td><td style="border-top:2px solid #555;"></td><td style="border-top:2px solid #555;"></td><td style="border-top:2px solid #555;"></td><td style="border-top:2px solid #555;border-right:2px solid #555;"></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;">{$tr_docnum}:</td><td style="font-weight:bold;">{$doc_number}</td><td></td><td style="font-weight:bold;font-size:11px;">{$tr_date}:</td><td style="font-weight:bold;font-size:11px;border-right:2px solid #555;">{$doc_date}</td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;">{$tr_warehouse}:</td><td style="font-size:11px;">{$warehouse}</td><td></td><td style="font-weight:bold;font-size:11px;">{$tr_processed}:</td><td style="font-size:11px;border-right:2px solid #555;">{$processed_date}</td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;">{$tr_correctedby}:</td><td style="font-size:11px;">{$corrected_by}</td><td></td><td></td><td style="border-right:2px solid #555;"></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;border-bottom:2px solid #555;">{$tr_comment}:</td><td style="font-size:11px;border-bottom:2px solid #555;">{$comment}</td><td style="border-bottom:2px solid #555;"></td><td style="border-bottom:2px solid #555;"></td><td style="border-right:2px solid #555;border-bottom:2px solid #555;"></td></tr>
+  <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{colheads}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr>
+    <td></td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:20px;">#</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:70px;">{$tr_partno}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:190px;">{$tr_description}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:40px;">{$tr_unit}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:75px;">{$tr_qtybefore}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:75px;">{$tr_qtyafter}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:80px;">{$tr_pricebefore}</td>
+    <td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:80px;">{$tr_priceafter}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{data}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr>
+    <td></td>
+    <td style="font-size:11px;text-align:center;width:20px;">{$__rownum__}</td>
+    <td style="font-size:11px;width:70px;">{$part_no}</td>
+    <td style="font-size:11px;width:190px;">{$description}</td>
+    <td style="font-size:11px;text-align:center;width:40px;">{$ed_iz}</td>
+    <td style="font-size:11px;text-align:right;width:75px;">{$qty_before:f2}</td>
+    <td style="font-size:11px;text-align:right;width:75px;">{$qty_after:f2}</td>
+    <td style="font-size:11px;text-align:right;width:80px;">{$price_before:f2}</td>
+    <td style="font-size:11px;text-align:right;width:80px;">{$price_after:f2}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{endReport}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="background-color:#f6f5f4;" colspan="8">&nbsp;</td></tr>
+  <tr><td></td><td colspan="4" style="font-size:11px;background-color:#f6f5f4;">{$tr_correctedby}: ___________________</td><td colspan="4" style="font-size:11px;background-color:#f6f5f4;">{$tr_date}: ___________________</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>

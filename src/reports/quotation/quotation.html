@@ -1,0 +1,32 @@
+<!-- PForm2 template -->
+<table>
+  <tr><td>{header}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="width:93px;">{$logo}</td><td style="width:167px;">{$company_name}</td><td style="width:80px;"></td><td style="width:80px;"></td><td></td></tr>
+  <tr><td></td><td style="width:93px;"></td><td style="font-size:9px;color:#555;width:167px;">{$company_address}</td><td style="width:80px;"></td><td style="font-size:9px;color:#555;width:80px;">{$tr_tel}:</td><td style="font-size:9px;color:#555;">{$company_phone}</td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:16px;white-space:nowrap;border-top:2px solid #555;border-left:2px solid #555;width:93px;">{$tr_title}</td><td style="border-top:2px solid #555;width:167px;"></td><td style="border-top:2px solid #555;width:80px;"></td><td style="border-top:2px solid #555;width:80px;"></td><td style="border-top:2px solid #555;border-right:2px solid #555;"></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;">{$tr_quotenum}:</td><td style="font-weight:bold;">{$doc_number}</td><td></td><td style="font-weight:bold;font-size:11px;">{$tr_date}:</td><td style="font-weight:bold;font-size:11px;border-right:2px solid #555;">{$doc_date}</td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;">{$tr_company}:</td><td>{$customer}</td><td></td><td></td><td style="border-right:2px solid #555;"></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;">{$tr_address}:</td><td style="font-size:11px;">{$address}</td><td></td><td></td><td style="border-right:2px solid #555;"></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;">{$tr_attention}:</td><td style="font-size:11px;">{$attention}</td><td></td><td></td><td style="border-right:2px solid #555;"></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;border-bottom:2px solid #555;">{$tr_comment}:</td><td style="font-size:11px;border-bottom:2px solid #555;">{$comment}</td><td style="border-bottom:2px solid #555;"></td><td style="border-bottom:2px solid #555;"></td><td style="border-right:2px solid #555;border-bottom:2px solid #555;"></td></tr>
+  <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{colheads}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:20px;">#</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:280px;">{$tr_itemsservices}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:70px;">{$tr_qty}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:80px;">{$tr_price}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:90px;">{$tr_total}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{data}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-size:11px;text-align:center;width:20px;">{$__rownum__}</td><td style="font-size:11px;width:280px;">{$description}</td><td style="font-size:11px;text-align:right;width:70px;">{$qty:SUM(1),f2}</td><td style="font-size:11px;text-align:right;width:80px;">{$price:f2}</td><td style="font-size:11px;text-align:right;width:90px;">{$total:SUM(1),f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{endReport}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="background-color:#f6f5f4;border-top:1px solid #555;border-left:1px solid #555;border-bottom:1px solid #555;width:20px;"></td><td style="background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:280px;"></td><td style="background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:70px;"></td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:80px;">{$tr_totalcaps}:</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border-top:1px solid #555;border-right:1px solid #555;border-bottom:1px solid #555;width:90px;">{$SUM($total,1):f2}</td></tr>
+  <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td colspan="2" style="font-size:11px;">{$tr_delivery}: ___________________</td><td></td><td colspan="2" style="font-size:11px;">{$tr_terms}: ___________________</td></tr>
+  <tr><td></td><td colspan="5" style="font-size:9px;color:#888;padding-top:20px;">{$tr_validfor30}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>

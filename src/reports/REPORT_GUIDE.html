@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Руководство по редактированию отчётов</title>
+<style>
+  body { font-family: Arial, sans-serif; font-size: 13px; margin: 40px; color: #333; max-width: 900px; }
+  h1 { font-size: 20px; border-bottom: 2px solid #1677ff; padding-bottom: 8px; color: #1677ff; }
+  h2 { font-size: 15px; margin-top: 32px; color: #444; border-left: 4px solid #1677ff; padding-left: 10px; }
+  h3 { font-size: 13px; margin-top: 20px; color: #666; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  th { background: #f0f5ff; text-align: left; padding: 6px 10px; border: 1px solid #d0d0d0; font-size: 12px; }
+  td { padding: 5px 10px; border: 1px solid #d0d0d0; font-size: 12px; vertical-align: top; }
+  td:first-child { font-family: monospace; color: #c7254e; background: #fdf5f5; white-space: nowrap; }
+  .step { background: #f6f6f6; border-left: 3px solid #52c41a; padding: 8px 14px; margin: 8px 0; border-radius: 2px; }
+  .step b { color: #389e0d; }
+  .warn { background: #fffbe6; border-left: 3px solid #faad14; padding: 8px 14px; margin: 8px 0; border-radius: 2px; }
+  .note { background: #f0f5ff; border-left: 3px solid #1677ff; padding: 8px 14px; margin: 8px 0; border-radius: 2px; }
+  .block-name { display: inline-block; background: #e6f4ea; border: 1px solid #52c41a; border-radius: 3px; padding: 1px 6px; font-family: monospace; font-size: 11px; color: #237804; }
+  code { background: #f5f5f5; padding: 1px 5px; border-radius: 3px; font-family: monospace; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<h1>Руководство по редактированию отчётов</h1>
+
+<p>Отчёты редактируются в <b>LibreOffice Calc</b> без программирования. Можно менять оформление, порядок колонок, шрифты, цвета, добавлять логотип. После редактирования — одно действие для публикации.</p>
+
+<h2>Как отредактировать отчёт</h2>
+
+<div class="step"><b>1.</b> Открыть файл отчёта в LibreOffice Calc (например <code>company_invoice.xlsx</code>)</div>
+<div class="step"><b>2.</b> Внести изменения: двигать колонки, менять шрифты, цвета, добавлять строки</div>
+<div class="step"><b>3.</b> Файл → Сохранить как → <b>Веб-страница HTML</b> (сохранить в ту же папку)</div>
+<div class="step"><b>4.</b> Открыть отчёт в программе — изменения сразу применены</div>
+
+<div class="warn">⚠️ Сохранять нужно именно как <b>Веб-страница HTML</b>, не как xlsx. LibreOffice создаст файл с тем же именем но расширением .html — это правильно.</div>
+
+<h2>Поля (плейсхолдеры)</h2>
+
+<p>Поля вставляются в ячейки в формате <code>{$имя_поля}</code>. Можно добавить формат после двоеточия: <code>{$qty:f2}</code> — число с 2 знаками после запятой.</p>
+
+<h3>Шапка документа — блок <span class="block-name">Header</span></h3>
+<table>
+  <tr><th>Поле</th><th>Что выводит</th><th>Пример</th></tr>
+  <tr><td>{$doc_number}</td><td>Номер документа (код)</td><td>INV-2024-001</td></tr>
+  <tr><td>{$doc_date:date}</td><td>Дата документа</td><td>2024-06-12</td></tr>
+  <tr><td>{$supplier}</td><td>Поставщик (название компании)</td><td>Samsung Electronics</td></tr>
+  <tr><td>{$warehouse}</td><td>Склад назначения</td><td>Main Warehouse</td></tr>
+  <tr><td>{$order_num}</td><td>Номер заказа</td><td>PO-2024-555</td></tr>
+  <tr><td>{$comment}</td><td>Комментарий к документу</td><td>Urgent delivery</td></tr>
+</table>
+
+<h3>Строки товара — блок <span class="block-name">Data</span></h3>
+<table>
+  <tr><th>Поле</th><th>Что выводит</th><th>Пример</th></tr>
+  <tr><td>{$__rownum__}</td><td>Номер строки по порядку</td><td>1, 2, 3...</td></tr>
+  <tr><td>{$part_no}</td><td>Артикул / Part Number</td><td>SAM-TV-55-4K</td></tr>
+  <tr><td>{$description}</td><td>Наименование товара</td><td>Samsung TV 55" 4K</td></tr>
+  <tr><td>{$qty:f4}</td><td>Количество (4 знака)</td><td>10,0000</td></tr>
+  <tr><td>{$unit}</td><td>Единица измерения</td><td>pcs</td></tr>
+  <tr><td>{$price:f2}</td><td>Цена за единицу</td><td>599,99</td></tr>
+  <tr><td>{$cost:f2}</td><td>Себестоимость за единицу</td><td>450,00</td></tr>
+  <tr><td>{$total:f2}</td><td>Сумма строки (qty × price)</td><td>5 999,90</td></tr>
+</table>
+
+<h3>Серийные номера — блок <span class="block-name">Subdata</span></h3>
+<p>Печатается под каждой строкой товара если включена опция <b>Serial Numbers</b> в диалоге печати.</p>
+<table>
+  <tr><th>Поле</th><th>Что выводит</th><th>Пример</th></tr>
+  <tr><td>{$serial_no}</td><td>Серийный номер</td><td>SN123456789</td></tr>
+  <tr><td>{$part_no_s}</td><td>P/N серийника (если есть)</td><td>P/N: SAM-REV2</td></tr>
+</table>
+
+<h3>Итоги — блок <span class="block-name">Endreport</span></h3>
+<table>
+  <tr><th>Поле</th><th>Что выводит</th><th>Пример</th></tr>
+  <tr><td>{$total_qty:f4}</td><td>Итого количество</td><td>150,0000</td></tr>
+  <tr><td>{$total_sum:f2}</td><td>Итого сумма</td><td>89 998,50</td></tr>
+</table>
+
+<h2>Форматы чисел</h2>
+<p><code>f</code> — от слова <b>float</b> (число с дробной частью). Цифра после <code>f</code> — сколько знаков показывать после запятой.</p>
+<p>Флаги можно комбинировать через запятую: <code>{$qty:f2,z}</code></p>
+<table>
+  <tr><th>Формат</th><th>Что означает</th><th>Результат</th></tr>
+  <tr><td>{$qty:f0}</td><td>float, 0 знаков — целое число</td><td><b>10</b></td></tr>
+  <tr><td>{$qty:f2}</td><td>float, 2 знака — деньги, цены</td><td><b>10,00</b></td></tr>
+  <tr><td>{$qty:f4}</td><td>float, 4 знака — количество товара</td><td><b>10,0000</b></td></tr>
+  <tr><td>{$doc_date:date}</td><td>дата в формате ГГГГ-ММ-ДД</td><td><b>2024-06-12</b></td></tr>
+  <tr><td>{$qty:f2,z}</td><td><b>z</b> — подавление нуля: если значение 0, ячейка остаётся пустой</td><td><b>10,00</b> или пусто</td></tr>
+  <tr><td>{$supplier:s}</td><td><b>s</b> — подавление повтора: если значение такое же как в предыдущей строке, не печатается</td><td>Samsung / пусто / пусто</td></tr>
+  <tr><td>{$description:max30}</td><td><b>max N</b> — обрезать текст до N символов. Ширину колонки задаёт LibreOffice — короткий текст автоматически выравнивается по ширине ячейки</td><td>Samsung Galaxy S24 Ul…</td></tr>
+  <tr><td>{$description:max30,s}</td><td>Флаги комбинируются в любом порядке</td><td>обрезка + подавление повтора</td></tr>
+</table>
+
+<h2>Блоки шаблона</h2>
+<p>Каждый блок — это одна или несколько строк таблицы, помеченных аннотацией в LibreOffice (<b>Вставка → Аннотация</b> в крайней левой ячейке строки).</p>
+<table>
+  <tr><th>Блок</th><th>Назначение</th><th>Сколько раз печатается</th></tr>
+  <tr><td><span class="block-name">Header</span></td><td>Шапка документа: номер, дата, поставщик</td><td>1 раз в начале</td></tr>
+  <tr><td><span class="block-name">Colheads</span></td><td>Заголовки колонок таблицы</td><td>На каждой странице</td></tr>
+  <tr><td><span class="block-name">Data</span></td><td>Строка товара</td><td>Для каждой позиции документа</td></tr>
+  <tr><td><span class="block-name">Subcolheads</span></td><td>Заголовок подтаблицы серийников</td><td>Перед первым серийником каждой позиции</td></tr>
+  <tr><td><span class="block-name">Subdata</span></td><td>Строка серийного номера</td><td>Для каждого серийника позиции</td></tr>
+  <tr><td><span class="block-name">Endreport</span></td><td>Итоговая строка, подписи</td><td>1 раз в конце</td></tr>
+</table>
+
+<div class="note">💡 Блоки <b>Subcolheads</b> и <b>Subdata</b> необязательны — если их нет в шаблоне, серийники просто не печатаются даже если опция включена.</div>
+
+<h2>Что можно делать свободно</h2>
+<ul>
+  <li>Менять ширину колонок, высоту строк</li>
+  <li>Менять шрифт, размер, цвет текста</li>
+  <li>Менять фон ячеек</li>
+  <li>Добавлять логотип (Insert → Image)</li>
+  <li>Добавлять статичный текст ("Invoice No:", "Date:", печати, подписи)</li>
+  <li>Убирать ненужные поля — просто удалить <code>{$field}</code> из ячейки</li>
+  <li>Менять порядок колонок</li>
+  <li>Добавлять границы, объединять ячейки в шапке</li>
+</ul>
+
+<h2>Чего нельзя делать без программиста</h2>
+<ul>
+  <li>Добавить поле которого нет в списке выше (нужен новый SQL запрос)</li>
+  <li>Добавить данные из другой таблицы (контрагент, банк и т.д.)</li>
+  <li>Изменить логику вычислений (другая формула итогов)</li>
+  <li>Добавить новый тип подблока (не серийники, а что-то другое)</li>
+</ul>
+
+</body>
+</html>

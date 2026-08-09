@@ -1,0 +1,39 @@
+<!-- PForm2 template -->
+<table>
+  <tr><td>{header}</td><td></td><td></td></tr>
+  <tr style="height:64px"><td></td><td style="width:93px;padding:4px 6px;">{$logo}</td><td style="width:460px;padding:4px 6px;font-size:20px;font-weight:bold;color:#333;">{$company_name}</td></tr>
+  <tr style="height:27px"><td></td><td style="width:93px;border-top:2px solid #555;border-left:2px solid #555;"></td><td style="width:630px;font-weight:bold;font-size:16px;white-space:nowrap;border-top:2px solid #555;border-right:2px solid #555;padding:4px 6px;">{$tr_title}</td></tr>
+  <tr style="height:15px"><td></td><td style="width:93px;border-left:2px solid #555;"></td><td style="width:630px;font-size:11px;color:#444;border-right:2px solid #555;padding:2px 6px;white-space:nowrap;">{$dt_tec} &nbsp;&nbsp; {$filters_summary}</td></tr>
+  <tr style="height:6px"><td></td><td style="width:93px;border-left:2px solid #555;border-bottom:2px solid #555;"></td><td style="width:630px;border-right:2px solid #555;border-bottom:2px solid #555;height:4px;"></td></tr>
+  <tr><td>{/}</td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{colheads_short}</td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:42px;">{$tr_num}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:300px;">{$tr_item}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:130px;">{$tr_partno}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:60px;">{$tr_unit}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:100px;">{$tr_count}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{colheads_full}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:42px;">{$tr_num}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:230px;">{$tr_item}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:110px;">{$tr_partno}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:80px;">{$tr_location}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:60px;">{$tr_unit}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:100px;">{$tr_count}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{group_header}</td><td></td></tr>
+  <tr style="height:20px"><td></td><td style="font-weight:bold;font-size:13px;background-color:#5a6b8c;color:#fff;border:1px solid #555;">{$group_name}</td></tr>
+  <tr><td>{/}</td><td></td></tr>
+</table>
+<table>
+  <tr><td>{data_short}</td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="{$rowbg}border-bottom:1px solid #bbb;font-size:11px;text-align:center;width:42px;">{$n}</td><td style="{$rowbg}border-bottom:1px solid #bbb;font-size:11px;width:300px;">{$item_name}</td><td style="{$rowbg}border-bottom:1px solid #bbb;font-size:11px;width:130px;overflow:hidden;"><div style="width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">{$kd_st}</div></td><td style="{$rowbg}border-bottom:1px solid #bbb;font-size:11px;text-align:center;width:60px;">{$ed_iz}</td><td style="{$rowbg}border-bottom:1px solid #bbb;font-size:14px;text-align:center;width:100px;color:#999;">—</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{data_full}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="{$rowbg}border-bottom:1px solid #bbb;font-size:11px;text-align:center;width:42px;">{$n}</td><td style="{$rowbg}border-bottom:1px solid #bbb;font-size:11px;width:230px;">{$item_name}</td><td style="{$rowbg}border-bottom:1px solid #bbb;font-size:11px;width:110px;overflow:hidden;"><div style="width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">{$kd_st}</div></td><td style="{$rowbg}border-bottom:1px solid #bbb;font-size:11px;width:80px;overflow:hidden;"><div style="width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">{$kd_lc}</div></td><td style="{$rowbg}border-bottom:1px solid #bbb;font-size:11px;text-align:center;width:60px;">{$ed_iz}</td><td style="{$rowbg}border-bottom:1px solid #bbb;font-size:14px;text-align:center;width:100px;color:#999;">—</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{endReport}</td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="font-weight:bold;font-size:11px;background-color:#f6f5f4;border:1px solid #555;width:512px;">{$tr_totallines}: {$total}</td><td style="background-color:#f6f5f4;border:1px solid #555;width:100px;"></td></tr>
+  <tr><td>{/}</td><td></td><td></td></tr>
+</table>

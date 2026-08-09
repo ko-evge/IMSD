@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>IMS2 — Import from Excel/CSV</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; font-size: 13px; }
+  h2 { margin: 0 0 15px; color: #333; }
+  .section { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+  .section h3 { margin: 0 0 10px; font-size: 14px; color: #1677ff; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 5px 8px; border: 1px solid #ddd; text-align: left; font-size: 12px; }
+  th { background: #f0f0f0; }
+  .preview { max-height: 300px; overflow: auto; }
+  select, input[type=file], button { font-size: 13px; padding: 6px 12px; }
+  button { background: #1677ff; color: #fff; border: none; border-radius: 4px; cursor: pointer; margin-right: 6px; }
+  button:hover { background: #0958b3; }
+  button.danger { background: #ff4d4f; }
+  .mapping { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+  .mapping label { width: 120px; color: #555; }
+  .mapping select { flex: 1; }
+  .status { padding: 8px; margin-top: 8px; border-radius: 4px; }
+  .status.ok { background: #f0fff0; border: 1px solid #b7eb8f; }
+  .status.err { background: #fff2f0; border: 1px solid #ffccc7; }
+  #log { font-family: monospace; font-size: 11px; max-height: 200px; overflow: auto; background: #1e1e1e; color: #a6e3a1; padding: 10px; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<h2>IMS2 — Import from Excel / CSV</h2>
+
+<!-- Step 1: File -->
+<div class="section">
+  <h3>1. Select File</h3>
+  <input type="file" id="fileInput" accept=".csv,.tsv,.txt,.xlsx,.xls">
+  <span id="fileInfo" style="margin-left:12px;color:#888"></span>
+</div>
+
+<!-- Step 2: Row range (file may have a title/notes before the actual table) -->
+<div class="section" id="rangeSection" style="display:none">
+  <h3>2. Header &amp; Data Rows</h3>
+  <label>Header row: <input type="number" id="headerRow" min="1" value="1" style="width:60px"></label>
+  <label style="margin-left:12px">Data from row: <input type="number" id="dataStartRow" min="2" value="2" style="width:60px"></label>
+  <label style="margin-left:12px">Data to row: <input type="number" id="dataEndRow" min="2" value="2" style="width:60px"> <span id="totalRowsHint" style="color:#888"></span></label>
+  <button onclick="applyRange()" style="margin-left:12px">Apply</button>
+</div>
+
+<!-- Step 3: Target -->
+<div class="section">
+  <h3>3. Import Target</h3>
+  <select id="target">
+    <option value="">— Select —</option>
+    <optgroup label="References">
+      <option value="sprim">Items / Products (sprim)</option>
+      <option value="sprps">Companies / Suppliers (sprps)</option>
+      <option value="sprsk">Warehouses (sprsk)</option>
+      <option value="sprchk">Operations (sprchk)</option>
+      <option value="sprus">Users (sprus)</option>
+      <option value="sprka">Cash/Bank (sprka)</option>
+      <option value="sprsm">Service Categories (sprsm)</option>
+    </optgroup>
+    <optgroup label="Stock (via Receiving Document)">
+      <option value="stock">Initial Stock → Receiving Document</option>
+    </optgroup>
+    <optgroup label="BOM / Assemblies">
+      <option value="bom">Assembly Components (ms_izd)</option>
+    </optgroup>
+  </select>
+  <div id="stockOptions" style="display:none;margin-top:8px">
+    <label>Warehouse: <select id="stockWarehouse"></select></label>
+    <label style="margin-left:12px">Supplier: <select id="stockSupplier"></select></label>
+  </div>
+</div>
+
+<!-- Step 4: Preview & Mapping -->
+<div class="section">
+  <h3>4. Column Mapping</h3>
+  <div id="mappingArea"></div>
+  <div class="preview" id="previewArea"></div>
+</div>
+
+<!-- Step 5: Import -->
+<div class="section">
+  <h3>5. Execute</h3>
+  <button onclick="doImport()">Import</button>
+  <button class="danger" onclick="document.getElementById('log').textContent=''">Clear Log</button>
+  <div id="log"></div>
+</div>
+
+<script>
+const API = '../server.php';
+let parsedData = [];
+let headers = [];
+let rawLines = [];   // все строки файла как есть, до выбора диапазона
+let sep = ',';
+
+// ── Parse file ──
+document.getElementById('fileInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  document.getElementById('fileInfo').textContent = `${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+
+  if (file.name.endsWith('.csv') || file.name.endsWith('.tsv') || file.name.endsWith('.txt')) {
+    const text = await file.text();
+    sep = text.includes('\t') ? '\t' : ',';
+    rawLines = text.split('\n').filter(l => l.trim());
+  } else {
+    log('Excel (.xlsx) parsing requires a library. Please save as CSV first.');
+    return;
+  }
+
+  document.getElementById('fileInfo').textContent += ` — ${rawLines.length} lines total`;
+
+  // По умолчанию: 1-я строка — заголовок, дальше — все данные до конца файла.
+  // Пользователь двигает эти границы, если перед таблицей есть шапка/пояснения.
+  document.getElementById('headerRow').value = 1;
+  document.getElementById('dataStartRow').value = 2;
+  document.getElementById('dataEndRow').value = rawLines.length;
+  document.getElementById('dataStartRow').max = rawLines.length;
+  document.getElementById('dataEndRow').max = rawLines.length;
+  document.getElementById('totalRowsHint').textContent = `(всего строк в файле: ${rawLines.length})`;
+  document.getElementById('rangeSection').style.display = 'block';
+
+  applyRange();
+});
+
+function splitLine(l) {
+  return l.split(sep).map(v => v.trim().replace(/^"|"$/g, ''));
+}
+
+// ── Применить выбранный диапазон строк (заголовок + данные) ──
+function applyRange() {
+  if (!rawLines.length) return;
+  const headerIdx = Math.max(1, parseInt(document.getElementById('headerRow').value) || 1) - 1;
+  const startIdx  = Math.max(1, parseInt(document.getElementById('dataStartRow').value) || headerIdx + 2) - 1;
+  const endIdx    = Math.min(rawLines.length, parseInt(document.getElementById('dataEndRow').value) || rawLines.length) - 1;
+
+  headers = splitLine(rawLines[headerIdx] || '');
+  parsedData = [];
+  for (let i = startIdx; i <= endIdx && i < rawLines.length; i++) {
+    const vals = splitLine(rawLines[i]);
+    const row = {};
+    headers.forEach((h, j) => row[h] = vals[j] || '');
+    parsedData.push(row);
+  }
+
+  document.getElementById('fileInfo').textContent =
+    document.getElementById('fileInfo').textContent.split(' — ')[0] + ` — ${parsedData.length} rows, ${headers.length} columns`;
+  buildMapping();
+  buildPreview();
+}
+
+// ── Target change ──
+document.getElementById('target').addEventListener('change', () => {
+  const t = document.getElementById('target').value;
+  document.getElementById('stockOptions').style.display = t === 'stock' ? 'block' : 'none';
+  if (t === 'stock') loadDropdowns();
+  if (headers.length) buildMapping();
+});
+
+async function loadDropdowns() {
+  try {
+    let r = await apiCall('search_ref', { table: 'sprsk', search: '' });
+    const whSel = document.getElementById('stockWarehouse');
+    whSel.innerHTML = '<option value="1">Default</option>';
+    if (r.success) r.data.forEach(w => whSel.innerHTML += `<option value="${w.nm_sk}">${w.im_sk}</option>`);
+
+    r = await apiCall('search_ref', { table: 'sprps', search: '' });
+    const psSel = document.getElementById('stockSupplier');
+    psSel.innerHTML = '<option value="0">— None —</option>';
+    if (r.success) r.data.forEach(p => psSel.innerHTML += `<option value="${p.kd_ps}">${p.im_ps}</option>`);
+  } catch (e) { log('Error loading dropdowns: ' + e.message); }
+}
+
+// ── Field maps ──
+const FIELD_MAPS = {
+  sprim:  [['im_tb','Name'],['kd_st','Part #'],['im_tg','Group'],['im_tb2','Name (market 2)']],
+  sprps:  [['im_ps','Name'],['ad_ps','Address'],['tl_ps','Phone'],['eml_ps','Email'],['kn_ps','Contact'],['in_ps','ID/Tax']],
+  sprsk:  [['im_sk','Name']],
+  sprchk: [['im_ch','Name'],['kd_ch','Account']],
+  sprus:  [['im_p','Name'],['pr_p','Status']],
+  sprka:  [['im_ka','Name']],
+  sprsm:  [['im_sm','Name']],
+  stock:  [['im_sk','Warehouse'],['im_tg','Group'],['im_tb','Item Name'],['kd_st','Part #'],['kol_op','Quantity'],['sm_op','Price'],['ed_iz','Unit']],
+  bom:    [['im_iz','Assembly Name'],['im_tb','Component Name'],['kd_st','Part #'],['kl_iz','Qty per unit'],['im_tg','Group']],
+};
+
+function buildMapping() {
+  const target = document.getElementById('target').value;
+  if (!target || !headers.length) return;
+  const fields = FIELD_MAPS[target] || [];
+  const area = document.getElementById('mappingArea');
+  area.innerHTML = '';
+
+  fields.forEach(([key, label]) => {
+    const div = document.createElement('div');
+    div.className = 'mapping';
+    div.innerHTML = `<label>${label}:</label><select data-field="${key}">
+      <option value="">— skip —</option>
+      ${headers.map(h => `<option value="${h}" ${h.toLowerCase()===label.toLowerCase()?'selected':''}>${h}</option>`).join('')}
+    </select>`;
+    area.appendChild(div);
+  });
+}
+
+function buildPreview() {
+  const area = document.getElementById('previewArea');
+  if (!parsedData.length) { area.innerHTML = ''; return; }
+  let html = '<table><tr>' + headers.map(h => `<th>${h}</th>`).join('') + '</tr>';
+  parsedData.slice(0, 10).forEach(row => {
+    html += '<tr>' + headers.map(h => `<td>${row[h] || ''}</td>`).join('') + '</tr>';
+  });
+  if (parsedData.length > 10) html += `<tr><td colspan="${headers.length}" style="text-align:center;color:#888">... ${parsedData.length - 10} more rows ...</td></tr>`;
+  html += '</table>';
+  area.innerHTML = html;
+}
+
+// ── Import ──
+async function doImport() {
+  const target = document.getElementById('target').value;
+  if (!target) { log('Select a target first'); return; }
+  if (!parsedData.length) { log('No data loaded'); return; }
+
+  const mappings = {};
+  document.querySelectorAll('#mappingArea select[data-field]').forEach(sel => {
+    if (sel.value) mappings[sel.dataset.field] = sel.value;
+  });
+
+  if (!Object.keys(mappings).length) { log('Map at least one column'); return; }
+
+  log(`Importing ${parsedData.length} rows into ${target}...`);
+
+  if (target === 'stock') {
+    await importStock(mappings);
+  } else if (target === 'bom') {
+    await importBOM(mappings);
+  } else {
+    await importReference(target, mappings);
+  }
+}
+
+async function importReference(table, mappings) {
+  let ok = 0, err = 0;
+  for (const row of parsedData) {
+    const data = { table };
+    for (const [field, col] of Object.entries(mappings)) {
+      data[field] = row[col] || '';
+    }
+    try {
+      const r = await apiCall('import_reference_row', data);
+      if (r.success) ok++; else { err++; log(`Error: ${r.error}`); }
+    } catch (e) { err++; log(`Error: ${e.message}`); }
+  }
+  log(`Done: ${ok} imported, ${err} errors`);
+}
+
+async function importStock(mappings) {
+  const kd_ps = parseInt(document.getElementById('stockSupplier').value) || 0;
+
+  // Build lines with text warehouse/group names
+  const lines = parsedData.map(row => {
+    const line = {};
+    for (const [field, col] of Object.entries(mappings)) {
+      line[field] = row[col] || '';
+    }
+    return line;
+  }).filter(l => l.im_tb || l.kd_st);
+
+  if (!lines.length) { log('No valid lines'); return; }
+
+  // Group by warehouse
+  const byWarehouse = {};
+  lines.forEach(l => {
+    const wh = (l.im_sk || 'Default').trim();
+    if (!byWarehouse[wh]) byWarehouse[wh] = [];
+    byWarehouse[wh].push(l);
+  });
+
+  const whNames = Object.keys(byWarehouse);
+  log(`Found ${lines.length} lines across ${whNames.length} warehouse(s): ${whNames.join(', ')}`);
+
+  for (const whName of whNames) {
+    const whLines = byWarehouse[whName];
+    log(`\nImporting ${whLines.length} lines → warehouse "${whName}"...`);
+
+    try {
+      const r = await apiCall('import_stock', {
+        warehouse_name: whName,
+        kd_ps,
+        lines: whLines,
+        dt_dk: new Date().toISOString().slice(0, 10),
+      });
+      if (r.success) {
+        log(`✅ Document nm_zp=${r.nm_zpd}: ${r.lines} lines, ${r.items_created} new items, ${r.groups_created} new groups`);
+        if (r.processed) log(`✅ Processed — stock updated for "${whName}"`);
+        else log(`⚠ Created but NOT processed`);
+      } else {
+        log(`❌ Error: ${r.error}`);
+      }
+    } catch (e) { log(`❌ Error: ${e.message}`); }
+  }
+  log('\nImport complete.');
+}
+
+async function importBOM(mappings) {
+  const lines = parsedData.map(row => {
+    const line = {};
+    for (const [field, col] of Object.entries(mappings)) line[field] = row[col] || '';
+    return line;
+  }).filter(l => l.im_iz && l.im_tb);
+
+  if (!lines.length) { log('No valid lines (need Assembly Name + Component Name)'); return; }
+
+  // Group by assembly
+  const byAsm = {};
+  lines.forEach(l => {
+    const asm = l.im_iz.trim();
+    if (!byAsm[asm]) byAsm[asm] = [];
+    byAsm[asm].push(l);
+  });
+
+  log(`Found ${lines.length} components for ${Object.keys(byAsm).length} assembly(s)`);
+
+  try {
+    const r = await apiCall('import_bom', { assemblies: byAsm });
+    if (r.success) {
+      log(`✅ ${r.assemblies_created} assemblies created, ${r.components_added} components added`);
+    } else {
+      log(`❌ Error: ${r.error}`);
+    }
+  } catch (e) { log(`❌ Error: ${e.message}`); }
+}
+
+function log(msg) {
+  const el = document.getElementById('log');
+  el.textContent += msg + '\n';
+  el.scrollTop = el.scrollHeight;
+}
+
+async function apiCall(action, params) {
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, ...params }),
+  });
+  return r.json();
+}
+</script>
+</body>
+</html>

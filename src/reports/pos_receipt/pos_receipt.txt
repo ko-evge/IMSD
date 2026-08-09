@@ -1,0 +1,22 @@
+{header}
+{$company:C36}
+        {$tr_receipt}{$receipt_no}
+{$datetime:C36}
+------------------------------------
+{/header}
+{item}
+{$name:L26}{$amount:R10}
+{/item}
+{subtotal}
+------------------------------------
+{$tr_subtotal:L8}{$subtotal:R28}
+{/subtotal}
+{tax}
+{$tax_name:L26}{$tax_amount:R10}
+{/tax}
+{total}
+------------------------------------
+{$tr_total:L5}{$total:R31}
+
+{$thanks:C36}
+{/total}

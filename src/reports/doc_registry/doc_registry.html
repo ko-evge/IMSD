@@ -1,0 +1,39 @@
+<!-- PForm2 template -->
+<table>
+  <tr><td>{header}</td><td></td><td></td></tr>
+  <!-- Приведено к образцу receiving_register.html (2026-07-22) — логотип/
+       название компании стоят НАД рамкой, не внутри неё (единый стандарт
+       со всеми реестрами; раньше их не было вообще — report_branding.php
+       не подключался). -->
+  <tr style="height:64px"><td></td><td style="width:93px;padding:4px 6px;">{$logo}</td><td style="width:587px;padding:4px 6px;">{$company_name}</td></tr>
+  <tr style="height:27px"><td></td><td style="width:93px;border-top:2px solid #555;border-left:2px solid #555;"></td><td style="width:587px;font-weight:bold;font-size:13px;text-align:center;border-top:2px solid #555;border-right:2px solid #555;padding:4px 6px;">REPORT NOT ACTIVE DOCUMENTS</td></tr>
+  <!-- Дата — отдельной строкой ПОД названием отчёта, а не сбоку (2026-07-22, по просьбе пользователя). -->
+  <tr style="height:15px"><td></td><td style="width:93px;border-left:2px solid #555;"></td><td style="width:587px;font-size:12px;text-align:center;color:#444;border-right:2px solid #555;padding:2px 6px;">{$dt_tec}</td></tr>
+  <tr style="height:15px"><td></td><td style="width:93px;border-left:2px solid #555;border-bottom:2px solid #555;"></td><td style="width:587px;font-size:11px;color:#444;border-right:2px solid #555;border-bottom:2px solid #555;padding:2px 6px;">{$filters_summary}</td></tr>
+  <tr><td>{/}</td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{colheads}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-size:10px;text-align:center;background-color:#f6f5f4;color:#000000;border:1px solid #555;width:70px;">DOCUMENT</td><td style="font-size:10px;text-align:center;background-color:#f6f5f4;border:1px solid #555;width:70px;">DATE</td><td style="font-size:10px;text-align:center;background-color:#f6f5f4;color:#000000;border:1px solid #555;width:70px;">ORDER</td><td style="font-size:10px;text-align:center;background-color:#f6f5f4;border:1px solid #555;width:120px;">OPERATION</td><td style="font-size:10px;text-align:center;background-color:#f6f5f4;color:#000000;border:1px solid #555;width:120px;">COMPANY</td><td style="font-size:10px;text-align:center;background-color:#f6f5f4;border:1px solid #555;width:120px;">WAREHOUSE</td><td style="font-size:10px;text-align:center;background-color:#f6f5f4;color:#000000;border:1px solid #555;width:110px;">COMMENT</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{group_header}</td><td></td></tr>
+  <tr><td></td><td colspan="7" style="font-weight:bold;font-size:12px;color:#333;background-color:#e8eaf2;padding:4px 6px;border:1px solid #555;width:680px;">{$group_name}</td></tr>
+  <tr><td>{/}</td><td></td></tr>
+</table>
+<table>
+  <tr><td>{data}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-size:10px;text-align:center;width:70px;">{$kd_dk}</td><td style="font-size:10px;text-align:center;width:70px;">{$dt_dk}</td><td style="font-size:10px;text-align:center;width:70px;">{$nm_zak}</td><td style="font-size:10px;text-align:center;width:120px;">{$prch}</td><td style="font-size:10px;text-align:center;width:120px;">{$kdps}</td><td style="font-size:10px;text-align:center;width:120px;">{$nmsk}</td><td style="font-size:10px;text-align:center;width:110px;">{$comment}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{data_line}</td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-size:8px;color:#666;text-align:center;padding-left:16px;width:70px;">{$dt_dk}</td><td style="font-size:8px;color:#666;text-align:left;padding-left:16px;width:180px;">{$item_name}</td><td style="font-size:8px;color:#666;text-align:right;width:70px;">{$kol_op}</td><td style="font-size:8px;color:#666;text-align:right;width:80px;">{$sm_op}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{pagefooter}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="background-color:#f6f5f4;border-top:1px solid #555;border-left:1px solid #555;border-bottom:1px solid #555;width:70px;"></td><td style="background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:70px;"></td><td style="background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:70px;"></td><td style="font-weight:bold;font-size:10px;background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:120px;">Documents: {$count}</td><td style="background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:120px;"></td><td style="background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:120px;"></td><td style="background-color:#f6f5f4;border-top:1px solid #555;border-right:1px solid #555;border-bottom:1px solid #555;width:110px;"></td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>

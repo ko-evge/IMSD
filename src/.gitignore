@@ -1,0 +1,7 @@
+node_modules/
+*.cache
+php-error.log
+server.log
+logs/
+graphify-out/
+config/database.local.php

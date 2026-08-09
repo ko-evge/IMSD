@@ -1,0 +1,39 @@
+<!-- PForm2 template -->
+<table>
+  <tr><td>{header}</td><td></td><td></td></tr>
+  <tr style="height:64px"><td></td><td style="width:93px;padding:4px 6px;">{$logo}</td><td style="width:460px;padding:4px 6px;font-size:20px;font-weight:bold;color:#333;">{$company_name}</td></tr>
+  <tr style="height:27px"><td></td><td style="width:93px;border-top:2px solid #555;border-left:2px solid #555;"></td><td style="width:630px;font-weight:bold;font-size:16px;white-space:nowrap;border-top:2px solid #555;border-right:2px solid #555;padding:4px 6px;">{$tr_title}</td></tr>
+  <tr style="height:15px"><td></td><td style="width:93px;border-left:2px solid #555;"></td><td style="width:630px;font-size:11px;color:#444;border-right:2px solid #555;padding:2px 6px;white-space:nowrap;">{$date_from} — {$date_to} &nbsp;&nbsp; {$filters_summary}</td></tr>
+  <tr style="height:6px"><td></td><td style="width:93px;border-left:2px solid #555;border-bottom:2px solid #555;"></td><td style="width:630px;border-right:2px solid #555;border-bottom:2px solid #555;height:4px;"></td></tr>
+  <tr><td>{/}</td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{colheads}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:26px"><td></td><td style="font-weight:bold;font-size:10px;text-align:center;vertical-align:bottom;background-color:#dddddd;border:1px solid #555;width:35px;">{$tr_num}</td><td style="font-weight:bold;font-size:10px;text-align:center;vertical-align:bottom;background-color:#dddddd;border:1px solid #555;width:170px;">{$tr_item}</td><td style="font-weight:bold;font-size:10px;text-align:center;vertical-align:bottom;background-color:#dddddd;border:1px solid #555;width:120px;">{$tr_partno}</td><td style="font-weight:bold;font-size:10px;text-align:center;vertical-align:bottom;line-height:12px;background-color:#dddddd;border:1px solid #555;width:70px;">{$tr_open_qty}</td><td style="font-weight:bold;font-size:10px;text-align:center;vertical-align:bottom;line-height:12px;background-color:#dddddd;border:1px solid #555;width:70px;">{$tr_close_qty}</td><td style="font-weight:bold;font-size:10px;text-align:center;vertical-align:bottom;line-height:12px;background-color:#dddddd;border:1px solid #555;width:90px;">{$tr_close_value}</td><td style="font-weight:bold;font-size:10px;text-align:center;vertical-align:bottom;background-color:#dddddd;border:1px solid #555;width:75px;">{$tr_arrived}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{data}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:16px"><td></td><td style="font-size:11px;text-align:center;width:35px;">{$n}</td><td style="font-size:11px;width:170px;">{$nm_im}</td><td style="font-size:11px;width:120px;overflow:hidden;"><div style="width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">{$kd_st}</div></td><td style="font-size:11px;text-align:right;width:70px;">{$opening:f2}</td><td style="font-size:11px;text-align:right;width:70px;">{$closing:f2}</td><td style="font-size:11px;text-align:right;width:90px;">{$value:f2}</td><td style="font-size:11px;text-align:right;width:75px;">{$dt_prs}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{group_header}</td><td></td></tr>
+  <tr style="height:20px"><td></td><td style="font-weight:bold;font-size:13px;background-color:#5a6b8c;color:#fff;border:1px solid #555;">{$group_name}</td></tr>
+  <tr><td>{/}</td><td></td></tr>
+</table>
+<table>
+  <tr><td>{group_subtotal}</td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="font-weight:bold;font-size:11px;background-color:#eef0f5;border:1px solid #555;width:325px;">{$tr_subtotal} — {$group_name}:</td><td style="font-size:11px;text-align:right;background-color:#eef0f5;border:1px solid #555;width:70px;">{$opening:f2}</td><td style="font-size:11px;text-align:right;background-color:#eef0f5;border:1px solid #555;width:70px;">{$closing:f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#eef0f5;border:1px solid #555;width:90px;">{$value:f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{page_footer}</td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="font-weight:bold;font-size:11px;background-color:#fff3cd;border:2px solid #d4a017;width:325px;">{$tr_page_total}:</td><td style="font-size:11px;text-align:right;background-color:#fff3cd;border:2px solid #d4a017;width:70px;">{$opening:f2}</td><td style="font-size:11px;text-align:right;background-color:#fff3cd;border:2px solid #d4a017;width:70px;">{$closing:f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#fff3cd;border:2px solid #d4a017;width:90px;">{$value:f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{endReport}</td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="background-color:#f6f5f4;border-top:1px solid #555;border-left:1px solid #555;border-bottom:1px solid #555;width:325px;">{$tr_total}:</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:70px;">{$opening:f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:70px;">{$closing:f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border-top:1px solid #555;border-right:1px solid #555;border-bottom:1px solid #555;width:90px;">{$value:f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+</table>

@@ -1,0 +1,65 @@
+<!-- PForm2 template -->
+<table>
+  <tr><td>{header}</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="width:93px;">{$logo}</td><td style="width:407px;">{$company_name}</td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:16px;white-space:nowrap;border-top:2px solid #555;border-left:2px solid #555;">SHIPPING REGISTER</td><td style="border-top:2px solid #555;"></td><td style="font-size:11px;text-align:right;white-space:nowrap;border-top:2px solid #555;">{$date_from}</td><td style="font-size:11px;text-align:right;white-space:nowrap;border-top:2px solid #555;border-right:2px solid #555;">— {$date_to}</td></tr>
+  <tr><td></td><td colspan="4" style="font-size:11px;color:#444;border-left:2px solid #555;border-right:2px solid #555;padding:2px 4px;">{$filters_summary}</td></tr>
+  <tr><td></td><td colspan="4" style="border-left:2px solid #555;border-right:2px solid #555;border-bottom:2px solid #555;height:4px;"></td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<!-- Колонки short: Doc# 60 + Date 70 + Company 200 + Qty 70 + Sale Amount 80 + Warehouse Amount 80 = 560px.
+     Колонки full: # 30 + Code 55 + Item 160 + Qty 45 + Sale Price 65 + Warehouse Cost 68
+                   + Sale Amount 75 + Warehouse Amount 78 = 546px (Doc#/Company — в шапке документа).
+     Обе цены — универсальная схема операции (цена до/после, см. operation_data_model):
+     Sale Price (sm_op) — реальные деньги, что платит клиент.
+     Warehouse Cost (sm_op1) — наша складская себестоимость. -->
+<table>
+  <tr><td>{colheads_short}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:60px;white-space:nowrap;">Doc #</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:70px;white-space:nowrap;">Date</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:200px;white-space:nowrap;">Company</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:70px;white-space:nowrap;">Qty</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:80px;white-space:nowrap;">Sale Amount</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:80px;white-space:nowrap;">Warehouse Amount</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{doc_short}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-size:11px;text-align:center;width:60px;">{$kd_dk}</td><td style="font-size:11px;text-align:center;width:70px;">{$dt_dk}</td><td style="font-size:11px;width:200px;">{$ps_name}</td><td style="font-size:11px;text-align:right;width:70px;">{$kol_op:SUM(1),f2}</td><td style="font-size:11px;text-align:right;width:80px;">{$amount_before:SUM(1),f2}</td><td style="font-size:11px;text-align:right;width:80px;">{$amount_after:SUM(1),f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{colheads_full}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:30px;white-space:nowrap;">#</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:55px;white-space:nowrap;">Code</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:160px;white-space:nowrap;">Item</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:45px;white-space:nowrap;">Qty</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:65px;white-space:nowrap;">Sale Price</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:68px;white-space:nowrap;">Warehouse Cost</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:75px;white-space:nowrap;">Sale Amount</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:78px;white-space:nowrap;">Warehouse Amount</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{doc_header}</td><td></td><td></td></tr>
+  <tr><td></td><td colspan="3" style="font-weight:bold;font-size:12px;color:#333;background-color:#e8eaf2;padding:4px 6px;border:1px solid #555;border-top:10px solid #fff;width:546px;box-sizing:border-box;"><span>Doc #{$kd_dk} — {$dt_dk}</span><span style="margin-left:40px">Warehouse: {$sk_name} &rarr; Company: {$ps_name}</span></td></tr>
+  <tr><td>{/}</td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{data}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-size:11px;text-align:center;width:30px;">{$n}</td><td style="font-size:11px;text-align:center;width:55px;">{$kd_st}</td><td style="font-size:11px;width:160px;padding-left:6px;">{$nm_im}</td><td style="font-size:11px;text-align:right;width:45px;">{$kol_op:f2}</td><td style="font-size:11px;text-align:right;width:65px;">{$price_before:f2}</td><td style="font-size:11px;text-align:right;width:68px;">{$price_after:f2}</td><td style="font-size:11px;text-align:right;width:75px;">{$amount_before:f2}</td><td style="font-size:11px;text-align:right;width:78px;">{$amount_after:f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{doc_subtotal}</td><td></td><td></td><td></td></tr>
+  <tr><td></td><td colspan="3" style="font-size:11px;text-align:right;width:245px;background-color:#f6f5f4;border-top:1px solid #999;">Doc #{$kd_dk} total:</td><td style="font-size:11px;text-align:right;width:45px;background-color:#f6f5f4;border-top:1px solid #999;">{$kol_op:f2}</td><td style="width:133px;background-color:#f6f5f4;border-top:1px solid #999;" colspan="2"></td><td style="font-weight:bold;font-size:11px;text-align:right;width:75px;background-color:#f6f5f4;border-top:1px solid #999;">{$amount_before:f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;width:78px;background-color:#f6f5f4;border-top:1px solid #999;">{$amount_after:f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{group_header}</td><td></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:13px;color:#fff;background-color:#5a6b8c;padding:5px 8px;border:1px solid #555;">{$group_name}</td></tr>
+  <tr><td>{/}</td><td></td></tr>
+</table>
+<table>
+  <tr><td>{group_subtotal}</td><td></td><td></td></tr>
+  <tr><td></td><td colspan="5" style="font-size:11px;font-weight:bold;background-color:#eef0f5;border:1px solid #555;width:378px;">Subtotal — {$group_name}:</td><td style="font-size:11px;text-align:right;background-color:#eef0f5;border:1px solid #555;width:45px;">{$kol_op:f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#eef0f5;border:1px solid #555;width:75px;">{$amount_before:f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#eef0f5;border:1px solid #555;width:78px;">{$amount_after:f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{endReport_short}</td><td></td><td></td></tr>
+  <tr><td></td><td colspan="3" style="font-size:11px;background-color:#f6f5f4;border:1px solid #555;width:330px;">Documents: {$docs}</td><td style="font-size:11px;text-align:right;background-color:#f6f5f4;border:1px solid #555;width:45px;">{$kol_op:f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border:1px solid #555;width:75px;">{$amount_before:f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border:1px solid #555;width:78px;">{$amount_after:f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{endReport_full}</td><td></td><td></td></tr>
+  <tr><td></td><td colspan="5" style="font-size:11px;background-color:#f6f5f4;border:1px solid #555;width:378px;">Documents: {$docs}   Lines: {$lines}</td><td style="font-size:11px;text-align:right;background-color:#f6f5f4;border:1px solid #555;width:45px;">{$kol_op:f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border:1px solid #555;width:75px;">{$amount_before:f2}</td><td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border:1px solid #555;width:78px;">{$amount_after:f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td></tr>
+</table>

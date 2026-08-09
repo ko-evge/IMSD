@@ -1,0 +1,43 @@
+<!-- PForm2 template -->
+<table>
+  <tr><td>{header}</td><td></td><td></td></tr>
+  <tr><td></td><td style="width:93px;">{$logo}</td><td style="width:407px;">{$company_name}</td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:16px;white-space:nowrap;border-top:2px solid #555;border-left:2px solid #555;">{$tr_title}</td><td style="border-top:2px solid #555;border-right:2px solid #555;"></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;">{$tr_product}:</td><td style="font-size:11px;border-right:2px solid #555;">{$im_iz}</td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;">{$tr_code}:</td><td style="font-size:11px;border-right:2px solid #555;">{$km_iz}</td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;">{$tr_sellprice}:</td><td style="font-size:11px;border-right:2px solid #555;">{$st_izs:z,f2}</td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;border-bottom:2px solid #555;">{$tr_cost}:</td><td style="font-size:11px;border-right:2px solid #555;border-bottom:2px solid #555;">{$sb_izs:z,f2}</td></tr>
+  <tr><td></td><td></td><td></td></tr>
+  <tr><td>{/}</td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{colheads}</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:30px;">#</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:250px;">{$tr_component}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:100px;">{$tr_partno}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:80px;">{$tr_qty}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:90px;">{$tr_unitprice}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:90px;">{$tr_cost}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{data}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr>
+    <td></td>
+    <td style="font-size:10px;text-align:center;width:30px;background-color:{$rowbg};color:#999;">{$comp_seq}</td>
+    <td style="font-size:11px;width:250px;background-color:{$rowbg};">{$comp_name}</td>
+    <td style="font-size:11px;text-align:center;width:100px;background-color:{$rowbg};">{$comp_code}</td>
+    <td style="font-size:11px;text-align:right;width:80px;background-color:{$rowbg};">{$comp_qty:z,f0}</td>
+    <td style="font-size:11px;text-align:right;width:90px;background-color:{$rowbg};">{$comp_price:z,f2}</td>
+    <td style="font-size:11px;text-align:right;width:90px;background-color:{$rowbg};">{$comp_cost:SUM(1),z,f2}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{endReport}</td><td></td><td></td><td></td><td></td></tr>
+  <tr>
+    <td></td>
+    <td style="background-color:#f6f5f4;border-top:1px solid #555;border-left:1px solid #555;border-bottom:1px solid #555;width:30px;"></td>
+    <td style="background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:250px;">{$tr_components}: {$count}</td>
+    <td style="background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:100px;"></td>
+    <td style="background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:80px;"></td>
+    <td style="background-color:#f6f5f4;border-top:1px solid #555;border-bottom:1px solid #555;width:90px;"></td>
+    <td style="font-weight:bold;font-size:11px;text-align:right;background-color:#f6f5f4;border-top:1px solid #555;border-right:1px solid #555;border-bottom:1px solid #555;width:90px;">{$SUM($comp_cost,1):f2}</td>
+  </tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>

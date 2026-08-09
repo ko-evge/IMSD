@@ -1,0 +1,6 @@
+IMSD.zip
+ims_dump.sql
+*.har
+src/logs/
+src/php-error.log
+src/config/database.local.php

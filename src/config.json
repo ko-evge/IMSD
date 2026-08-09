@@ -1,0 +1,84 @@
+{
+  "product": "full",
+  "version": "1.0",
+
+  "modules": {
+    "documents":  true,
+    "orders":     true,
+    "pos":        true,
+    "workshop":   true,
+    "assemblies": true,
+    "events":     true,
+    "reports":    true,
+    "cash":       true
+  },
+
+  "doc_types": {
+    "1": true,   "comment_1": "Receiving",
+    "2": true,   "comment_2": "Expenditure",
+    "3": true,   "comment_3": "Cash/Bank",
+    "4": true,   "comment_4": "Orders",
+    "5": true,   "comment_5": "Selling",
+    "7": true,   "comment_7": "Workshop",
+    "9": true,   "comment_9": "Discount"
+  },
+
+  "features": {
+    "calculate":     true,
+    "reservation":   true,
+    "serial_numbers": true,
+    "location":      true,
+    "history":       true,
+    "personal":      true,
+    "charges":       true,
+    "bom":           true,
+    "products":      true,
+    "discount":      true,
+    "import":        true,
+    "rollback":      true,
+    "mass_rollback": true,
+    "system_settings": true,
+    "currency":      true,
+    "close_period":  true,
+    "event_monitor": true
+  },
+
+  "menu": {
+    "F1_home":      true,
+    "F2_documents": true,
+    "F3_orders":    true,
+    "F4_projects":  true,
+    "F5_reports":   true,
+    "F6_pos":       true,
+    "F7_history":   true,
+    "F8_tools":     true,
+    "F9_directory": true
+  },
+
+  "tools": {
+    "inventory":      true,
+    "stock":          true,
+    "reserve":        true,
+    "location":       true,
+    "price_list":     true,
+    "currency":       true,
+    "rollback":       true,
+    "close_period":   true,
+    "reload_db":      true,
+    "operations":     true,
+    "contracts":      true,
+    "description":    true,
+    "assemblies":     true,
+    "discount":       true,
+    "control":        true,
+    "query":          true,
+    "users":          true,
+    "system":         true,
+    "events":         true,
+    "import":         true,
+    "report_designer": true,
+    "companies":      true,
+    "warehouses":     true,
+    "departments":    true
+  }
+}

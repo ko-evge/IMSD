@@ -1,0 +1,27 @@
+<!-- PForm2 template -->
+<table>
+  <tr><td>{header}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="width:93px;">{$logo}</td><td style="width:167px;">{$company_name}</td><td style="width:80px;"></td><td style="width:80px;"></td><td></td></tr>
+  <tr><td></td><td style="width:93px;"></td><td style="font-size:9px;color:#555;width:167px;">{$company_address}</td><td style="width:80px;"></td><td style="font-size:9px;color:#555;width:80px;">{$tr_tel}:</td><td style="font-size:9px;color:#555;">{$company_phone}</td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:16px;white-space:nowrap;border-top:2px solid #555;border-left:2px solid #555;">{$tr_title}</td><td style="border-top:2px solid #555;"></td><td style="border-top:2px solid #555;"></td><td style="border-top:2px solid #555;"></td><td style="border-top:2px solid #555;border-right:2px solid #555;"></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;">{$tr_ordernum}:</td><td style="font-weight:bold;">{$doc_number}</td><td></td><td style="font-weight:bold;font-size:11px;">{$tr_status}:</td><td style="font-weight:bold;font-size:11px;border-right:2px solid #555;">{$status}</td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;">{$tr_customer}:</td><td>{$customer}</td><td></td><td style="font-weight:bold;font-size:11px;">{$tr_start}:</td><td style="font-size:11px;border-right:2px solid #555;">{$date_start}</td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;border-bottom:2px solid #555;">{$tr_comment}:</td><td style="font-size:11px;border-bottom:2px solid #555;">{$comment}</td><td style="border-bottom:2px solid #555;"></td><td style="font-weight:bold;font-size:11px;border-bottom:2px solid #555;">{$tr_end}:</td><td style="font-size:11px;border-right:2px solid #555;border-bottom:2px solid #555;">{$date_end}</td></tr>
+  <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{colheads}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:20px;">{$tr_num}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:60px;">{$tr_code}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:190px;">{$tr_item}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:70px;">{$tr_ordered}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:70px;">{$tr_shipped}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:70px;">{$tr_instock}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:70px;">{$tr_remaining}</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:80px;">{$tr_statuscol}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{data}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="font-size:11px;text-align:center;width:20px;">{$__rownum__}</td><td style="font-size:11px;width:60px;">{$part_no}</td><td style="font-size:11px;width:190px;">{$description}</td><td style="font-size:11px;text-align:right;width:70px;">{$qty_ordered:z,SUM(1),f1}</td><td style="font-size:11px;text-align:right;width:70px;">{$qty_shipped:z,SUM(2),f1}</td><td style="font-size:11px;text-align:right;width:70px;">{$qty_stock:z,f1}</td><td style="font-size:11px;text-align:right;width:70px;">{$qty_remaining:z,SUM(3),f1}</td><td style="font-size:11px;text-align:center;width:80px;">{$status_html}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{endReport}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td style="border-top:1px solid #555;border-left:1px solid #555;border-bottom:1px solid #555;width:20px;"></td><td style="border-top:1px solid #555;border-bottom:1px solid #555;width:60px;"></td><td style="border-top:1px solid #555;border-bottom:1px solid #555;width:190px;">{$tr_total}:</td><td style="font-size:11px;text-align:right;border-top:1px solid #555;border-bottom:1px solid #555;width:70px;">{$SUM($qty_ordered,1):z,f1}</td><td style="font-size:11px;text-align:right;border-top:1px solid #555;border-bottom:1px solid #555;width:70px;">{$SUM($qty_shipped,2):z,f1}</td><td style="border-top:1px solid #555;border-bottom:1px solid #555;width:70px;"></td><td style="font-size:11px;text-align:right;border-top:1px solid #555;border-bottom:1px solid #555;width:70px;">{$SUM($qty_remaining,3):z,f1}</td><td style="border-top:1px solid #555;border-right:1px solid #555;border-bottom:1px solid #555;width:80px;"></td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
