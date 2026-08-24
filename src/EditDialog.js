@@ -97,7 +97,7 @@ export class EditDialog {
     formContainer.appendChild(fieldsArea);
 
     const btnBar = document.createElement('div');
-    btnBar.style.cssText = 'display:flex;gap:6px;padding:4px 8px;flex-shrink:0;align-items:center;border-top:1px solid #d0d0d0;background:#f5f5f5;';
+    btnBar.style.cssText = 'display:flex;gap:6px;padding:4px 8px;flex-shrink:0;align-items:center;border-top:1px solid var(--border-color);background:var(--bg-panel);';
 
     const btnSave   = new ui.Button(trs('Save'));
     const btnCancel = new ui.Button(trs('Cancel'));
@@ -124,10 +124,10 @@ export class EditDialog {
 
   createFieldRow(field) {
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;flex-direction:column;gap:2px;padding:4px 4px 4px 0;border-bottom:1px solid #f0f0f0;background:white;';
+    row.style.cssText = 'display:flex;flex-direction:column;gap:2px;padding:4px 4px 4px 0;border-bottom:1px solid var(--border-color);background:white;';
 
     const label = document.createElement('label');
-    label.style.cssText = 'font-size:10px;font-weight:600;color:#777;text-transform:uppercase;letter-spacing:0.3px;display:flex;justify-content:space-between;align-items:center;gap:6px;';
+    label.style.cssText = 'font-size:10px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.3px;display:flex;justify-content:space-between;align-items:center;gap:6px;';
 
     const labelText = document.createElement('span');
     labelText.textContent = field.field_name || field.field_code;
@@ -138,14 +138,14 @@ export class EditDialog {
     if (field.required) {
       const req = document.createElement('span');
       req.textContent = '*';
-      req.style.cssText = 'color:#ff4444;font-weight:bold;flex-shrink:0;';
+      req.style.cssText = 'color:var(--error-color);font-weight:bold;flex-shrink:0;';
       label.appendChild(req);
     }
 
     // Подсказка "→ sprps" для ref-полей — пользователь видит из какого справочника выбор
     const refInfo = this.fieldRefMap[field.field_code];
     const hint = document.createElement('span');
-    hint.style.cssText = 'font-size:10px;color:#bbb;flex-shrink:0;';
+    hint.style.cssText = 'font-size:10px;color:var(--text-disabled);flex-shrink:0;';
     hint.textContent = refInfo ? `→ ${refInfo.ref_table}` : (field.field_type ? `(${field.field_type})` : '');
     label.appendChild(hint);
 
@@ -179,7 +179,7 @@ export class EditDialog {
     const el = input.element.tagName === 'INPUT' || input.element.tagName === 'TEXTAREA'
       ? input.element
       : input.element.querySelector('input, textarea, select');
-    if (el) { el.readOnly = true; el.disabled = el.tagName === 'SELECT'; el.style.background = '#f8f8f8'; }
+    if (el) { el.readOnly = true; el.disabled = el.tagName === 'SELECT'; el.style.background = 'var(--bg-panel)'; }
   }
 
   // ── RefField: readonly-текст + кнопка "..." ────────────────────────────────
@@ -194,7 +194,10 @@ export class EditDialog {
     const textEl = text.element;
     textEl.readOnly = true;
     textEl.placeholder = trs('— not selected —');
-    textEl.style.cssText = 'font-size:12px;background:#f8f8f8;color:#333;cursor:default;';
+    textEl.style.cssText = 'font-size:12px;background:var(--bg-panel);color:var(--text-primary);cursor:default;';
+    // readonly-поле ничего не делает по Enter — Tab должен сразу попадать на
+    // кнопку "...", иначе клавиатурный обход спотыкается о мёртвую остановку
+    textEl.tabIndex = -1;
 
     const btn = new ui.Button(trs('...'));
     btn.element.title = `${trs('Select from')} ${refInfo.ref_table}`;
@@ -217,6 +220,11 @@ export class EditDialog {
         }
       );
       await rd.show();
+      // Dialog.hide() не возвращает фокус сам — без этого Tab после закрытия
+      // (выбором записи или Close/Esc) улетает в никуда и снова нужна мышь
+      // для следующего поля. 'close' эмитится в обоих случаях, в отличие от
+      // колбэка onSelect, который срабатывает только при реальном выборе.
+      rd.dialog.on('close', () => btn.element.focus());
     });
 
     wrapper.appendChild(text.element);

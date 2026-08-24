@@ -65,7 +65,7 @@
 html, body {
   width: 100%;
   height: 100%;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-family-base, Arial, sans-serif);
   /* Responsive font: scales between 13px and 15px for large screens */
   font-size: clamp(0.8125rem, 1vw + 0.25rem, 0.95rem);
   color: var(--text-color);
@@ -102,8 +102,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--text-muted);
+  background: #8c8c8c;
   border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
 }
 
 /* ===== UIKIT OVERRIDES ===== */
@@ -160,7 +164,7 @@ body {
 .ui-dialog-header {
   /* Responsive padding: scales between 12px and 20px */
   padding: clamp(0.75rem, 2vw, 1.25rem) clamp(1rem, 3vw, 1.5rem);
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: var(--header-accent-border, 1px solid var(--border-color));
   background: var(--app-header-bg);
   border-radius: 8px 8px 0 0;
   color: white;
@@ -235,6 +239,7 @@ body {
 .ui-panel-header {
   padding: 0;
   border: none;
+  border-bottom: var(--header-accent-border, none);
   background: var(--header-gradient);
   color: white;
   min-height: auto;
@@ -268,7 +273,7 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--header-gradient);
+  background: var(--app-login-bg, var(--header-gradient));
   align-items: center;
   justify-content: center;
   padding: 40px 20px;
@@ -447,6 +452,7 @@ body {
   background: var(--header-gradient) !important;
   color: white !important;
   border: none !important;
+  border-bottom: var(--header-accent-border, none) !important;
 }
 
 .menu-button-bar {
@@ -548,7 +554,7 @@ body {
   border: 1px solid var(--border-color);
   border-radius: 4px;
   font-size: clamp(0.8rem, 1vw + 0.2rem, 1rem);
-  font-family: Arial, sans-serif;
+  font-family: var(--font-family-base, Arial, sans-serif);
 }
 
 /* Однострочные контролы: вертикальный padding=0, вертикальное центрирование
@@ -569,7 +575,7 @@ body {
 .ui-dropdown:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 4px rgba(102, 126, 234, 0.2);
+  box-shadow: var(--focus-shadow, 0 0 4px rgba(102, 126, 234, 0.2));
 }
 
 /* Grid */
@@ -624,8 +630,15 @@ body {
 
 .ui-grid tbody tr.current-row {
   background: var(--app-table-selected) !important;
-  border-left: 3px solid var(--primary-color, var(--primary));
-  box-shadow: inset 0 0 0 1px var(--primary-color, var(--primary));
+  color: var(--app-table-selected-text, inherit);
+  border-top: 2px solid var(--primary-color, var(--primary)) !important;
+  border-bottom: 2px solid var(--primary-color, var(--primary)) !important;
+  box-shadow: inset 3px 0 0 var(--primary-color, var(--primary)),
+              inset -3px 0 0 var(--primary-color, var(--primary));
+}
+
+.ui-grid tbody tr.current-row td {
+  color: var(--app-table-selected-text, inherit);
 }
 
 .ui-grid {
@@ -739,31 +752,35 @@ body {
 .nd-form {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 16px;
-  min-width: 440px;
+  gap: 12px;
+  padding: 20px 28px;
+  min-width: 640px;
+  /* Резервируем высоту под ~6-7 строк заранее, иначе диалог схлопывается
+     под единственную видимую строку (Operation) и выпадающее меню Combo
+     обрезается overflow:auto контейнера диалога (.ui-dialog-body). */
+  min-height: 480px;
 }
 
 .nd-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
 }
 
 .nd-label {
-  width: 110px;
+  width: 150px;
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--text-secondary);
   text-align: right;
 }
 
 .nd-input {
   flex: 1;
-  padding: 5px 8px;
+  padding: 8px 12px;
   border: 1px solid var(--border-color);
   border-radius: 4px;
-  font-size: 13px;
+  font-size: 15px;
   /* Идеология цвета полей (см. modern.css): песочный — свободный ввод,
      зелёный — выбор из списка. Здесь все .nd-input, кроме readOnly-полей
      выбора через справочник (кнопка "↗"), — свободный текст. */
@@ -785,6 +802,13 @@ body {
 /* UIKit Input/DatePicker внутри nd-row занимают всё доступное место */
 .nd-row .ui-input,
 .nd-row .ui-datepicker-wrapper { flex: 1; }
+
+/* Причина блокировки Save — видна прямо в футере, без клика по кнопке */
+.nd-hint {
+  color: var(--error-color, #ff4444);
+  font-size: 13px;
+  align-self: center;
+}
 
 /* ── DocumentViewDialog ────────────────────────────────────── */
 
@@ -990,11 +1014,14 @@ body {
   flex-shrink: 0;
 }
 
+/* Тот же тон, что у строк таблицы (--app-table-row-even), не хром (--bg-gray) —
+   status-бар и итоги под ним визуально продолжают контент грида одной
+   зоной, а не чередуются серый/тёмный/серый ("рябь", найдено 2026-08-24). */
 .dpri-status {
   padding: 4px 14px;
   font-size: 12px;
   color: var(--text-secondary);
-  background: var(--bg-gray);
+  background: var(--app-table-row-even);
   border-top: 1px solid var(--border-color);
   flex-shrink: 0;
 }

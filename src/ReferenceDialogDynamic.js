@@ -146,12 +146,12 @@ export class ReferenceDialogDynamic {
     const searchInput = document.createElement('input');
     searchInput.type = 'text';
     searchInput.placeholder = trs('Enter to search...');
-    searchInput.style.cssText = 'padding:4px 8px;border:2px solid #1677ff;border-radius:4px;font-size:12px;flex:1;background:#f5f9ff;';
+    searchInput.style.cssText = 'padding:4px 8px;border:2px solid var(--primary-color);border-radius:4px;font-size:12px;flex:1;background:var(--bg-info-subtle);';
     searchInput.addEventListener('input', (e) => this.search(e.target.value));
     this.searchInput = searchInput;
 
     this.recordCounter = document.createElement('span');
-    this.recordCounter.style.cssText = 'font-size:11px;color:#1677ff;font-weight:600;white-space:nowrap;';
+    this.recordCounter.style.cssText = 'font-size:11px;color:var(--primary-color);font-weight:600;white-space:nowrap;';
 
     searchRow.appendChild(searchLabel);
     searchRow.appendChild(searchInput);
@@ -251,7 +251,7 @@ export class ReferenceDialogDynamic {
       rows.forEach((tr, i) => {
         const record = this.data[i];
         const isDeleted = record && (record.pr_dl == 1 || record.pr_dl === '1');
-        tr.style.color          = isDeleted ? '#bbb' : '';
+        tr.style.color          = isDeleted ? 'var(--text-disabled)' : '';
         tr.style.textDecoration = isDeleted ? 'line-through' : '';
       });
     }, 0);

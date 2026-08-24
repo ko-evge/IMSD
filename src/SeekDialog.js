@@ -36,7 +36,7 @@ export class SeekDialog {
     const searchInput = document.createElement('input');
     searchInput.type = 'text';
     searchInput.placeholder = trs('Search…');
-    searchInput.style.cssText = 'width:100%;box-sizing:border-box;padding:5px 8px;border:1px solid #d9d9d9;border-radius:4px;font-size:13px;outline:none;';
+    searchInput.style.cssText = 'width:100%;box-sizing:border-box;padding:5px 8px;border:1px solid var(--border-color);border-radius:4px;font-size:13px;outline:none;';
     searchWrap.appendChild(searchInput);
 
     // Grid

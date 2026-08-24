@@ -46,7 +46,7 @@ class PrjLineDialog {
     const body = document.createElement('div');
     body.style.cssText = 'display:flex;flex-direction:column;gap:10px;padding:12px';
 
-    const LBL = 'width:100px;flex-shrink:0;font-size:14px;font-weight:600;color:#333;margin:0;';
+    const LBL = 'width:100px;flex-shrink:0;font-size:14px;font-weight:600;color:var(--text-primary);margin:0;';
 
     const prodRow = document.createElement('div');
     prodRow.style.cssText = 'display:flex;align-items:center;gap:8px';
@@ -103,7 +103,7 @@ class PrjLineDialog {
       const madeRow = mkRow(trs('Made'), this._init?.kl_sk, 'kl_sk_display', 'text');
       const madeInp = madeRow.querySelector('input');
       madeInp.readOnly = true;
-      madeInp.style.cssText = 'background:#f5f5f5;color:#888';
+      madeInp.style.cssText = 'background:var(--bg-panel);color:var(--text-muted)';
       body.appendChild(madeRow);
     }
     body.appendChild(mkRow(trs('Comment'), this._init?.text, 'text'));
@@ -167,7 +167,7 @@ class NewProjectDialog {
     const body = document.createElement('div');
     body.style.cssText = 'display:flex;flex-direction:column;gap:10px;padding:12px';
 
-    const LBL = 'width:90px;flex-shrink:0;font-size:14px;font-weight:600;color:#333;margin:0;';
+    const LBL = 'width:90px;flex-shrink:0;font-size:14px;font-weight:600;color:var(--text-primary);margin:0;';
 
     const numRow = document.createElement('div');
     numRow.style.cssText = 'display:flex;align-items:center;gap:8px';
@@ -261,10 +261,10 @@ class ProjectDetailDialog {
     // ── header (только вывод — Start/End/Comment задаются один раз
     //    при создании проекта в NewProjectDialog, здесь не редактируются) ──
     const hdr = document.createElement('div');
-    hdr.style.cssText = 'display:flex;flex-direction:column;gap:3px;border-bottom:1px solid #e0e0e0;padding-bottom:6px;flex-shrink:0';
+    hdr.style.cssText = 'display:flex;flex-direction:column;gap:3px;border-bottom:1px solid var(--border-color);padding-bottom:6px;flex-shrink:0';
 
-    const LBL_FIXED = 'width:90px;flex-shrink:0;font-size:14px;font-weight:600;color:#333;margin:0;';
-    const VAL_STYLE = 'flex:1;font-size:13px;color:#333;';
+    const LBL_FIXED = 'width:90px;flex-shrink:0;font-size:14px;font-weight:600;color:var(--text-primary);margin:0;';
+    const VAL_STYLE = 'flex:1;font-size:13px;color:var(--text-primary);';
 
     const mkDisplayRow = (label, value) => {
       const row = document.createElement('div');
@@ -302,7 +302,7 @@ class ProjectDetailDialog {
       { key: 'remaining', label: trs('Remaining'), width: '80px', align: 'right', formatter: v => fmtNum(v, 4) },
       { key: 'status',    label: trs('Status'),    width: '80px' },
     ]);
-    this.grid.setRowStyle((row) => row.status === 'Closed' ? { color: '#888', fontStyle: 'italic' } : null);
+    this.grid.setRowStyle((row) => row.status === 'Closed' ? { color: 'var(--text-muted)', fontStyle: 'italic' } : null);
     this.grid.on('rowDoubleClick', () => this._onEditLine());
 
     const gridWrap = document.createElement('div');
@@ -333,7 +333,7 @@ class ProjectDetailDialog {
       { key: 'stock',    label: trs('In Stock'),  width: '100px', align: 'right', formatter: v => fmtNum(v, 4) },
       { key: 'deficit',  label: trs('Deficit'),   width: '100px', align: 'right', formatter: v => fmtNum(v, 4) },
     ]);
-    this._compGrid.setRowStyle((row) => row.deficit > 0 ? { color: '#c0392b' } : null);
+    this._compGrid.setRowStyle((row) => row.deficit > 0 ? { color: 'var(--error-color)' } : null);
 
     const compGridWrap = document.createElement('div');
     compGridWrap.style.cssText = 'flex:1;overflow:hidden;display:flex;flex-direction:column';
@@ -493,7 +493,7 @@ export class ProjectsDialog {
       { key: 'total_shp', label: trs('Made'),      width: '90px', align: 'right', formatter: v => fmtNum(v, 4) },
       { key: 'text',      label: trs('Comment') },
     ]);
-    this.grid.setRowStyle((row) => row.status === 'Closed' ? { color: '#888', fontStyle: 'italic' } : null);
+    this.grid.setRowStyle((row) => row.status === 'Closed' ? { color: 'var(--text-muted)', fontStyle: 'italic' } : null);
     this.grid.on('rowDoubleClick', () => this._onOpen());
 
     const gridWrap = document.createElement('div');

@@ -37,7 +37,7 @@ export class ReservationDialog {
 
     // ── Info: что резервируем ──
     const info = document.createElement('div');
-    info.style.cssText = 'padding:8px 10px;background:#f5f5f5;border-bottom:1px solid #ddd;font-size:13px';
+    info.style.cssText = 'padding:8px 10px;background:var(--bg-panel);border-bottom:1px solid var(--border-color);font-size:13px';
     info.innerHTML =
       `<b>${line.nm_im || '—'}</b> &nbsp; Part#: ${line.kd_st || '—'} &nbsp; ` +
       `Qty in doc: <b>${fmtNum(line.kol_op, 2)}</b> &nbsp; Unit: ${line.ed_iz || ''}`;
@@ -68,11 +68,11 @@ export class ReservationDialog {
 
     // ── Ввод: кол-во + заказ ──
     const inputRow = document.createElement('div');
-    inputRow.style.cssText = 'display:flex;gap:10px;align-items:center;padding:8px 10px;border-top:1px solid #ddd;background:#fafafa';
+    inputRow.style.cssText = 'display:flex;gap:10px;align-items:center;padding:8px 10px;border-top:1px solid var(--border-color);background:var(--bg-panel)';
 
     const mkInp = (label, key, width, type = 'text') => {
       const lbl = document.createElement('span');
-      lbl.style.cssText = 'font-size:13px;color:#555';
+      lbl.style.cssText = 'font-size:13px;color:var(--text-secondary)';
       lbl.textContent = label;
       const inp = new ui.Input();
       inp.element.style.width = width;

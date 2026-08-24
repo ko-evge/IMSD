@@ -30,7 +30,7 @@ export function showTranslationsDialog() {
     wrap.style.cssText = 'display:flex;flex-direction:column;height:100%;gap:0';
 
     const note = document.createElement('div');
-    note.style.cssText = 'padding:8px 12px;font-size:12px;color:#666;background:#f0f4ff;border-bottom:1px solid #d0d8f0';
+    note.style.cssText = 'padding:8px 12px;font-size:12px;color:var(--text-muted);background:var(--bg-info-subtle);border-bottom:1px solid var(--border-info-subtle)';
     note.textContent = trs(
         'Correct translations for existing base keys only. New keys are ' +
         'added by the vendor when a language is requested — this screen ' +
@@ -40,7 +40,7 @@ export function showTranslationsDialog() {
 
     // ── Search bar ───────────────────────────────────────────────────────
     const searchBar = document.createElement('div');
-    searchBar.style.cssText = 'display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid #ddd;align-items:center';
+    searchBar.style.cssText = 'display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border-color);align-items:center';
     const searchInp = new ui.Input();
     searchInp.element.placeholder = trs('Search base key…');
     searchInp.element.style.flex = '1';
@@ -74,14 +74,14 @@ export function showTranslationsDialog() {
 
     // ── Edit form — переводы только, базовый ключ read-only ────────────────
     const form = document.createElement('div');
-    form.style.cssText = 'display:flex;align-items:flex-end;gap:14px;padding:10px 12px;background:#f7f7f7;border-top:1px solid #ddd;flex-shrink:0';
+    form.style.cssText = 'display:flex;align-items:flex-end;gap:14px;padding:10px 12px;background:var(--bg-panel);border-top:1px solid var(--border-color);flex-shrink:0';
 
     const mkField = (labelText, widthPx) => {
         const box = document.createElement('div');
         box.style.cssText = `display:flex;flex-direction:column;gap:2px;width:${widthPx}px`;
         const lbl = document.createElement('label');
         lbl.textContent = trs(labelText);
-        lbl.style.cssText = 'font-size:11px;color:#777';
+        lbl.style.cssText = 'font-size:11px;color:var(--text-muted)';
         box.appendChild(lbl);
         return box;
     };

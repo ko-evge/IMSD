@@ -119,7 +119,7 @@ export class ReportParamsDialog {
     if (p.param_type === 'radio' && p.options) {
       if (p.label) {
         const lbl = new ui.Label(trs(p.label));
-        lbl.element.style.cssText = 'font-size:13px;color:#888;margin-bottom:4px';
+        lbl.element.style.cssText = 'font-size:13px;color:var(--text-muted);margin-bottom:4px';
         parent.appendChild(lbl.element);
       }
       const rb = new ui.RadioButton();
@@ -225,7 +225,7 @@ export class ReportParamsDialog {
 
     if (!this._params.length) {
       const lbl = new ui.Label(trs('No parameters — report will run with defaults.'));
-      lbl.element.style.cssText = 'font-size:13px;color:#aaa';
+      lbl.element.style.cssText = 'font-size:13px;color:var(--text-muted)';
       wrap.appendChild(lbl.element);
       return wrap;
     }
@@ -249,10 +249,10 @@ export class ReportParamsDialog {
 
     for (const [grp, items] of orderedGroups) {
       const fs = document.createElement('fieldset');
-      fs.style.cssText = 'border:1px solid #d9d9d9;border-radius:4px;padding:8px 12px;margin:0';
+      fs.style.cssText = 'border:1px solid var(--border-color);border-radius:4px;padding:8px 12px;margin:0';
       const legend = document.createElement('legend');
       legend.textContent = groupLabels[grp] || grp;
-      legend.style.cssText = 'font-size:11px;color:#888;padding:0 4px';
+      legend.style.cssText = 'font-size:11px;color:var(--text-muted);padding:0 4px';
       fs.appendChild(legend);
 
       if (grp === 'period')                                     this._buildPeriod(fs, items);
@@ -265,10 +265,10 @@ export class ReportParamsDialog {
     // Query filter dropdown (если есть сохранённые запросы)
     if (this._queries && this._queries.length) {
       const qfs = document.createElement('fieldset');
-      qfs.style.cssText = 'border:1px solid #d9d9d9;border-radius:4px;padding:8px 12px;margin:0';
+      qfs.style.cssText = 'border:1px solid var(--border-color);border-radius:4px;padding:8px 12px;margin:0';
       const qleg = document.createElement('legend');
       qleg.textContent = trs('Saved query filter (optional)');
-      qleg.style.cssText = 'font-size:11px;color:#888;padding:0 4px';
+      qleg.style.cssText = 'font-size:11px;color:var(--text-muted);padding:0 4px';
       qfs.appendChild(qleg);
 
       // Это Dropdown (выпадающий список), а не кнопка — выглядит как кнопка,
@@ -358,7 +358,7 @@ export class ReportsDialog {
     // (например "Turnover") — расшифровка сверху над таблицей, один раз на
     // вкладку, а не в каждой строке списка.
     const hint = document.createElement('div');
-    hint.style.cssText = 'padding:8px 12px;border-bottom:1px solid #e0e0e0;flex-shrink:0;font-size:12px;color:#777';
+    hint.style.cssText = 'padding:8px 12px;border-bottom:1px solid var(--border-color);flex-shrink:0;font-size:12px;color:var(--text-muted)';
     hint.textContent = trs(c.hint);
     wrap.appendChild(hint);
 
@@ -366,14 +366,14 @@ export class ReportsDialog {
     // список нельзя построить заранее: сначала находим документ.
     if (c.tp_prn === 10) {
       const bar = document.createElement('div');
-      bar.style.cssText = 'padding:10px 12px;border-bottom:1px solid #e0e0e0;flex-shrink:0';
+      bar.style.cssText = 'padding:10px 12px;border-bottom:1px solid var(--border-color);flex-shrink:0';
       const pickBtn = new ui.Button(trs('Find document…'), () => {
         new DocPickerDialog((docRow) => this._loadDocumentReports(c.key, docRow)).show();
       });
       pickBtn.setType('primary');
       bar.appendChild(pickBtn.element);
       this._docInfoLabel = new ui.Label('');
-      this._docInfoLabel.element.style.cssText = 'margin-left:10px;font-size:13px;color:#555';
+      this._docInfoLabel.element.style.cssText = 'margin-left:10px;font-size:13px;color:var(--text-secondary)';
       bar.appendChild(this._docInfoLabel.element);
       wrap.appendChild(bar);
     }
@@ -399,7 +399,7 @@ export class ReportsDialog {
     // Кнопки в контентных панелях (не в футере диалога) — всегда слева,
     // как у бара "Find document…" выше.
     const selectBar = document.createElement('div');
-    selectBar.style.cssText = 'padding:8px 12px;border-top:1px solid #e0e0e0;flex-shrink:0';
+    selectBar.style.cssText = 'padding:8px 12px;border-top:1px solid var(--border-color);flex-shrink:0';
     const selectBtn = new ui.Button(trs('Select'), () => this._openParams(c));
     selectBtn.setType('primary');
     selectBar.appendChild(selectBtn.element);

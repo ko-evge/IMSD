@@ -51,9 +51,9 @@ export function showRollbackDialog() {
     const filterBar = document.createElement('div');
     filterBar.style.cssText =
         'display:flex;align-items:center;gap:10px;padding:8px 12px;' +
-        'background:#f0f4ff;border-bottom:1px solid #d0d8f0;flex-shrink:0';
+        'background:var(--bg-info-subtle);border-bottom:1px solid var(--border-info-subtle);flex-shrink:0';
 
-    const mkLabel = t => { const l = new ui.Label(t); l.element.style.cssText = 'font-size:12px;color:#555'; return l.element; };
+    const mkLabel = t => { const l = new ui.Label(t); l.element.style.cssText = 'font-size:12px;color:var(--text-secondary)'; return l.element; };
 
     const dt1 = new ui.DatePicker(); dt1.setValue(firstDM);
     const dt2 = new ui.DatePicker(); dt2.setValue(today);
@@ -70,13 +70,13 @@ export function showRollbackDialog() {
 
     // Left: documents grid
     const leftPane = document.createElement('div');
-    leftPane.style.cssText = 'flex:1;display:flex;flex-direction:column;border-right:2px solid #d0d8f0';
+    leftPane.style.cssText = 'flex:1;display:flex;flex-direction:column;border-right:2px solid var(--border-info-subtle)';
 
     const leftTitle = document.createElement('div');
     leftTitle.textContent = trs('Documents');
     leftTitle.style.cssText =
-        'padding:5px 10px;font-size:12px;font-weight:600;color:#4a5a8a;' +
-        'background:#e8eeff;border-bottom:1px solid #d0d8f0;flex-shrink:0';
+        'padding:5px 10px;font-size:12px;font-weight:600;color:var(--primary-color);' +
+        'background:var(--bg-info-subtle);border-bottom:1px solid var(--border-info-subtle);flex-shrink:0';
 
     const docsGrid = new ui.Grid();
     docsGrid.setProperty('highlightRow', true);
@@ -89,8 +89,8 @@ export function showRollbackDialog() {
         { key: 'warehouse', label: trs('Warehouse'), width: '100px' },
         { key: 'st_dk',     label: trs('Status'),    width: '60px',
           formatter: v => v === '0'
-            ? '<span style="color:#888;font-size:11px">processed</span>'
-            : '<span style="color:#1a7a1a;font-size:11px">open</span>' },
+            ? '<span style="color:var(--text-muted);font-size:11px">processed</span>'
+            : '<span style="color:var(--success-color);font-size:11px">open</span>' },
     ]);
 
     docsGrid.on('rowClick', () => {
@@ -111,8 +111,8 @@ export function showRollbackDialog() {
     const rightTitle = document.createElement('div');
     rightTitle.textContent = trs('Lines');
     rightTitle.style.cssText =
-        'padding:5px 10px;font-size:12px;font-weight:600;color:#4a5a8a;' +
-        'background:#e8eeff;border-bottom:1px solid #d0d8f0;flex-shrink:0';
+        'padding:5px 10px;font-size:12px;font-weight:600;color:var(--primary-color);' +
+        'background:var(--bg-info-subtle);border-bottom:1px solid var(--border-info-subtle);flex-shrink:0';
 
     const linesGrid = new ui.Grid();
     linesGrid.setProperty('highlightRow', true);
@@ -124,8 +124,8 @@ export function showRollbackDialog() {
         { key: 'sm_op1',    label: trs('Sale price'),width: '80px' },
         { key: 'st_dk',     label: trs('Status'),   width: '65px',
           formatter: v => v === '0'
-            ? '<span style="color:#888;font-size:11px">processed</span>'
-            : '<span style="color:#1a7a1a;font-size:11px">open</span>' },
+            ? '<span style="color:var(--text-muted);font-size:11px">processed</span>'
+            : '<span style="color:var(--success-color);font-size:11px">open</span>' },
     ]);
 
     linesGrid.on('rowClick', () => {
@@ -147,7 +147,7 @@ export function showRollbackDialog() {
     // ── Footer ────────────────────────────────────────────────────────────────
     const footer = dialog.getFooter();
     footer.innerHTML = '';
-    footer.style.cssText = 'display:flex;gap:8px;padding:8px 12px;border-top:1px solid #ddd;justify-content:space-between';
+    footer.style.cssText = 'display:flex;gap:8px;padding:8px 12px;border-top:1px solid var(--border-color);justify-content:space-between';
 
     const left = document.createElement('div');
     left.style.cssText = 'display:flex;gap:8px';

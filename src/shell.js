@@ -330,7 +330,7 @@ export function showSection(sectionId) {
   if (uiElements.menuContent) {
     uiElements.menuContent.innerHTML = '';
     const stub = document.createElement('div');
-    stub.style.cssText = 'padding:20px;color:#999';
+    stub.style.cssText = 'padding:20px;color:var(--text-muted)';
     stub.textContent = trs('Section: {id}').replace('{id}', sectionId);
     uiElements.menuContent.appendChild(stub);
   }

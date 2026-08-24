@@ -55,7 +55,7 @@ export class AssemblyDialog {
     const footer = this._dialog.getFooter();
     footer.innerHTML = '';
     const mkBtn = (label, cb) => { const b = new ui.Button(label, cb); footer.appendChild(b.element); return b; };
-    mkBtn(trs('New'), () => this._createNew());
+    this._newBtn = mkBtn(trs('New'), () => this._createNew()).element;
     mkBtn(trs('Open'), () => this._openSelected());
     mkBtn(trs('Delete'), () => this._deleteSelected());
     mkBtn(trs('Report'), () => this._showRegister());
@@ -105,7 +105,11 @@ export class AssemblyDialog {
           ui.Dialog.alert(trs('Error'), r.error || 'Failed');
         }
       });
-      dlg.show();
+      dlg.show().then(() => {
+        // Dialog.hide() не возвращает фокус сам — без этого после выбора
+        // товара (или закрытия без выбора) снова нужна мышь.
+        dlg.dialog.on('close', () => this._newBtn?.focus());
+      });
     });
   }
 
@@ -153,7 +157,7 @@ class ComponentBuilder {
 
     // ── Toolbar — все действия под одним Options▾ ──
     const bar = document.createElement('div');
-    bar.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 12px;background:#f0f4ff;border-bottom:1px solid #d0d8f0;flex-shrink:0';
+    bar.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg-info-subtle);border-bottom:1px solid var(--border-info-subtle);flex-shrink:0';
 
     const optionsMenu = new ui.DropdownMenu(trs('Options'));
     optionsMenu.addItem(trs('Add Item'), () => this._addItem());
@@ -166,7 +170,7 @@ class ComponentBuilder {
     wrap.appendChild(bar);
 
     this._infoBar = document.createElement('div');
-    this._infoBar.style.cssText = 'padding:8px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;font-size:13px;flex-shrink:0';
+    this._infoBar.style.cssText = 'padding:8px 12px;background:var(--bg-panel);border-bottom:1px solid var(--border-color);font-size:13px;flex-shrink:0';
     this._renderInfo();
     wrap.appendChild(this._infoBar);
 

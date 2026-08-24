@@ -48,7 +48,7 @@ export class EventLogDialog {
       { key: 'kl_ev',   label: trs('Actual'),    width: '70px',  align: 'right', formatter: v => fmtNum(v, 2) },
       { key: 'st_ev',   label: trs('Status'),    width: '60px',  formatter: v => v == 0 ? '⏳ Open' : '✅ Done' },
     ]);
-    this._evGrid.setRowStyle(row => row.st_ev == 0 ? { background: '#fcf4ed' } : {});
+    this._evGrid.setRowStyle(row => row.st_ev == 0 ? { background: 'var(--bg-warning-subtle)' } : {});
 
     // Rules grid
     this._rulesGrid = new ui.Grid();
@@ -154,7 +154,7 @@ export class EventLogDialog {
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;align-items:center;gap:8px';
       const lbl = document.createElement('span');
-      lbl.style.cssText = 'width:130px;font-size:13px;color:#555;flex-shrink:0';
+      lbl.style.cssText = 'width:130px;font-size:13px;color:var(--text-secondary);flex-shrink:0';
       lbl.textContent = label;
       const inp = new ui.Input(type, '');
       inp.setValue(value);
@@ -169,7 +169,7 @@ export class EventLogDialog {
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;align-items:center;gap:8px';
       const lbl = document.createElement('span');
-      lbl.style.cssText = 'width:130px;font-size:13px;color:#555;flex-shrink:0';
+      lbl.style.cssText = 'width:130px;font-size:13px;color:var(--text-secondary);flex-shrink:0';
       lbl.textContent = label;
       const combo = new ui.Combo(placeholder);
       combo.element.style.flex = '1';
@@ -180,7 +180,7 @@ export class EventLogDialog {
     };
 
     const note = document.createElement('div');
-    note.style.cssText = 'font-size:11px;color:#888;padding:4px 0';
+    note.style.cssText = 'font-size:11px;color:var(--text-muted);padding:4px 0';
     note.textContent = trs('Period format: W;2;6 (weekly Mon+Fri) or M;1;15 (monthly 1st+15th). Empty = one-time.');
     body.appendChild(note);
 

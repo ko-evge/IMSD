@@ -38,7 +38,7 @@ export function showSpecialOpsDialog() {
     wrap.style.cssText = 'display:flex;flex-direction:column;height:100%;gap:0';
 
     const note = document.createElement('div');
-    note.style.cssText = 'padding:8px 12px;font-size:12px;color:#666;background:#fff8e6;border-bottom:1px solid #eee0b0';
+    note.style.cssText = 'padding:8px 12px;font-size:12px;color:var(--text-muted);background:var(--bg-warning-subtle);border-bottom:1px solid var(--border-warning-subtle)';
     note.textContent = trs(
         'Direct edit of document number/date, bypassing the normal ' +
         'process→rollback cycle. Intended for fixing header mistakes only — ' +
@@ -53,9 +53,9 @@ export function showSpecialOpsDialog() {
     const filterBar = document.createElement('div');
     filterBar.style.cssText =
         'display:flex;align-items:center;gap:10px;padding:8px 12px;' +
-        'background:#f0f4ff;border-bottom:1px solid #d0d8f0;flex-shrink:0';
+        'background:var(--bg-info-subtle);border-bottom:1px solid var(--border-info-subtle);flex-shrink:0';
 
-    const mkLabel = t => { const l = new ui.Label(t); l.element.style.cssText = 'font-size:12px;color:#555'; return l.element; };
+    const mkLabel = t => { const l = new ui.Label(t); l.element.style.cssText = 'font-size:12px;color:var(--text-secondary)'; return l.element; };
 
     const dt1 = new ui.DatePicker(); dt1.setValue(firstDM);
     const dt2 = new ui.DatePicker(); dt2.setValue(today);
@@ -76,8 +76,8 @@ export function showSpecialOpsDialog() {
         { key: 'partner', label: trs('Partner'),   width: '160px' },
         { key: 'st_dk',   label: trs('Status'),    width: '80px',
           formatter: v => v === '0'
-            ? '<span style="color:#888;font-size:11px">processed</span>'
-            : '<span style="color:#1a7a1a;font-size:11px">open</span>' },
+            ? '<span style="color:var(--text-muted);font-size:11px">processed</span>'
+            : '<span style="color:var(--success-color);font-size:11px">open</span>' },
     ]);
     docsGrid.element.style.cssText = 'flex:1;min-height:0';
     docsGrid.on('rowClick', () => {
@@ -95,14 +95,14 @@ export function showSpecialOpsDialog() {
     const form = document.createElement('div');
     form.style.cssText =
         'display:flex;align-items:flex-end;gap:14px;padding:10px 12px;' +
-        'background:#f7f7f7;border-top:1px solid #ddd;flex-shrink:0';
+        'background:var(--bg-panel);border-top:1px solid var(--border-color);flex-shrink:0';
 
     const mkField = (labelText, widthPx) => {
         const box = document.createElement('div');
         box.style.cssText = `display:flex;flex-direction:column;gap:2px;width:${widthPx}px`;
         const lbl = document.createElement('label');
         lbl.textContent = trs(labelText);
-        lbl.style.cssText = 'font-size:11px;color:#777';
+        lbl.style.cssText = 'font-size:11px;color:var(--text-muted)';
         box.appendChild(lbl);
         return box;
     };

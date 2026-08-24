@@ -73,7 +73,7 @@ export class PosDialog {
       const wrap = document.createElement('div');
       wrap.style.cssText = 'display:flex;flex-direction:column;gap:1px';
       const l = new ui.Label(labelText);
-      l.element.style.cssText = 'font-size:10px;color:#888';
+      l.element.style.cssText = 'font-size:10px;color:var(--text-muted)';
       const combo = new ui.Combo(placeholder);
       combo.element.style.width = '220px';
       wrap.appendChild(l.element);
@@ -132,7 +132,9 @@ export class PosDialog {
     // результатов (отдельно), в середине — qty/price, справа — заголовок
     // корзины (отдельно) над таблицей корзины (отдельно). Разделение шапка/
     // таблица на свои панели даёт внутри каждой независимое выравнивание.
-    const PANEL_STYLE = 'border:1px solid #ddd;border-radius:6px;background:#fafafa;padding:8px;';
+    // Токены темы, не хардкод — иначе панель остаётся светлой в тёмных темах
+    // (инлайн-стиль ничем из CSS темы не перебить).
+    const PANEL_STYLE = 'border:1px solid var(--border-color);border-radius:6px;background:var(--bg-panel);padding:8px;';
     // Единый размер для всех кнопок диалога (UIKit по умолчанию даёт
     // разную высоту в зависимости от контекста — здесь фиксируем одну).
     const BTN_STYLE = 'height:30px;padding:0 14px;font-size:13px;box-sizing:border-box;';
@@ -201,7 +203,7 @@ export class PosDialog {
       const wrap = document.createElement('div');
       wrap.style.cssText = 'display:flex;flex-direction:column;gap:2px';
       const l = new ui.Label(labelText);
-      l.element.style.cssText = 'font-size:11px;color:#888';
+      l.element.style.cssText = 'font-size:11px;color:var(--text-muted)';
       const inp = new ui.Input();
       inp.element.style.width = '100%';
       inp.element.style.boxSizing = 'border-box';
@@ -464,7 +466,7 @@ export class PosDialog {
   _renderTotalsRow(label, value, bold) {
     const row = document.createElement('div');
     row.style.cssText = `display:flex;justify-content:space-between;font-size:${bold ? '15px' : '13px'};`
-      + (bold ? 'font-weight:bold;color:#1677ff;border-top:1px solid #eee;padding-top:4px;margin-top:2px;' : 'color:#555;');
+      + (bold ? 'font-weight:bold;color:var(--primary-color);border-top:1px solid var(--border-color);padding-top:4px;margin-top:2px;' : 'color:var(--text-secondary);');
     row.innerHTML = `<span>${label}</span><span>${value.toFixed(2)}</span>`;
     return row;
   }
@@ -580,7 +582,7 @@ export class PosDialog {
       const wrap = document.createElement('div');
       wrap.style.cssText = 'display:flex;flex-direction:column;gap:1px';
       const l = new ui.Label(labelText);
-      l.element.style.cssText = 'font-size:10px;color:#888';
+      l.element.style.cssText = 'font-size:10px;color:var(--text-muted)';
       const dp = new ui.DatePicker();
       dp.setValue(value);
       wrap.appendChild(l.element);

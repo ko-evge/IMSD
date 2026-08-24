@@ -78,7 +78,7 @@ export class CalculateDialog {
       const wrap = document.createElement('div');
       wrap.style.cssText = 'display:flex;align-items:center;gap:4px';
       const lbl = document.createElement('span');
-      lbl.style.cssText = 'font-size:12px;color:#555';
+      lbl.style.cssText = 'font-size:12px;color:var(--text-secondary)';
       lbl.textContent = label;
       const inp = new ui.Input();
       inp.element.type = 'number';
@@ -98,7 +98,7 @@ export class CalculateDialog {
     body.appendChild(params);
 
     this._statusLabel = document.createElement('div');
-    this._statusLabel.style.cssText = 'font-size:12px;color:#888;padding:4px 0';
+    this._statusLabel.style.cssText = 'font-size:12px;color:var(--text-muted);padding:4px 0';
     body.appendChild(this._statusLabel);
 
     this._dialog.setContent(body);
@@ -110,7 +110,7 @@ export class CalculateDialog {
 
   _separator() {
     const hr = document.createElement('hr');
-    hr.style.cssText = 'border:none;border-top:1px solid #e0e0e0;margin:2px 0';
+    hr.style.cssText = 'border:none;border-top:1px solid var(--border-color);margin:2px 0';
     return hr;
   }
 

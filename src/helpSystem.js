@@ -26,7 +26,7 @@ export function showHelp(key) {
     dlg.setWidth('560px');
 
     const body = document.createElement('div');
-    body.style.cssText = 'white-space:pre-wrap;line-height:1.7;font-size:14px;color:#222;padding:4px';
+    body.style.cssText = 'white-space:pre-wrap;line-height:1.7;font-size:14px;color:var(--text-primary);padding:4px';
     body.textContent = text;
     dlg.setContent(body);
 

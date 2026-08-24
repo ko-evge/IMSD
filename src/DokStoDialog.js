@@ -13,7 +13,7 @@
  * так видно баланс: сколько списано компонентов vs сколько произведено.
  *
  * Цветовое кодирование строк (аналог Delphi DrawColumnCell):
- *   pr_op = '-'  фон #fffde7 (бледно-жёлтый) — расходные строки
+ *   pr_op = '-'  фон var(--bg-warning-subtle) (бледно-жёлтый) — расходные строки
  *   pr_op = '+'  фон белый — приходные строки
  *
  * WarehouseStockDialog — выбор компонента из остатков склада (ms_skl).
@@ -132,7 +132,7 @@ class LineQtyDialog {
     body.style.cssText = 'display:flex;flex-direction:column;gap:10px;padding:12px';
 
     const nameEl = document.createElement('div');
-    nameEl.style.cssText = 'font-weight:600;font-size:13px;color:#222;padding:4px 0 6px;border-bottom:1px solid #eee;margin-bottom:2px';
+    nameEl.style.cssText = 'font-weight:600;font-size:13px;color:var(--text-primary);padding:4px 0 6px;border-bottom:1px solid var(--border-color);margin-bottom:2px';
     nameEl.textContent = opts.nm_im || '';
     body.appendChild(nameEl);
 
@@ -140,7 +140,7 @@ class LineQtyDialog {
       const pc = opts.projectContext;
       const remaining = (parseFloat(pc.kl_zk) || 0) - (parseFloat(pc.kl_sk) || 0);
       const oc = document.createElement('div');
-      oc.style.cssText = 'font-size:12px;color:#555;background:#f5f9ff;border:1px solid #d5e5ff;border-radius:4px;padding:6px 8px';
+      oc.style.cssText = 'font-size:12px;color:var(--text-secondary);background:var(--bg-info-subtle);border:1px solid var(--border-info-subtle);border-radius:4px;padding:6px 8px';
       oc.innerHTML =
         `Project #${pc.nm_prj}: ` +
         `Target <b>${fmtNum(pc.kl_zk, 4)}</b> · ` +
@@ -153,12 +153,12 @@ class LineQtyDialog {
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;align-items:center;gap:8px';
       const lbl = new ui.Label(label);
-      lbl.element.style.cssText = 'width:100px;font-size:13px;color:#555;flex-shrink:0';
+      lbl.element.style.cssText = 'width:100px;font-size:13px;color:var(--text-secondary);flex-shrink:0';
       const inp = new ui.Input();
       const inpEl = inp.element;
       if (type === 'number') { inpEl.type = 'number'; inpEl.step = 'any'; }
       if (type === 'date')   { inpEl.type = 'date'; }
-    if (readOnly) { inpEl.readOnly = true; inpEl.style.cssText = 'background:#f5f5f5;color:#888'; }
+    if (readOnly) { inpEl.readOnly = true; inpEl.style.cssText = 'background:var(--bg-panel);color:var(--text-muted)'; }
       inp.setValue(val != null ? String(val) : '');
       this[`_${key}`] = inp;
       row.appendChild(lbl.element); row.appendChild(inp.element);
@@ -176,7 +176,7 @@ class LineQtyDialog {
       'number', opts.presetQty != null));
     if (opts.presetQty != null) {
       const hint = document.createElement('div');
-      hint.style.cssText = 'font-size:11px;color:#888;margin-top:-4px';
+      hint.style.cssText = 'font-size:11px;color:var(--text-muted);margin-top:-4px';
       hint.textContent = trs('Set by selected serial numbers.');
       body.appendChild(hint);
     }
@@ -245,7 +245,7 @@ class WarehouseStockDialog {
     wrap.style.cssText = 'display:flex;flex-direction:column;height:100%';
 
     const bar = document.createElement('div');
-    bar.style.cssText = 'display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid #e0e0e0;flex-shrink:0';
+    bar.style.cssText = 'display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border-color);flex-shrink:0';
     this._search = new ui.Input();
     this._search.element.placeholder = trs('Search…');
     this._search.element.addEventListener('input', () => this._filter());
@@ -264,7 +264,7 @@ class WarehouseStockDialog {
       { key: 'ed_iz', label: trs('Unit'),     width: '44px' },
     ]);
     // Красный шрифт = серийные номера (pr_aa>0) — обязателен выбор S/N при Consume.
-    this.grid.setRowStyle((row) => parseInt(row.pr_aa || 0) > 0 ? { color: '#cc0000' } : null);
+    this.grid.setRowStyle((row) => parseInt(row.pr_aa || 0) > 0 ? { color: 'var(--error-color)' } : null);
     this.grid.on('rowDoubleClick', () => this._select());
 
     const gw = document.createElement('div');
@@ -390,7 +390,7 @@ export class DokStoDialog {
     // Компонент без найденной партии на складе (см. mkRow.noBatch) — цена
     // условно 0 и себестоимость изделия занижена; выделяем красным, как
     // нехватку в других таблицах (см. ProjectsDialog._compGrid).
-    this.grid.setRowStyle(row => row.noBatch ? { color: '#c0392b' } : null);
+    this.grid.setRowStyle(row => row.noBatch ? { color: 'var(--error-color)' } : null);
 
     const gw = document.createElement('div');
     gw.className = 'dpri-grid-wrap';
@@ -419,9 +419,9 @@ export class DokStoDialog {
     footer.innerHTML = '';
 
     const consumeBtn = new ui.Button(trs('− Consume'), () => this._onConsume());
-    consumeBtn.element.style.background = '#fffde7';
-    consumeBtn.element.style.borderColor = '#f9a825';
-    consumeBtn.element.style.color = '#5d4037';
+    consumeBtn.element.style.background = 'var(--bg-warning-subtle)';
+    consumeBtn.element.style.borderColor = 'var(--border-warning-subtle)';
+    consumeBtn.element.style.color = 'var(--text-primary)';
     consumeBtn.setFKey('F2');
     consumeBtn.setType('primary');
 
@@ -453,10 +453,10 @@ export class DokStoDialog {
   // проставляется вручную или через Calculate (компоненты + Charges).
   _buildProductsPanel() {
     const panel = document.createElement('div');
-    panel.style.cssText = 'display:flex;flex-direction:column;width:480px;flex-shrink:0;border-left:1px solid #e0e0e0;padding-left:8px';
+    panel.style.cssText = 'display:flex;flex-direction:column;width:480px;flex-shrink:0;border-left:1px solid var(--border-color);padding-left:8px';
 
     const title = document.createElement('div');
-    title.style.cssText = 'font-weight:600;font-size:13px;padding:4px 0;color:#333';
+    title.style.cssText = 'font-weight:600;font-size:13px;padding:4px 0;color:var(--text-primary)';
     title.textContent = trs('Products');
     panel.appendChild(title);
 

@@ -46,13 +46,13 @@ export class SerialNumberDialog {
 
     // ── Заголовок товара ─────────────────────────────────────────────────────
     const itemBar = document.createElement('div');
-    itemBar.style.cssText = 'padding:8px 12px;background:#f0f4ff;border-bottom:1px solid #d0d8f0;flex-shrink:0';
+    itemBar.style.cssText = 'padding:8px 12px;background:var(--bg-info-subtle);border-bottom:1px solid var(--border-info-subtle);flex-shrink:0';
 
     const itemName = new ui.Label(nm_im || '—');
-    itemName.element.style.cssText = 'font-weight:600;font-size:13px;color:#222';
+    itemName.element.style.cssText = 'font-weight:600;font-size:13px;color:var(--text-primary)';
 
     this._counter = new ui.Label(trs(''));
-    this._counter.element.style.cssText = 'font-size:12px;color:#888;margin-top:2px';
+    this._counter.element.style.cssText = 'font-size:12px;color:var(--text-muted);margin-top:2px';
     this._updateCounter();
 
     itemBar.appendChild(itemName.element);
@@ -61,10 +61,10 @@ export class SerialNumberDialog {
 
     // ── Поле ввода ───────────────────────────────────────────────────────────
     const inputBar = document.createElement('div');
-    inputBar.style.cssText = 'display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid #e8e8e8;flex-shrink:0;align-items:center';
+    inputBar.style.cssText = 'display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border-color);flex-shrink:0;align-items:center';
 
     const label = new ui.Label(trs('Serial №:'));
-    label.element.style.cssText = 'font-size:13px;color:#555;flex-shrink:0;white-space:nowrap';
+    label.element.style.cssText = 'font-size:13px;color:var(--text-secondary);flex-shrink:0;white-space:nowrap';
 
     this._input = new ui.Input();
     this._input.element.style.flex = '1';
@@ -91,7 +91,7 @@ export class SerialNumberDialog {
       { key: 'nm_ser', label: trs('Serial №'),  width: '260px' },
       { key: 'nm_srp', label: trs('Part №'),    width: '160px' },
       { key: 'del',    label: trs(''),          width: '36px',
-        formatter: () => '<span style="color:#f00;cursor:pointer;font-size:16px;line-height:1" title="Delete">✕</span>' },
+        formatter: () => '<span style="color:var(--error-color);cursor:pointer;font-size:16px;line-height:1" title="Delete">✕</span>' },
     ]);
 
     // Клик на колонку удаления
@@ -124,7 +124,7 @@ export class SerialNumberDialog {
     const entered  = this.serials.length;
     const ok = entered >= expected && expected > 0;
     this._counter.element.textContent = trs('Entered: {entered} / Expected: {expected}').replace('{entered}', entered).replace('{expected}', expected);
-    this._counter.element.style.color = ok ? '#1a7a1a' : (entered > 0 ? '#ad6800' : '#888');
+    this._counter.element.style.color = ok ? 'var(--success-color)' : (entered > 0 ? 'var(--warning-color)' : 'var(--text-muted)');
   }
 
   _renderGrid() {

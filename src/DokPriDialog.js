@@ -55,7 +55,7 @@ class LineEditDialog {
     const itemRow = document.createElement('div');
     itemRow.style.cssText = 'display:flex;gap:6px;align-items:center';
     this._itemLabel = new ui.Label(d.nm_im || '— select item —');
-    this._itemLabel.element.style.cssText = 'flex:1;padding:4px 8px;border:1px solid #d9d9d9;border-radius:4px;background:var(--bg-field-choice,#eaf7ee);font-size:13px;min-height:28px';
+    this._itemLabel.element.style.cssText = 'flex:1;padding:4px 8px;border:1px solid var(--border-color);border-radius:4px;background:var(--bg-field-choice,#eaf7ee);font-size:13px;min-height:28px';
     const pickBtn = new ui.Button(trs('…'), () => this._pickItem());
     pickBtn.element.style.cssText = 'width:32px;padding:0;flex-shrink:0';
     this._pickBtn = pickBtn.element;
@@ -66,7 +66,7 @@ class LineEditDialog {
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;align-items:center;gap:8px';
       const lbl = new ui.Label(label);
-      lbl.element.style.cssText = 'width:120px;font-size:13px;color:#555;flex-shrink:0';
+      lbl.element.style.cssText = 'width:120px;font-size:13px;color:var(--text-secondary);flex-shrink:0';
       const inp = new ui.Input();
       if (type === 'number') { const el = inp.element; el.type = 'number'; el.step = 'any'; }
       if (type === 'date')   { inp.element.type = 'date'; }
@@ -105,7 +105,7 @@ class LineEditDialog {
 
   _label(text) {
     const lbl = new ui.Label(text);
-    lbl.element.style.cssText = 'font-size:12px;color:#888;margin-bottom:-6px';
+    lbl.element.style.cssText = 'font-size:12px;color:var(--text-muted);margin-bottom:-6px';
     return lbl.element;
   }
 
@@ -119,7 +119,11 @@ class LineEditDialog {
         if (!this._inp_kd_st.getValue() && rec.kd_st) this._inp_kd_st.setValue(rec.kd_st);
         if (!this._inp_ed_iz.getValue() && rec.ed_iz) this._inp_ed_iz.setValue(rec.ed_iz);
       });
-      dlg.show();
+      dlg.show().then(() => {
+        // Dialog.hide() не возвращает фокус сам — без этого после выбора
+        // товара (или закрытия без выбора) снова нужна мышь.
+        dlg.dialog.on('close', () => this._pickBtn?.focus());
+      });
     });
   }
 

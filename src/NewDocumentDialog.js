@@ -106,7 +106,7 @@ export class NewDocumentDialog {
     const combo = new ui.Combo('');
     combo.setMinChars(1);
     combo.element.style.flex = '1';
-    combo.on('change', ({ option }) => this._onRefPick(key, option));
+    combo.on('change', ({ option }) => { this._onRefPick(key, option); this._updateSaveState(); });
     row.append(lbl.element, combo.element);
     this.els[key] = { row, lbl, inp: combo };
     return row;
@@ -152,7 +152,8 @@ export class NewDocumentDialog {
     // нативный <select> достаточен и не требует поиска по подстроке.
     const opRow = document.createElement('div'); opRow.className = 'nd-row';
     const opLbl = new ui.Label(trs('Operation')); opLbl.element.className = 'nd-label';
-    const opSelect = new ui.Select('— select operation —');
+    const opSelect = new ui.Combo(trs('— select operation —'));
+    opSelect.setStrict(true).setMinChars(0);
     opSelect.element.style.flex = '1';
     opSelect.on('change', ({ option }) => { if (option) this._applyOperation(option.op); this._updateSaveState(); });
     opRow.append(opLbl.element, opSelect.element);
@@ -338,17 +339,48 @@ export class NewDocumentDialog {
     }
   }
 
+  // Зеркалит валидацию server.php:insert_dok (та же последовательность
+  // проверок по tp_opr), чтобы пользователь видел причину блокировки Save
+  // сразу в диалоге, а не только после клика по кнопке через alert().
   _validate() {
-    if (!this.op.pr_ch)            return 'Select operation';
-    if (!this.els.kd_dk.inp.getValue().trim()) return 'Enter document number';
-    if (!this.els.dt_dk.inp.getValue())        return 'Enter date';
+    if (!this.op.pr_ch)            return trs('Select operation');
+    if (!this.els.kd_dk.inp.getValue().trim()) return trs('Enter document number');
+    if (!this.els.dt_dk.inp.getValue())        return trs('Enter date');
+
+    const v = this.vals;
+    switch (this.op.tp_opr) {
+      case '1':
+        if (!v.nm_sk) return trs('Enter warehouse (TO)');
+        if (!v.kd_ps) return trs('Enter supplier (FROM)');
+        break;
+      case '2':
+        if (!v.nm_sk) return trs('Enter source warehouse (FROM)');
+        if (!v.kd_ps && !v.ou_sk) return trs('Enter customer (TO) or destination warehouse');
+        if (v.nm_sk && v.ou_sk && v.nm_sk === v.ou_sk) return trs('Source and destination warehouses must differ');
+        break;
+      case '3':
+        if (!v.nm_ka && !v.kd_kl) return trs('Enter bank account or person');
+        if (v.nm_ka && v.kd_kl) return trs('Enter bank account OR person, not both');
+        break;
+      case '4':
+        if (!v.ou_ps) return trs('Enter destination company (TO)');
+        if (!v.kd_ps) return trs('Enter from company (FROM)');
+        break;
+      case '7':
+      case '9':
+        if (!v.nm_sk) return trs('Enter warehouse');
+        break;
+    }
     return null;
   }
 
-  // Save недоступна, пока обязательные поля (Operation/Number/Date) не
-  // заполнены — та же проверка, что и перед отправкой, только без alert.
+  // Save недоступна, пока обязательные поля не заполнены — та же проверка,
+  // что и перед отправкой, только без alert. Причина показывается прямо в
+  // диалоге (this.hintEl), чтобы не заставлять искать её кликом по Save.
   _updateSaveState() {
-    if (this.saveBtn) this.saveBtn.element.disabled = !!this._validate();
+    const err = this._validate();
+    if (this.saveBtn) this.saveBtn.element.disabled = !!err;
+    if (this.hintEl) this.hintEl.textContent = err || '';
   }
 
   async _save() {
@@ -377,9 +409,16 @@ export class NewDocumentDialog {
     this.dialog.setContent(this._buildBody());
     const footer = this.dialog.getFooter();
     footer.innerHTML = '';
+    footer.style.justifyContent = 'space-between';
+    this.hintEl = document.createElement('div');
+    this.hintEl.className = 'nd-hint';
+    const btns = document.createElement('div');
+    btns.style.display = 'flex';
+    btns.style.gap = '8px';
     this.saveBtn = new ui.Button(trs('Save'), () => this._save()); this.saveBtn.setType('primary'); this.saveBtn.setFKey('F2');
     const cancelBtn = new ui.Button(trs('Cancel'), () => this.dialog.hide()); cancelBtn.element; cancelBtn.setFKey('Esc');
-    footer.append(this.saveBtn.element, cancelBtn.element);
+    btns.append(this.saveBtn.element, cancelBtn.element);
+    footer.append(this.hintEl, btns);
     this._updateSaveState();
     this.dialog.show();
     this._loadOperations();

@@ -109,7 +109,7 @@ class ZakLineDialog {
 
     // Стиль подписей — как в форме New Order (402): чуть крупнее и жирнее,
     // без обводки (halo сливается с буквами на белом фоне формы).
-    const LBL = 'width:100px;flex-shrink:0;font-size:14px;font-weight:600;color:#333;margin:0;';
+    const LBL = 'width:100px;flex-shrink:0;font-size:14px;font-weight:600;color:var(--text-primary);margin:0;';
 
     const itemRow = document.createElement('div');
     itemRow.style.cssText = 'display:flex;align-items:center;gap:8px';
@@ -167,7 +167,7 @@ class ZakLineDialog {
       const shippedRow = mkRow(trs('Shipped'), this._init?.kl_sk, 'kl_sk_display', 'text');
       const shippedInp = shippedRow.querySelector('input');
       shippedInp.readOnly = true;
-      shippedInp.style.cssText = 'background:#f5f5f5;color:#888';
+      shippedInp.style.cssText = 'background:var(--bg-panel);color:var(--text-muted)';
       body.appendChild(shippedRow);
     }
     body.appendChild(mkRow(trs('Comment'), this._init?.text, 'text'));
@@ -237,7 +237,7 @@ class NewOrderDialog {
 
     // margin:0 — .ui-label в CSS имеет margin-bottom, из-за которого align-items:center
     // в строке съезжал (у соседних Combo/DatePicker/Input отступов нет).
-    const LBL_BASE = 'font-size:14px;font-weight:600;color:#333;margin:0;';
+    const LBL_BASE = 'font-size:14px;font-weight:600;color:var(--text-primary);margin:0;';
     const LBL_FIXED = 'width:90px;flex-shrink:0;' + LBL_BASE;
 
     const numRow = document.createElement('div');
@@ -356,12 +356,12 @@ class OrderDetailDialog {
     // ── header (только вывод — Customer/Start/End/Comment задаются один раз
     //    при создании заказа в NewOrderDialog, здесь не редактируются) ──
     const hdr = document.createElement('div');
-    hdr.style.cssText = 'display:flex;flex-direction:column;gap:3px;border-bottom:1px solid #e0e0e0;padding-bottom:6px;flex-shrink:0';
+    hdr.style.cssText = 'display:flex;flex-direction:column;gap:3px;border-bottom:1px solid var(--border-color);padding-bottom:6px;flex-shrink:0';
 
     // margin:0 обязателен — .ui-label в CSS имеет margin-bottom, из-за которого
     // align-items:center в строке съезжал (у соседнего value-div отступов нет).
-    const LBL_FIXED = 'width:90px;flex-shrink:0;font-size:14px;font-weight:600;color:#333;margin:0;';
-    const VAL_STYLE = 'flex:1;font-size:13px;color:#333;';
+    const LBL_FIXED = 'width:90px;flex-shrink:0;font-size:14px;font-weight:600;color:var(--text-primary);margin:0;';
+    const VAL_STYLE = 'flex:1;font-size:13px;color:var(--text-primary);';
 
     const mkDisplayRow = (label, value) => {
       const row = document.createElement('div');
@@ -395,7 +395,7 @@ class OrderDetailDialog {
       { key: 'remaining', label: trs('Remaining'), width: '90px', align: 'right', formatter: v => fmtNum(v, 4) },
       { key: 'status',    label: trs('Status'),    width: '80px' },
     ]);
-    this.grid.setRowStyle((row) => row.status === 'Closed' ? { color: '#888', fontStyle: 'italic' } : null);
+    this.grid.setRowStyle((row) => row.status === 'Closed' ? { color: 'var(--text-muted)', fontStyle: 'italic' } : null);
     this.grid.on('rowDoubleClick', () => this._onEditLine());
 
     const gridWrap = document.createElement('div');
@@ -550,7 +550,7 @@ export class OrdersDialog {
       { key: 'total_shp', label: trs('Shipped'),   width: '90px', align: 'right', formatter: v => fmtNum(v, 4) },
       { key: 'text',      label: trs('Comment') },
     ]);
-    this.grid.setRowStyle((row) => row.status === 'Closed' ? { color: '#888', fontStyle: 'italic' } : null);
+    this.grid.setRowStyle((row) => row.status === 'Closed' ? { color: 'var(--text-muted)', fontStyle: 'italic' } : null);
     this.grid.on('rowDoubleClick', () => this._onOpen());
 
     const gridWrap = document.createElement('div');

@@ -131,7 +131,7 @@ export class ReportManagerDialog {
     };
 
     const fCode = mk(trs('Code'), rep?.kd_prn);
-    if (rep) { fCode.inp.element.readOnly = true; fCode.inp.element.style.background = '#f5f5f5'; }
+    if (rep) { fCode.inp.element.readOnly = true; fCode.inp.element.style.background = 'var(--bg-panel)'; }
     const fName = mk(trs('Name'), rep?.im_prn);
     const fName2 = mk(trs('Name (RU)'), rep?.im_prn2);
     const fPath = mk(trs('PHP Path'), rep?.php_path);
@@ -189,7 +189,7 @@ export class ReportManagerDialog {
 
     // Подсказка
     const hint = document.createElement('div');
-    hint.style.cssText = 'font-size:11px;color:#888;margin-bottom:6px;line-height:1.5';
+    hint.style.cssText = 'font-size:11px;color:var(--text-muted);margin-bottom:6px;line-height:1.5';
     hint.innerHTML = '<b>combo</b> — reference lookup (fill in Ref Table/Code/Name, e.g. sprsk / nm_sk / im_sk) &nbsp; '
       + '<b>radio</b> — fill in Options JSON: [{"v":"val","l":"Label"}] &nbsp; '
       + '<b>Req</b> — required field, printing is blocked until it is filled in';
@@ -198,7 +198,7 @@ export class ReportManagerDialog {
     // Заголовки колонок — тот же grid-template, что и у строк, чтобы подписи не разъезжались.
     const COLS = '90px 110px 90px 90px 70px 70px 70px 90px 40px 24px';
     const headerRow = document.createElement('div');
-    headerRow.style.cssText = `display:grid;grid-template-columns:${COLS};gap:4px;font-size:10px;font-weight:600;color:#777;text-transform:uppercase;padding:2px 0;border-bottom:2px solid #ddd;margin-bottom:2px`;
+    headerRow.style.cssText = `display:grid;grid-template-columns:${COLS};gap:4px;font-size:10px;font-weight:600;color:var(--text-muted);text-transform:uppercase;padding:2px 0;border-bottom:2px solid var(--border-color);margin-bottom:2px`;
     ['Key','Label','Type','Group','Ref Table','Ref Code','Ref Name','Default / Options','Req',''].forEach(t => {
       const c = document.createElement('div'); c.textContent = t; headerRow.appendChild(c);
     });
@@ -213,7 +213,7 @@ export class ReportManagerDialog {
 
     const addParamRow = (p) => {
       const row = document.createElement('div');
-      row.style.cssText = `display:grid;grid-template-columns:${COLS};gap:4px;align-items:center;font-size:12px;border-bottom:1px solid #eee;padding:4px 0`;
+      row.style.cssText = `display:grid;grid-template-columns:${COLS};gap:4px;align-items:center;font-size:12px;border-bottom:1px solid var(--border-color);padding:4px 0`;
 
       const mkI = (v, ph) => {
         const inp = new ui.Input();
@@ -224,7 +224,7 @@ export class ReportManagerDialog {
       };
       const mkSel = (options, val) => {
         const sel = document.createElement('select');
-        sel.style.cssText = 'width:100%;padding:2px;font-size:12px;border:1px solid #d9d9d9;border-radius:3px';
+        sel.style.cssText = 'width:100%;padding:2px;font-size:12px;border:1px solid var(--border-color);border-radius:3px';
         options.forEach(t => {
           const o = document.createElement('option'); o.value = t; o.textContent = t;
           if (t === val) o.selected = true;
@@ -254,7 +254,7 @@ export class ReportManagerDialog {
       const delBtn = document.createElement('button');
       delBtn.textContent = '✕';
       delBtn.type = 'button';
-      delBtn.style.cssText = 'padding:2px 6px;cursor:pointer;border:1px solid #ccc;border-radius:3px;background:#fff;color:#c00';
+      delBtn.style.cssText = 'padding:2px 6px;cursor:pointer;border:1px solid var(--border-color);border-radius:3px;background:var(--bg-panel);color:var(--error-color)';
       delBtn.onclick = () => { row.remove(); const idx = rows.indexOf(entry); if (idx >= 0) rows.splice(idx, 1); };
 
       row.append(key.element, label.element, type, group, refTable.element, refCode.element, refName.element, defOpt.element, required, delBtn);
@@ -269,7 +269,7 @@ export class ReportManagerDialog {
     const addBtn = document.createElement('button');
     addBtn.type = 'button';
     addBtn.textContent = trs('+ Add Parameter');
-    addBtn.style.cssText = 'padding:4px 10px;cursor:pointer;border:1px solid #1677ff;border-radius:3px;background:#f0f7ff;color:#1677ff;font-size:12px;align-self:flex-start;margin-top:8px';
+    addBtn.style.cssText = 'padding:4px 10px;cursor:pointer;border:1px solid var(--primary-color);border-radius:3px;background:var(--bg-info-subtle);color:var(--primary-color);font-size:12px;align-self:flex-start;margin-top:8px';
     addBtn.onclick = () => addParamRow(null);
     wrap.appendChild(addBtn);
 

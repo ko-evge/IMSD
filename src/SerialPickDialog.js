@@ -34,7 +34,7 @@ export class SerialPickDialog {
     wrap.style.cssText = 'display:flex;flex-direction:column;height:100%;gap:0';
 
     const itemBar = document.createElement('div');
-    itemBar.style.cssText = 'padding:8px 12px;background:#f0f4ff;border-bottom:1px solid #d0d8f0;flex-shrink:0;font-weight:600;font-size:13px;color:#222';
+    itemBar.style.cssText = 'padding:8px 12px;background:var(--bg-info-subtle);border-bottom:1px solid var(--border-info-subtle);flex-shrink:0;font-weight:600;font-size:13px;color:var(--text-primary)';
     itemBar.textContent = this.itemName || '';
     wrap.appendChild(itemBar);
 
@@ -58,7 +58,7 @@ export class SerialPickDialog {
     wrap.appendChild(gridWrap);
 
     this._counter = new ui.Label(trs(''));
-    this._counter.element.style.cssText = 'padding:6px 12px;font-size:12px;color:#888;border-top:1px solid #eee';
+    this._counter.element.style.cssText = 'padding:6px 12px;font-size:12px;color:var(--text-muted);border-top:1px solid var(--border-color)';
     wrap.appendChild(this._counter.element);
     this._updateCounter();
 

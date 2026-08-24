@@ -129,7 +129,7 @@ class PriceListBuilder {
 
     // ── Toolbar — все действия под одним Options▾, чтобы не загромождать ──
     const bar = document.createElement('div');
-    bar.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 12px;background:#f0f4ff;border-bottom:1px solid #d0d8f0;flex-shrink:0';
+    bar.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg-info-subtle);border-bottom:1px solid var(--border-info-subtle);flex-shrink:0';
 
     const optionsMenu = new ui.DropdownMenu(trs('Options'));
     optionsMenu.addItem(trs('Add Item'), () => this._addItem());

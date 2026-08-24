@@ -56,7 +56,7 @@ class WarehousePickDialog {
     wrap.style.cssText = 'display:flex;flex-direction:column;height:100%';
 
     const bar = document.createElement('div');
-    bar.style.cssText = 'display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid #e0e0e0;flex-shrink:0';
+    bar.style.cssText = 'display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border-color);flex-shrink:0';
     this._search = new ui.Input();
     this._search.element.placeholder = trs('Search by name or part #…');
     this._search.element.addEventListener('input', () => this._filter());
@@ -159,13 +159,13 @@ class AddPositionDialog {
     body.style.cssText = 'display:flex;flex-direction:column;gap:10px;padding:10px';
 
     const itemLbl = new ui.Label(trs('Item'));
-    itemLbl.element.style.cssText = 'font-size:12px;color:#888;margin-bottom:-6px';
+    itemLbl.element.style.cssText = 'font-size:12px;color:var(--text-muted);margin-bottom:-6px';
     body.appendChild(itemLbl.element);
 
     const itemRow = document.createElement('div');
     itemRow.style.cssText = 'display:flex;gap:6px;align-items:center';
     this._itemLabel = new ui.Label(trs('— select item —'));
-    this._itemLabel.element.style.cssText = 'flex:1;padding:4px 8px;border:1px solid #d9d9d9;border-radius:4px;background:var(--bg-field-choice,#eaf7ee);font-size:13px;min-height:28px';
+    this._itemLabel.element.style.cssText = 'flex:1;padding:4px 8px;border:1px solid var(--border-color);border-radius:4px;background:var(--bg-field-choice,#eaf7ee);font-size:13px;min-height:28px';
     const pickBtn = new ui.Button(trs('…'), () => this._pickItem());
     pickBtn.element.style.cssText = 'width:32px;padding:0;flex-shrink:0';
     this._pickBtn = pickBtn.element;
@@ -177,7 +177,7 @@ class AddPositionDialog {
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;align-items:center;gap:8px';
       const lbl = new ui.Label(label);
-      lbl.element.style.cssText = 'width:100px;font-size:13px;color:#555;flex-shrink:0';
+      lbl.element.style.cssText = 'width:100px;font-size:13px;color:var(--text-secondary);flex-shrink:0';
       const inp = new ui.Input();
       if (type === 'number') { inp.element.type = 'number'; inp.element.step = 'any'; }
       row.appendChild(lbl.element); row.appendChild(inp.element);
@@ -191,7 +191,7 @@ class AddPositionDialog {
     body.appendChild(mkRow(trs('Price'),  'sm_op', 'number'));
 
     const hint = document.createElement('div');
-    hint.style.cssText = 'font-size:11px;color:#888';
+    hint.style.cssText = 'font-size:11px;color:var(--text-muted)';
     hint.textContent = trs('New position — price must be greater than zero.');
     body.appendChild(hint);
 
@@ -215,7 +215,11 @@ class AddPositionDialog {
         if (!this._inp_kd_st.getValue() && rec.kd_st) this._inp_kd_st.setValue(rec.kd_st);
         if (!this._inp_ed_iz.getValue() && rec.ed_iz) this._inp_ed_iz.setValue(rec.ed_iz);
       });
-      dlg.show();
+      dlg.show().then(() => {
+        // Dialog.hide() не возвращает фокус сам — без этого после выбора
+        // товара (или закрытия без выбора) снова нужна мышь.
+        dlg.dialog.on('close', () => this._pickBtn?.focus());
+      });
     });
   }
 
@@ -260,11 +264,11 @@ class CorrectionQtyDialog {
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;align-items:center;gap:8px';
       const lbl = new ui.Label(label);
-      lbl.element.style.cssText = 'width:120px;font-size:13px;color:#555;flex-shrink:0';
+      lbl.element.style.cssText = 'width:120px;font-size:13px;color:var(--text-secondary);flex-shrink:0';
       const inp = new ui.Input();
       inp.element.type = 'number';
       inp.element.step = 'any';
-      if (readOnly) { inp.element.readOnly = true; inp.element.style.cssText = 'background:#f5f5f5;color:#888'; }
+      if (readOnly) { inp.element.readOnly = true; inp.element.style.cssText = 'background:var(--bg-panel);color:var(--text-muted)'; }
       inp.setValue(val != null ? String(val) : '');
       row.appendChild(lbl.element); row.appendChild(inp.element);
       this[`_${key}`] = inp;
@@ -277,7 +281,7 @@ class CorrectionQtyDialog {
     body.appendChild(mkRow(trs('Price after'),  this.item.sm_after  != null ? this.item.sm_after  : (this.item.sm_before || ''), 'sm_after'));
 
     const hint = document.createElement('div');
-    hint.style.cssText = 'font-size:11px;color:#888';
+    hint.style.cssText = 'font-size:11px;color:var(--text-muted)';
     hint.textContent = trs('Price after must be greater than zero. To remove a position, set Qty after = 0.');
     body.appendChild(hint);
 
@@ -366,7 +370,7 @@ export class DokKorDialog {
     // St не показываем: get_doc_lines всегда фильтрует st_dk='1' (открытые
     // строки), поэтому колонка/условие по ней никогда не меняются — мёртвый код.
     this.grid.setRowStyle((row) => {
-      if (parseFloat(row.kol_after) < 0.0001) return { color: '#cc0000' };  // позиция сведена к нулю
+      if (parseFloat(row.kol_after) < 0.0001) return { color: 'var(--error-color)' };  // позиция сведена к нулю
       return null;
     });
 

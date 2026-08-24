@@ -33,10 +33,10 @@ export class UserAccessDialog {
 
     // ── User selector ──
     const bar = document.createElement('div');
-    bar.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px 12px;background:#f0f4ff;border-bottom:1px solid #d0d8f0;flex-shrink:0';
+    bar.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg-info-subtle);border-bottom:1px solid var(--border-info-subtle);flex-shrink:0';
 
     const lbl = document.createElement('span');
-    lbl.style.cssText = 'font-size:13px;color:#555;font-weight:bold';
+    lbl.style.cssText = 'font-size:13px;color:var(--text-secondary);font-weight:bold';
     lbl.textContent = trs('User:');
 
     this._userSelect = new ui.Dropdown('Select user');
@@ -87,7 +87,7 @@ export class UserAccessDialog {
 
   async _onUserChange() {
     const userId = parseInt(this._userSelect.getValue());
-    if (!userId) { this._checkArea.innerHTML = '<div style="color:#888;padding:20px">Select a user</div>'; return; }
+    if (!userId) { this._checkArea.innerHTML = '<div style="color:var(--text-muted);padding:20px">Select a user</div>'; return; }
     this._currentUser = userId;
 
     // Загрузить текущие права пользователя
@@ -125,7 +125,7 @@ export class UserAccessDialog {
 
       // Section header
       const hdr = document.createElement('div');
-      hdr.style.cssText = 'font-weight:bold;font-size:13px;color:#1677ff;margin:12px 0 6px;border-bottom:1px solid #e0e0e0;padding-bottom:4px';
+      hdr.style.cssText = 'font-weight:bold;font-size:13px;color:var(--primary-color);margin:12px 0 6px;border-bottom:1px solid var(--border-color);padding-bottom:4px';
       hdr.textContent = sec.title;
       this._checkArea.appendChild(hdr);
 
@@ -199,7 +199,7 @@ export class UserAccessDialog {
   async show() {
     this._dialog.show();
     await Promise.all([this._loadUsers(), this._loadConfig()]);
-    this._checkArea.innerHTML = '<div style="color:#888;padding:20px">Select a user to configure access</div>';
+    this._checkArea.innerHTML = '<div style="color:var(--text-muted);padding:20px">Select a user to configure access</div>';
     return this;
   }
 }

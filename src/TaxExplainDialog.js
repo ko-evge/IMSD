@@ -50,7 +50,7 @@ export class TaxExplainDialog {
 
       r.steps.forEach((s, i) => {
         const row = document.createElement('div');
-        row.style.cssText = 'border:1px solid #ddd;border-radius:6px;padding:8px 10px;margin-bottom:8px;';
+        row.style.cssText = 'border:1px solid var(--border-color);border-radius:6px;padding:8px 10px;margin-bottom:8px;';
 
         const hdr = document.createElement('div');
         hdr.style.cssText = 'display:flex;justify-content:space-between;font-weight:bold;';
@@ -59,7 +59,7 @@ export class TaxExplainDialog {
         row.appendChild(hdr);
 
         const detail = document.createElement('div');
-        detail.style.cssText = 'font-size:12px;color:#666;margin-top:4px';
+        detail.style.cssText = 'font-size:12px;color:var(--text-muted);margin-top:4px';
         detail.textContent = `${s.rate}% ${trs('of')} ${s.base.toFixed(2)} = ${s.amount.toFixed(2)}`;
         row.appendChild(detail);
 
@@ -67,7 +67,7 @@ export class TaxExplainDialog {
       });
 
       const totalRow = document.createElement('div');
-      totalRow.style.cssText = 'font-weight:bold;font-size:15px;color:#1677ff;text-align:right;margin-top:8px;';
+      totalRow.style.cssText = 'font-weight:bold;font-size:15px;color:var(--primary-color);text-align:right;margin-top:8px;';
       totalRow.textContent = `${trs('Total tax')}: ${r.total_tax.toFixed(2)}`;
       wrap.appendChild(totalRow);
     } catch (e) {

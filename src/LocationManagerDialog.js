@@ -36,11 +36,11 @@ export function showLocationManagerDialog() {
     const filterBar = document.createElement('div');
     filterBar.style.cssText =
         'display:flex;align-items:center;gap:10px;padding:8px 12px;' +
-        'background:#f0f4ff;border-bottom:1px solid #d0d8f0;flex-shrink:0';
+        'background:var(--bg-info-subtle);border-bottom:1px solid var(--border-info-subtle);flex-shrink:0';
 
     const lbl = document.createElement('label');
     lbl.textContent = trs('Warehouse:');
-    lbl.style.cssText = 'font-size:12px;color:#555';
+    lbl.style.cssText = 'font-size:12px;color:var(--text-secondary)';
 
     const whSelect = new ui.Select();
     whSelect.element.style.width = '220px';
@@ -57,7 +57,7 @@ export function showLocationManagerDialog() {
         { key: 'nm_im', label: trs('Item'),    width: '260px' },
         { key: 'kd_st', label: trs('Part #'),  width: '140px' },
     ]);
-    grid.setRowStyle((row) => (!row.kd_im || row.kd_im === 0) ? { color: '#999' } : {});
+    grid.setRowStyle((row) => (!row.kd_im || row.kd_im === 0) ? { color: 'var(--text-muted)' } : {});
     grid.element.style.cssText = 'flex:1;min-height:0';
     grid.on('rowClick', () => {
         const idx = grid.currentRow;
@@ -74,7 +74,7 @@ export function showLocationManagerDialog() {
     // ── Footer ───────────────────────────────────────────────────────────
     const footer = dialog.getFooter();
     footer.innerHTML = '';
-    footer.style.cssText = 'display:flex;gap:8px;padding:8px 12px;border-top:1px solid #ddd';
+    footer.style.cssText = 'display:flex;gap:8px;padding:8px 12px;border-top:1px solid var(--border-color)';
 
     const newCellBtn    = new ui.Button(trs('New Cell'),    newCell);
     const assignBtn     = new ui.Button(trs('Assign Item'), assignItem);
@@ -151,7 +151,11 @@ export function showLocationManagerDialog() {
                 if (r.success) await loadCells();
                 else ui.Dialog.alert(trs('Error'), r.error);
             });
-            dlg.show();
+            dlg.show().then(() => {
+                // Dialog.hide() не возвращает фокус сам — без этого после выбора
+                // товара (или закрытия без выбора) снова нужна мышь.
+                dlg.dialog.on('close', () => assignBtn.element.focus());
+            });
         });
     }
 

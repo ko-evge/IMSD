@@ -36,14 +36,14 @@ export class DocPickerDialog {
 
         // ── filter panel ────────────────────────
         const bar = document.createElement('div');
-        bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;border-bottom:1px solid #e0e0e0;flex-shrink:0;align-items:center';
+        bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border-color);flex-shrink:0;align-items:center';
 
         const mkField = (labelText, widthPx) => {
             const box = document.createElement('div');
             box.style.cssText = `display:flex;flex-direction:column;gap:2px;width:${widthPx}px`;
             const lbl = document.createElement('label');
             lbl.textContent = trs(labelText);
-            lbl.style.cssText = 'font-size:11px;color:#777';
+            lbl.style.cssText = 'font-size:11px;color:var(--text-muted)';
             box.appendChild(lbl);
             return box;
         };

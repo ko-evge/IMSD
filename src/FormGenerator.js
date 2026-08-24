@@ -53,7 +53,7 @@ export class FormGenerator {
     label.style.cssText = `
       font-size: 12px;
       font-weight: 500;
-      color: #333;
+      color: var(--text-primary);
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -67,7 +67,7 @@ export class FormGenerator {
     if (field.required) {
       const required = document.createElement('span');
       required.textContent = '*';
-      required.style.cssText = 'color: #ff4444; font-weight: bold;';
+      required.style.cssText = 'color: var(--error-color); font-weight: bold;';
       label.appendChild(required);
     }
 

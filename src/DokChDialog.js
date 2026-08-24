@@ -135,11 +135,11 @@ class OrderLineDialog {
             const row = document.createElement('div');
             row.style.cssText = 'display:flex;align-items:center;gap:8px';
             const lbl = new ui.Label(label);
-            lbl.element.style.cssText = 'width:100px;font-size:13px;color:#555;flex-shrink:0';
+            lbl.element.style.cssText = 'width:100px;font-size:13px;color:var(--text-secondary);flex-shrink:0';
             const inp = new ui.Input();
             const inpEl = inp.element;
             if (type === 'number') { inpEl.type = 'number'; inpEl.step = 'any'; }
-            if (readonly) { inpEl.readOnly = true; inpEl.style.cssText = 'background:#f5f5f5;color:#888'; }
+            if (readonly) { inpEl.readOnly = true; inpEl.style.cssText = 'background:var(--bg-panel);color:var(--text-muted)'; }
             inp.setValue(String(val ?? ''));
             row.appendChild(lbl.element); row.appendChild(inp.element);
             this._inputs[key] = inp;
@@ -150,10 +150,10 @@ class OrderLineDialog {
         const nameRow = document.createElement('div');
         nameRow.style.cssText = 'display:flex;align-items:center;gap:8px';
         const nameLbl = new ui.Label(trs('Item'));
-        nameLbl.element.style.cssText = 'width:100px;font-size:13px;color:#555;flex-shrink:0';
+        nameLbl.element.style.cssText = 'width:100px;font-size:13px;color:var(--text-secondary);flex-shrink:0';
         const nameInp = new ui.Input();
         nameInp.element.readOnly = true;
-        nameInp.element.style.cssText = 'background:var(--bg-field-choice,#eaf7ee);color:#333';
+        nameInp.element.style.cssText = 'background:var(--bg-field-choice,#eaf7ee);color:var(--text-primary)';
         nameInp.setValue(this._init.nm_im || '');
         this._inputs._nm_im = nameInp;
         this._inputs._kd_im = { value: String(this._init.kd_im || '0') };
@@ -330,7 +330,7 @@ export class DokChDialog {
         // ── footer buttons ───────────────────────
         const footer = dlg.getFooter();
         footer.innerHTML = '';
-        footer.style.cssText = 'display:flex;gap:8px;padding:8px 14px;background:#f8f9fa;border-top:1px solid #e0e0e0';
+        footer.style.cssText = 'display:flex;gap:8px;padding:8px 14px;background:var(--bg-panel);border-top:1px solid var(--border-color)';
 
         const mkBtn = (label, cb, type = 'default') => {
             const b = new ui.Button(label, cb);
@@ -676,7 +676,7 @@ export class DokChDialog {
         const body = document.createElement('div');
         body.style.cssText = 'display:flex;flex-direction:column;gap:10px;padding:14px';
         const lbl = new ui.Label(trs('Supplier'));
-        lbl.element.style.cssText = 'font-size:13px;color:#555';
+        lbl.element.style.cssText = 'font-size:13px;color:var(--text-secondary)';
         const combo = new ui.Combo('Type to search supplier...');
         combo.setMinChars(1);
         let selectedKdPs = 0;

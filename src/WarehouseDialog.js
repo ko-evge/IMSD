@@ -31,9 +31,9 @@ export class WarehouseDialog {
 
     // ── Filter bar ──
     const bar = document.createElement('div');
-    bar.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 12px;background:#f0f4ff;border-bottom:1px solid #d0d8f0;flex-shrink:0';
+    bar.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bg-info-subtle);border-bottom:1px solid var(--border-info-subtle);flex-shrink:0';
 
-    const mkLabel = t => { const l = document.createElement('span'); l.style.cssText = 'font-size:12px;color:#555'; l.textContent = t; return l; };
+    const mkLabel = t => { const l = document.createElement('span'); l.style.cssText = 'font-size:12px;color:var(--text-secondary)'; l.textContent = t; return l; };
 
     this._warehouseSelect = new ui.Dropdown('All Warehouses');
     this._warehouseSelect.element.style.width = '200px';

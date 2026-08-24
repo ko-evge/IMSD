@@ -39,11 +39,11 @@ export function showColorDialog(rowElement, docData, onRefresh) {
       } catch (e) { ui.Dialog.alert(trs('Error'), e.message); }
     });
 
-    btn.element.style.cssText = 'padding:12px;display:flex;align-items:center;justify-content:flex-start;gap:10px;border:1px solid #ddd;border-radius:4px;background:#f5f5f5;width:100%';
+    btn.element.style.cssText = 'padding:12px;display:flex;align-items:center;justify-content:flex-start;gap:10px;border:1px solid var(--border-color);border-radius:4px;background:var(--bg-panel);width:100%';
 
     // Цветной квадрат перед текстом кнопки
     const square = document.createElement('div');
-    square.style.cssText = `width:30px;height:30px;background:${imp.color};border:1px solid #999;border-radius:3px;flex-shrink:0`;
+    square.style.cssText = `width:30px;height:30px;background:${imp.color};border:1px solid var(--text-muted);border-radius:3px;flex-shrink:0`;
     btn.element.insertBefore(square, btn.element.firstChild);
 
     colorsContainer.appendChild(btn.element);

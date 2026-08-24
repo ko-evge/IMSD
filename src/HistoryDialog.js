@@ -33,7 +33,7 @@ export class HistoryDialog {
 
     // ── Info bar ──
     const info = document.createElement('div');
-    info.style.cssText = 'padding:8px 10px;background:#f5f5f5;border-bottom:1px solid #ddd;font-size:13px';
+    info.style.cssText = 'padding:8px 10px;background:var(--bg-panel);border-bottom:1px solid var(--border-color);font-size:13px';
     info.innerHTML = `<b>${line.nm_im || '—'}</b> &nbsp; Part#: ${line.kd_st || '—'}`;
     wrap.appendChild(info);
 

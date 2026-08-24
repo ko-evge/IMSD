@@ -65,7 +65,7 @@ export class HistorySection {
         wrap.style.cssText = 'display:flex;flex-direction:column;height:100%;gap:0';
 
         const bar = document.createElement('div');
-        bar.style.cssText = 'padding:10px 12px;border-bottom:1px solid #e0e0e0;flex-shrink:0';
+        bar.style.cssText = 'padding:10px 12px;border-bottom:1px solid var(--border-color);flex-shrink:0';
         const combo = new ui.Combo(trs('Search company... (space = show all)'));
         combo.setMinChars(1);
         combo.element.style.width = '100%';
@@ -78,7 +78,7 @@ export class HistorySection {
         }).catch(() => {});
 
         const balanceBar = document.createElement('div');
-        balanceBar.style.cssText = 'padding:12px;border-bottom:1px solid #e0e0e0;flex-shrink:0;font-size:14px;';
+        balanceBar.style.cssText = 'padding:12px;border-bottom:1px solid var(--border-color);flex-shrink:0;font-size:14px;';
         balanceBar.textContent = trs('Select a company to see balance and document history');
         wrap.appendChild(balanceBar);
 
@@ -108,7 +108,7 @@ export class HistorySection {
                 : (sm < 0
                     ? trs(`We owe them: ${fmtNum(Math.abs(sm), 2)}`)
                     : trs('Balance: 0.00 (even)'));
-            balanceBar.innerHTML = `<b>${r.company.im_ps}</b> &nbsp; <span style="color:${sm > 0 ? '#c0392b' : (sm < 0 ? '#1677ff' : '#555')};font-weight:bold">${label}</span>`;
+            balanceBar.innerHTML = `<b>${r.company.im_ps}</b> &nbsp; <span style="color:${sm > 0 ? 'var(--error-color)' : (sm < 0 ? 'var(--primary-color)' : 'var(--text-secondary)')};font-weight:bold">${label}</span>`;
             grid.setRows(r.documents || []);
         });
 
@@ -121,7 +121,7 @@ export class HistorySection {
         wrap.style.cssText = 'display:flex;flex-direction:column;height:100%;gap:0';
 
         const bar = document.createElement('div');
-        bar.style.cssText = 'padding:10px 12px;border-bottom:1px solid #e0e0e0;flex-shrink:0';
+        bar.style.cssText = 'padding:10px 12px;border-bottom:1px solid var(--border-color);flex-shrink:0';
         const combo = new ui.Combo(trs('Search item... (space = show all)'));
         combo.setMinChars(1);
         combo.element.style.width = '100%';
@@ -134,7 +134,7 @@ export class HistorySection {
         }).catch(() => {});
 
         const infoBar = document.createElement('div');
-        infoBar.style.cssText = 'padding:12px;border-bottom:1px solid #e0e0e0;flex-shrink:0;font-size:14px;';
+        infoBar.style.cssText = 'padding:12px;border-bottom:1px solid var(--border-color);flex-shrink:0;font-size:14px;';
         infoBar.textContent = trs('Select an item to see who supplied/bought it');
         wrap.appendChild(infoBar);
 

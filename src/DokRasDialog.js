@@ -84,7 +84,7 @@ class WarehouseStockDialog {
 
     // ── toolbar: search ──────────────────────────────────────────────────
     const bar = document.createElement('div');
-    bar.style.cssText = 'display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid #e0e0e0;flex-shrink:0;align-items:center';
+    bar.style.cssText = 'display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border-color);flex-shrink:0;align-items:center';
 
     this._search = new ui.Input();
     this._search.element.placeholder = trs('Search by name or part #… (Enter to search)');
@@ -110,7 +110,7 @@ class WarehouseStockDialog {
     // ── активные фильтры: явно видно, чем сейчас ограничен список склада
     // (заказ/товар — заданы контекстом вызова; поиск — вводится тут же) ──
     this._filterBar = document.createElement('div');
-    this._filterBar.style.cssText = 'padding:6px 12px;border-bottom:1px solid #e0e0e0;flex-shrink:0;font-size:12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fafafa';
+    this._filterBar.style.cssText = 'padding:6px 12px;border-bottom:1px solid var(--border-color);flex-shrink:0;font-size:12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--bg-panel)';
     wrap.appendChild(this._filterBar);
 
     // ── grid — колонки как в FmSKLAD.dfm ─────────────────────────────────
@@ -133,22 +133,22 @@ class WarehouseStockDialog {
 
     // Раскраска: синий шрифт/недоступно = партия поступила ПОСЛЕ даты документа
     //            (видна только в режиме Full, выбрать нельзя — см. _select()).
-    //            Серый текст (#aaa) был слишком незаметен — синий выделяется
+    //            Серый текст (var(--text-muted)) был слишком незаметен — синий выделяется
     //            на фоне остальных строк (жёлтых/зелёных/чёрных).
     //            жёлто-зелёный = уже в документе (kol_in_doc > 0, как kol_ms в FmSKLAD),
     //            зелёный = есть резерв, красный шрифт = серийные номера.
     this.grid.setRowStyle((row) => {
       if (row._unavailable) {
-        return { backgroundColor: '#f0f0f0', color: '#1677ff', fontStyle: 'italic' };
+        return { backgroundColor: 'var(--border-color)', color: 'var(--primary-color)', fontStyle: 'italic' };
       }
       if (parseFloat(row.kol_in_doc || 0) > 0) {
-        return { backgroundColor: '#e1ff00' };
+        return { backgroundColor: 'var(--bg-warning-subtle)' };
       }
       if (parseFloat(row.kol_rzm || 0) > 0 || parseFloat(row.kol_rzs || 0) > 0) {
-        return { backgroundColor: '#e1fff0' };
+        return { backgroundColor: 'var(--bg-success-subtle)' };
       }
       if (parseInt(row.pr_aa || 0) > 0) {
-        return { color: '#cc0000' };
+        return { color: 'var(--error-color)' };
       }
       return null;
     });
@@ -222,7 +222,7 @@ class WarehouseStockDialog {
         ? chip('Stock as of', `${this.dtDk} (Full: later arrivals shown greyed out, not selectable)`, '#595959')
         : chip('Stock as of', this.dtDk, '#595959'));
     }
-    if (this.filterOrderNum) chips.push(chip('Order', `#${this.filterOrderNum}`, '#1677ff'));
+    if (this.filterOrderNum) chips.push(chip('Order', `#${this.filterOrderNum}`, 'var(--primary-color)'));
     if (this.kdImFilter) chips.push(chip('Item locked', this.filterItemName || `#${this.kdImFilter}`, '#722ed1'));
     const q = this._search?.getValue().trim();
     if (q) chips.push(chip('Search', `"${q}"`, '#13a394'));
@@ -230,13 +230,13 @@ class WarehouseStockDialog {
     this._filterBar.innerHTML = '';
     if (!chips.length) {
       const none = document.createElement('span');
-      none.style.cssText = 'color:#888';
+      none.style.cssText = 'color:var(--text-muted)';
       none.textContent = trs('No filters applied — showing all warehouse stock');
       this._filterBar.appendChild(none);
       return;
     }
     const lbl = document.createElement('span');
-    lbl.style.cssText = 'color:#888;font-weight:600';
+    lbl.style.cssText = 'color:var(--text-muted);font-weight:600';
     lbl.textContent = trs('Active filters:');
     this._filterBar.appendChild(lbl);
     chips.forEach(c => this._filterBar.appendChild(c));
@@ -411,7 +411,7 @@ class MassRevalCriteriaDialog {
     const body = document.createElement('div');
     body.style.cssText = 'display:flex;flex-direction:column;gap:10px;padding:12px';
 
-    const LBL = 'width:90px;flex-shrink:0;font-size:13px;color:#555;';
+    const LBL = 'width:90px;flex-shrink:0;font-size:13px;color:var(--text-secondary);';
     const row = (labelText, el) => {
       const r = document.createElement('div');
       r.style.cssText = 'display:flex;align-items:center;gap:8px';
@@ -564,7 +564,7 @@ class PriceAdjustmentDialog {
     const valueRow = document.createElement('div');
     valueRow.style.cssText = 'display:flex;align-items:center;gap:8px';
     this._valueLabel = new ui.Label('');
-    this._valueLabel.element.style.cssText = 'font-size:13px;color:#555;width:80px;flex-shrink:0';
+    this._valueLabel.element.style.cssText = 'font-size:13px;color:var(--text-secondary);width:80px;flex-shrink:0';
     this._value = new ui.Input();
     this._value.element.type = 'number';
     this._value.element.step = 'any';
@@ -636,7 +636,7 @@ class MassRevaluationDialog {
 
     // ── сводка активных критериев поиска (только вывод — ввод в модалке) ────
     const criteriaBar = document.createElement('div');
-    criteriaBar.style.cssText = 'padding:8px 12px;border-bottom:1px solid #e0e0e0;flex-shrink:0;font-size:12px;color:#555;background:#fafafa';
+    criteriaBar.style.cssText = 'padding:8px 12px;border-bottom:1px solid var(--border-color);flex-shrink:0;font-size:12px;color:var(--text-secondary);background:var(--bg-panel)';
     this._criteriaSummary = criteriaBar;
     wrap.appendChild(criteriaBar);
 
@@ -644,11 +644,11 @@ class MassRevaluationDialog {
     // отдельная модалка, не критерий поиска) и сразу пересчитывает new_price
     // по её результату. Сводка выбранного параметра — рядом с кнопкой.
     const adjBar = document.createElement('div');
-    adjBar.style.cssText = 'display:flex;gap:12px;padding:8px 12px;border-bottom:1px solid #e0e0e0;flex-shrink:0;align-items:center;background:#fafafa';
+    adjBar.style.cssText = 'display:flex;gap:12px;padding:8px 12px;border-bottom:1px solid var(--border-color);flex-shrink:0;align-items:center;background:var(--bg-panel)';
     const previewBtn = new ui.Button(trs('Preview'), () => this._onPreview());
     adjBar.appendChild(previewBtn.element);
     this._adjustmentSummary = new ui.Label('');
-    this._adjustmentSummary.element.style.cssText = 'font-size:12px;color:#555';
+    this._adjustmentSummary.element.style.cssText = 'font-size:12px;color:var(--text-secondary)';
     adjBar.appendChild(this._adjustmentSummary.element);
     wrap.appendChild(adjBar);
 
@@ -887,13 +887,13 @@ class QtyDialog {
     body.style.cssText = 'display:flex;flex-direction:column;gap:10px;padding:12px';
 
     const nameEl = document.createElement('div');
-    nameEl.style.cssText = 'font-size:13px;font-weight:600;color:#222;padding:4px 0;border-bottom:1px solid #eee';
+    nameEl.style.cssText = 'font-size:13px;font-weight:600;color:var(--text-primary);padding:4px 0;border-bottom:1px solid var(--border-color)';
     nameEl.textContent = this.item.nm_im || '';
     body.appendChild(nameEl);
 
     if (this.orderContext) {
       const oc = document.createElement('div');
-      oc.style.cssText = 'font-size:12px;color:#555;background:#f5f9ff;border:1px solid #d5e5ff;border-radius:4px;padding:6px 8px';
+      oc.style.cssText = 'font-size:12px;color:var(--text-secondary);background:var(--bg-info-subtle);border:1px solid var(--border-info-subtle);border-radius:4px;padding:6px 8px';
       const remaining = (parseFloat(this.orderContext.kl_zk) || 0) - (parseFloat(this.orderContext.kl_sk) || 0);
       oc.innerHTML =
         `Order #${this.orderContext.nm_zak}: ` +
@@ -907,11 +907,11 @@ class QtyDialog {
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;align-items:center;gap:8px';
       const lbl = new ui.Label(label);
-      lbl.element.style.cssText = 'width:110px;font-size:13px;color:#555;flex-shrink:0';
+      lbl.element.style.cssText = 'width:110px;font-size:13px;color:var(--text-secondary);flex-shrink:0';
       const inp = new ui.Input();
       const inpEl = inp.element;
       if (type === 'number') { inpEl.type = 'number'; inpEl.step = 'any'; }
-      if (readOnly) { inpEl.readOnly = true; inpEl.style.cssText = 'background:#f5f5f5;color:#888'; }
+      if (readOnly) { inpEl.readOnly = true; inpEl.style.cssText = 'background:var(--bg-panel);color:var(--text-muted)'; }
       inp.setValue(val != null ? String(val) : '');
       row.appendChild(lbl.element); row.appendChild(inp.element);
       this[`_${key}`] = inp;
@@ -926,12 +926,12 @@ class QtyDialog {
       'kol_op', 'number', this.presetQty != null));
     if (this.discountMode) {
       const hint = document.createElement('div');
-      hint.style.cssText = 'font-size:11px;color:#888;margin-top:-4px';
+      hint.style.cssText = 'font-size:11px;color:var(--text-muted);margin-top:-4px';
       hint.textContent = trs('Whole batch must be taken (cannot revalue part of a batch)');
       body.appendChild(hint);
     } else if (this.presetQty != null) {
       const hint = document.createElement('div');
-      hint.style.cssText = 'font-size:11px;color:#888;margin-top:-4px';
+      hint.style.cssText = 'font-size:11px;color:var(--text-muted);margin-top:-4px';
       hint.textContent = trs('Set by selected serial numbers — go back to change');
       body.appendChild(hint);
     }
@@ -1173,9 +1173,9 @@ export class DokRasDialog {
     // Синий текст (без нехватки) = собранный компонент (⚙, kd_iz>0, из
     // панели Products) — та же цветовая схема, что и в панели изделий.
     this.grid.setRowStyle((row) => {
-      if (row._shortage) return { color: '#cc0000', fontWeight: '600' };
-      if (row._component) return { color: '#0958d9' };
-      if (String(row.st_dk) === '0') return { backgroundColor: '#e1ffff' };
+      if (row._shortage) return { color: 'var(--error-color)', fontWeight: '600' };
+      if (row._component) return { color: 'var(--primary-active)' };
+      if (String(row.st_dk) === '0') return { backgroundColor: 'var(--bg-info-subtle)' };
       return null;
     });
 
@@ -1200,7 +1200,9 @@ export class DokRasDialog {
     // _refreshCart/pos_preview_tax). Окончательный, обязательный к записи
     // расчёт налога происходит только при проведении документа.
     this._totalsPanel = document.createElement('div');
-    this._totalsPanel.style.cssText = 'display:flex;flex-direction:column;gap:2px;padding:4px 8px;';
+    // Тот же фон, что у .dpri-status/строк таблицы — продолжение зоны
+    // контента, а не отдельная полоса (см. app.css .dpri-status).
+    this._totalsPanel.style.cssText = 'display:flex;flex-direction:column;gap:2px;padding:4px 8px;background:var(--app-table-row-even);';
     left.appendChild(this._totalsPanel);
 
     const splitRow = document.createElement('div');
@@ -1288,7 +1290,7 @@ export class DokRasDialog {
   _renderTotalsRow(label, value, bold) {
     const row = document.createElement('div');
     row.style.cssText = `display:flex;justify-content:space-between;font-size:${bold ? '14px' : '12px'};`
-      + (bold ? 'font-weight:bold;color:#1677ff;border-top:1px solid #eee;padding-top:4px;margin-top:2px;' : 'color:#555;');
+      + (bold ? 'font-weight:bold;color:var(--primary-color);border-top:1px solid var(--border-color);padding-top:4px;margin-top:2px;' : 'color:var(--text-secondary);');
     row.innerHTML = `<span>${label}</span><span>${fmtNum(value, 2)}</span>`;
     return row;
   }
@@ -1629,11 +1631,11 @@ export class DokRasDialog {
 
   _buildProductsPanel() {
     const panel = document.createElement('div');
-    panel.style.cssText = 'display:none;flex-direction:column;width:260px;flex-shrink:0;border-left:1px solid #e0e0e0;padding-left:8px';
+    panel.style.cssText = 'display:none;flex-direction:column;width:260px;flex-shrink:0;border-left:1px solid var(--border-color);padding-left:8px';
     this._productsPanel = panel;
 
     const title = document.createElement('div');
-    title.style.cssText = 'font-weight:600;font-size:13px;padding:4px 0;color:#333';
+    title.style.cssText = 'font-weight:600;font-size:13px;padding:4px 0;color:var(--text-primary)';
     title.textContent = trs('Products');
     panel.appendChild(title);
 
@@ -1649,7 +1651,7 @@ export class DokRasDialog {
     // Собранные (expanded_count>0) — другим цветом шрифта, отличать от
     // изделий, которые ещё только привязаны, но компоненты не собирали.
     this._productsGrid.setRowStyle((row) => {
-      if (row._collected) return { color: '#0958d9', fontWeight: '600' };
+      if (row._collected) return { color: 'var(--primary-active)', fontWeight: '600' };
       return null;
     });
     const pgw = document.createElement('div');

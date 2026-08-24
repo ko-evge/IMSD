@@ -64,7 +64,7 @@ class KasLineDialog {
             const row = document.createElement('div');
             row.style.cssText = 'display:flex;align-items:center;gap:8px';
             const lbl = new ui.Label(label);
-            lbl.element.style.cssText = 'width:110px;font-size:13px;color:#555;flex-shrink:0';
+            lbl.element.style.cssText = 'width:110px;font-size:13px;color:var(--text-secondary);flex-shrink:0';
             const inp = new ui.Input();
             const inpEl = inp.element;
             if (type === 'number') { inpEl.type = 'number'; inpEl.step = 'any'; }
@@ -80,7 +80,7 @@ class KasLineDialog {
             const row = document.createElement('div');
             row.style.cssText = 'display:flex;align-items:center;gap:8px';
             const lbl = new ui.Label(label);
-            lbl.element.style.cssText = 'width:110px;font-size:13px;color:#555;flex-shrink:0';
+            lbl.element.style.cssText = 'width:110px;font-size:13px;color:var(--text-secondary);flex-shrink:0';
             const sel = new ui.Select();
             sel.element.style.flex = '1';
             const options = [{ value: '', label: trs('— none —') }];
@@ -100,7 +100,7 @@ class KasLineDialog {
             const row = document.createElement('div');
             row.style.cssText = 'display:flex;align-items:center;gap:8px';
             const lbl = new ui.Label(label);
-            lbl.element.style.cssText = 'width:110px;font-size:13px;color:#555;flex-shrink:0';
+            lbl.element.style.cssText = 'width:110px;font-size:13px;color:var(--text-secondary);flex-shrink:0';
             const combo = new ui.Combo(placeholder);
             combo.setMinChars(1);
             combo.element.style.flex = '1';
@@ -130,11 +130,11 @@ class KasLineDialog {
             const row = document.createElement('div');
             row.style.cssText = 'display:flex;align-items:center;gap:8px';
             const lbl = new ui.Label(label);
-            lbl.element.style.cssText = 'width:110px;font-size:13px;color:#555;flex-shrink:0';
+            lbl.element.style.cssText = 'width:110px;font-size:13px;color:var(--text-secondary);flex-shrink:0';
             const disp = new ui.Input();
             disp.element.readOnly = true;
             disp.element.style.flex = '1';
-            disp.element.style.backgroundColor = '#f5f5f5';
+            disp.element.style.backgroundColor = 'var(--bg-panel)';
             const pickBtn = new ui.Button(trs('Search…'), () => {
                 new DocPickerDialog((row) => {
                     this[`_${key}Selected`] = row.kd_dk;
@@ -302,7 +302,7 @@ export class DokKasDialog {
         // ── buttons ─────────────────────────────
         const footer = dlg.getFooter();
         footer.innerHTML = '';
-        footer.style.cssText = 'display:flex;gap:8px;padding:8px 14px;background:#f8f9fa;border-top:1px solid #e0e0e0';
+        footer.style.cssText = 'display:flex;gap:8px;padding:8px 14px;background:var(--bg-panel);border-top:1px solid var(--border-color)';
 
         const mkBtn = (label, cb, type = 'default') => {
             const b = new ui.Button(label, cb);

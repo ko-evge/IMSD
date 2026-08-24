@@ -45,7 +45,7 @@ export class LocationDialog {
 
     // ── Info bar ──
     const info = document.createElement('div');
-    info.style.cssText = 'padding:8px 10px;background:#f5f5f5;border-bottom:1px solid #ddd;font-size:13px';
+    info.style.cssText = 'padding:8px 10px;background:var(--bg-panel);border-bottom:1px solid var(--border-color);font-size:13px';
     info.innerHTML =
       `<b>${line.nm_im || '—'}</b> &nbsp; Part#: ${line.kd_st || '—'} &nbsp; ` +
       `Qty: <b>${fmtNum(line.kol_op, 2)}</b>`;
@@ -64,8 +64,8 @@ export class LocationDialog {
     ]);
 
     this._grid.setRowStyle((row) => {
-      if (!row.kd_im || row.kd_im === 0) return { color: '#999' };
-      if (row.kd_im === line.kd_im) return { color: '#1677ff' };
+      if (!row.kd_im || row.kd_im === 0) return { color: 'var(--text-muted)' };
+      if (row.kd_im === line.kd_im) return { color: 'var(--primary-color)' };
       return {};
     });
 
@@ -81,10 +81,10 @@ export class LocationDialog {
 
     // ── Input row ──
     const inputRow = document.createElement('div');
-    inputRow.style.cssText = 'display:flex;gap:10px;align-items:center;padding:8px 10px;border-top:1px solid #ddd;background:#fafafa';
+    inputRow.style.cssText = 'display:flex;gap:10px;align-items:center;padding:8px 10px;border-top:1px solid var(--border-color);background:var(--bg-panel)';
 
     const lbl = document.createElement('span');
-    lbl.style.cssText = 'font-size:13px;color:#555';
+    lbl.style.cssText = 'font-size:13px;color:var(--text-secondary)';
     lbl.textContent = trs('Place qty:');
     this._inp_qty = new ui.Input('number', '');
     this._inp_qty.element.style.width = '100px';

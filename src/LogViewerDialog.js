@@ -30,7 +30,7 @@ export class LogViewerDialog {
 
     // ── Фильтры ──
     const bar = document.createElement('div');
-    bar.style.cssText = 'display:flex;align-items:center;gap:16px;padding:10px 12px;border-bottom:1px solid #e0e0e0;flex-shrink:0';
+    bar.style.cssText = 'display:flex;align-items:center;gap:16px;padding:10px 12px;border-bottom:1px solid var(--border-color);flex-shrink:0';
 
     // Обёрнуто рамкой отдельно от остальных фильтров: радио — это ИЛИ (один
     // журнал вместо другого), а день/поиск/Failed only ниже комбинируются
@@ -49,7 +49,7 @@ export class LogViewerDialog {
       this._load();
     });
     const typeGroup = document.createElement('div');
-    typeGroup.style.cssText = 'display:flex;align-items:center;border:1px solid #ccc;border-radius:4px;padding:6px 12px';
+    typeGroup.style.cssText = 'display:flex;align-items:center;border:1px solid var(--border-color);border-radius:4px;padding:6px 12px';
     typeGroup.appendChild(typeRb.element);
 
     // .ui-label по умолчанию несёт margin-bottom (для подписи НАД полем в

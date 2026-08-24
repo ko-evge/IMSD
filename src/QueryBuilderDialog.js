@@ -82,7 +82,7 @@ export class QueryBuilderDialog {
     const nameRow = document.createElement('div');
     nameRow.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:12px';
     const nameLbl = document.createElement('span');
-    nameLbl.style.cssText = 'font-size:13px;font-weight:bold;color:#333';
+    nameLbl.style.cssText = 'font-size:13px;font-weight:bold;color:var(--text-primary)';
     nameLbl.textContent = trs('Query name:');
     this._nameInput = new ui.Input('text', 'e.g. Region 1, VIP clients...');
     this._nameInput.element.style.flex = '1';
@@ -94,19 +94,19 @@ export class QueryBuilderDialog {
     this._chipAreas = {};
     FIELDS.forEach(field => {
       const section = document.createElement('div');
-      section.style.cssText = 'margin-bottom:10px;border:1px solid #e8e8e8;border-radius:6px;padding:10px;background:#fafafa';
+      section.style.cssText = 'margin-bottom:10px;border:1px solid var(--border-color);border-radius:6px;padding:10px;background:var(--bg-panel)';
 
       // Header: label + Add button
       const hdr = document.createElement('div');
       hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px';
 
       const title = document.createElement('span');
-      title.style.cssText = 'font-size:13px;font-weight:bold;color:#1677ff';
+      title.style.cssText = 'font-size:13px;font-weight:bold;color:var(--primary-color)';
       title.textContent = trs('Include {label}:').replace('{label}', field.label);
 
       const addBtn = document.createElement('button');
       addBtn.textContent = trs('+ Add');
-      addBtn.style.cssText = 'background:#1677ff;color:#fff;border:none;border-radius:4px;padding:3px 10px;font-size:11px;cursor:pointer';
+      addBtn.style.cssText = 'background:var(--primary-color);color:#fff;border:none;border-radius:4px;padding:3px 10px;font-size:11px;cursor:pointer';
       addBtn.onclick = () => this._addValue(field);
 
       hdr.appendChild(title);
@@ -116,13 +116,13 @@ export class QueryBuilderDialog {
       // Chips area
       const chips = document.createElement('div');
       chips.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;min-height:28px';
-      chips.innerHTML = '<span style="color:#bbb;font-size:11px;padding:4px">All (no filter)</span>';
+      chips.innerHTML = '<span style="color:var(--text-disabled);font-size:11px;padding:4px">All (no filter)</span>';
       this._chipAreas[field.key] = chips;
       section.appendChild(chips);
 
       // Explanation
       const explain = document.createElement('div');
-      explain.style.cssText = 'font-size:11px;color:#888;margin-top:4px';
+      explain.style.cssText = 'font-size:11px;color:var(--text-muted);margin-top:4px';
       explain.className = 'qb-explain-' + field.key;
       section.appendChild(explain);
 
@@ -131,7 +131,7 @@ export class QueryBuilderDialog {
 
     // ── Live counter ──
     this._counterEl = document.createElement('div');
-    this._counterEl.style.cssText = 'padding:10px;background:#e6f7ff;border:1px solid #91d5ff;border-radius:6px;font-size:14px;font-weight:bold;text-align:center;margin-top:8px';
+    this._counterEl.style.cssText = 'padding:10px;background:var(--bg-info-subtle);border:1px solid var(--border-info-subtle);border-radius:6px;font-size:14px;font-weight:bold;text-align:center;margin-top:8px';
     this._counterEl.textContent = trs('Add filters to see results');
     area.appendChild(this._counterEl);
 
@@ -140,7 +140,7 @@ export class QueryBuilderDialog {
     saveRow.style.cssText = 'margin-top:10px;text-align:right';
     const saveBtn = document.createElement('button');
     saveBtn.textContent = trs('Save Query');
-    saveBtn.style.cssText = 'background:#52c41a;color:#fff;border:none;border-radius:4px;padding:8px 20px;font-size:13px;cursor:pointer;font-weight:bold';
+    saveBtn.style.cssText = 'background:var(--success-color);color:#fff;border:none;border-radius:4px;padding:8px 20px;font-size:13px;cursor:pointer;font-weight:bold';
     saveBtn.onclick = () => this._onSave();
     saveRow.appendChild(saveBtn);
     area.appendChild(saveRow);
@@ -162,19 +162,19 @@ export class QueryBuilderDialog {
     const values = this._groups[key];
 
     if (!values.length) {
-      chips.innerHTML = '<span style="color:#bbb;font-size:11px;padding:4px">All (no filter)</span>';
+      chips.innerHTML = '<span style="color:var(--text-disabled);font-size:11px;padding:4px">All (no filter)</span>';
       return;
     }
 
     chips.innerHTML = '';
     values.forEach((v, i) => {
       const chip = document.createElement('span');
-      chip.style.cssText = 'display:inline-flex;align-items:center;gap:4px;background:#e6f7ff;border:1px solid #91d5ff;border-radius:12px;padding:2px 8px 2px 10px;font-size:12px;color:#0958b3';
+      chip.style.cssText = 'display:inline-flex;align-items:center;gap:4px;background:var(--bg-info-subtle);border:1px solid var(--border-info-subtle);border-radius:12px;padding:2px 8px 2px 10px;font-size:12px;color:var(--primary-active)';
       chip.textContent = v.name;
 
       const del = document.createElement('span');
       del.textContent = '✕';
-      del.style.cssText = 'cursor:pointer;color:#999;font-size:10px;margin-left:2px';
+      del.style.cssText = 'cursor:pointer;color:var(--text-muted);font-size:10px;margin-left:2px';
       del.onclick = () => { values.splice(i, 1); this._renderChips(key); this._updateCounter(); };
       chip.appendChild(del);
 
@@ -199,7 +199,7 @@ export class QueryBuilderDialog {
     const filters = this._buildFilters();
     if (!Object.keys(filters).length) {
       this._counterEl.textContent = trs('Add filters to see results');
-      this._counterEl.style.background = '#e6f7ff';
+      this._counterEl.style.background = 'var(--bg-info-subtle)';
       return;
     }
 
@@ -208,7 +208,7 @@ export class QueryBuilderDialog {
       if (r.success) {
         const n = r.count;
         this._counterEl.textContent = (n === 1 ? trs('Found: {n} document') : trs('Found: {n} documents')).replace('{n}', n);
-        this._counterEl.style.background = n > 0 ? '#f6ffed' : '#fff2f0';
+        this._counterEl.style.background = n > 0 ? 'var(--bg-success-subtle)' : 'var(--bg-error-subtle)';
       }
     } catch {
       this._counterEl.textContent = trs('Cannot count');
@@ -269,7 +269,7 @@ export class QueryBuilderDialog {
     FIELDS.forEach(f => this._renderChips(f.key));
     if (this._counterEl) {
       this._counterEl.textContent = trs('Add filters to see results');
-      this._counterEl.style.background = '#e6f7ff';
+      this._counterEl.style.background = 'var(--bg-info-subtle)';
     }
     // Clear explanations
     FIELDS.forEach(f => {
@@ -289,7 +289,7 @@ export class QueryBuilderDialog {
     this._tabs.activateTab('build');
     // Can't fully reconstruct chips from SQL, show description
     this._counterEl.textContent = trs('Loaded: "{name}". Edit and re-save if needed.').replace('{name}', q.im_zp);
-    this._counterEl.style.background = '#fffbe6';
+    this._counterEl.style.background = 'var(--bg-warning-subtle)';
   }
 
   async _onDelete() {

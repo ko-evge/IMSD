@@ -65,7 +65,7 @@ function changeDate() {
     body.style.cssText = 'padding:16px;display:flex;flex-direction:column;gap:12px';
 
     const lbl = new ui.Label(trs('Close period up to date (documents before this date cannot be modified):'));
-    lbl.element.style.cssText = 'font-size:12px;color:#555';
+    lbl.element.style.cssText = 'font-size:12px;color:var(--text-secondary)';
     const dp = new ui.DatePicker('Select date');
 
     apiPost('get_sprarm', {}).then(r => {
@@ -109,7 +109,7 @@ function showControlHooksDialog() {
         '(return an error) — e.g. "No sale below cost" below. This is the extension ' +
         'point for customer-specific business rules without changing core code.'
     ));
-    note.element.style.cssText = 'font-size:12px;color:#666;display:block;margin-bottom:12px';
+    note.element.style.cssText = 'font-size:12px;color:var(--text-muted);display:block;margin-bottom:12px';
     body.appendChild(note.element);
 
     const grid = new ui.Grid();
@@ -150,7 +150,7 @@ function systemSettings() {
         const row = document.createElement('div');
         row.style.cssText = 'display:flex;align-items:center;gap:8px';
         const lbl = new ui.Label(trs(label));
-        lbl.element.style.cssText = 'width:160px;font-size:13px;color:#555;flex-shrink:0';
+        lbl.element.style.cssText = 'width:160px;font-size:13px;color:var(--text-secondary);flex-shrink:0';
         const inp = new ui.Input(type, '');
         row.appendChild(lbl.element);
         row.appendChild(inp.element);
@@ -264,7 +264,7 @@ export function showToolsDialog() {
     // при переключении между короткими и длинными описаниями (1 строка vs 2).
     // Текст длиннее двух строк обрезается многоточием, а не растягивает панель.
     const descLine = document.createElement('div');
-    descLine.style.cssText = 'padding:6px 14px;font-size:12px;color:#666;height:44px;border-top:1px solid #e0e0e0;background:#fafafa;display:flex;align-items:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;';
+    descLine.style.cssText = 'padding:6px 14px;font-size:12px;color:var(--text-muted);height:44px;border-top:1px solid var(--border-color);background:var(--bg-panel);display:flex;align-items:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;';
     descLine.textContent = trs('Hover a button for details.');
 
     // Кнопки требующие admin (уровень >= 9, как KodDos < 9 в Delphi)
