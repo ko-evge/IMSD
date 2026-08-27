@@ -419,40 +419,86 @@
   font-size: 14px;
 }
 
-/* Alert */
-.ui-alert {
-  padding: 12px 16px;
-  margin-bottom: 16px;
-  border-radius: 4px;
-  border-left: 4px solid;
+/* Toast — стопка немодальных автоисчезающих уведомлений (правый верхний угол) */
+.ui-toast-container {
   position: fixed;
   top: 10px;
   right: 10px;
   z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   max-width: 400px;
-  animation: slideIn 0.3s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
-.ui-alert-info {
+.ui-toast {
+  padding: 12px 16px;
+  border-radius: 4px;
+  border-left: 4px solid;
+  cursor: pointer;
+  animation: slideIn 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.ui-toast-leaving {
+  opacity: 0;
+  transform: translateX(40px);
+}
+
+/* Alert — инлайн-сообщение в форме/панели, не исчезает само */
+.ui-inline-alert {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 4px;
+  border-left: 4px solid;
+}
+
+.ui-inline-alert-text {
+  flex: 1;
+}
+
+.ui-inline-alert-close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+  color: inherit;
+  opacity: 0.6;
+}
+
+.ui-inline-alert-close:hover {
+  opacity: 1;
+}
+
+.ui-toast-info,
+.ui-inline-alert-info {
   background: var(--bg-info-subtle, #e6f7ff);
   color: var(--primary-color, #0050b3);
   border-color: var(--border-info-subtle, #1890ff);
 }
 
-.ui-alert-success {
+.ui-toast-success,
+.ui-inline-alert-success {
   background: var(--bg-success-subtle, #f6ffed);
   color: var(--success-color, #274e2b);
   border-color: var(--border-success-subtle, #52c41a);
 }
 
-.ui-alert-warning {
+.ui-toast-warning,
+.ui-inline-alert-warning {
   background: var(--bg-warning-subtle, #fffbe6);
   color: var(--warning-color, #7c3600);
   border-color: var(--border-warning-subtle, #faad14);
 }
 
-.ui-alert-error {
+.ui-toast-error,
+.ui-inline-alert-error {
   background: var(--bg-error-subtle, #fff1f0);
   color: var(--error-color, #cf1322);
   border-color: var(--border-error-subtle, #ff4d4f);

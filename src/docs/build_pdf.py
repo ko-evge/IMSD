@@ -56,11 +56,18 @@ MANUAL_STEMS = [
 BUSINESS_STEMS = [
     ("business-logic", "concept"),
     ("business-logic", "subsystems"),
+    ("business-logic", "documents"),
+    ("business-logic", "receiving"),
+    ("business-logic", "expenditure"),
+    ("business-logic", "selling"),
+    ("business-logic", "cash"),
+    ("business-logic", "manufacture"),
     ("business-logic", "orders"),
     ("business-logic", "projects"),
     ("business-logic", "events"),
     ("business-logic", "taxes"),
     ("business-logic", "performance"),
+    ("business-logic", "hardware_requirements"),
     # business_specification is a developer/analyst-facing ER-schema reference
     # (dense with raw DB field/table names by design, see its own §0) —
     # deliberately excluded from the public site PDF, kept as internal docs.
@@ -228,6 +235,14 @@ def embed_images(md_text: str, base_dir: Path) -> str:
             return m.group(0)
     return re.sub(r'!\[([^\]]*)\]\(([^)]+)\)', replace_img, md_text)
 
+# Cross-references between business-logic pages (e.g. "[Receiving](receiving.html)")
+# work as real links on the site, but a bare filename/anchor means nothing inside
+# a standalone PDF — drop the link, keep the visible label as plain text.
+_SITE_LINK_RE = re.compile(r'\[([^\]]+)\]\((?:[a-z_]+\.html)?(?:#[^)]*)?\)')
+
+def strip_site_links(text):
+    return _SITE_LINK_RE.sub(r'\1', text)
+
 def build():
     combined_md = []
     for i, f in enumerate(FILES_IN_ORDER):
@@ -238,6 +253,7 @@ def build():
         text = f.read_text(encoding='utf-8')
         base_dir = f.parent
         text = embed_images(text, base_dir)
+        text = strip_site_links(text)
         combined_md.append(text)
 
     full_md = "\n\n---\n\n".join(combined_md)

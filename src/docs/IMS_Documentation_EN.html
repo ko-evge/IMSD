@@ -598,12 +598,25 @@ write off more than what's available.</p>
 </table>
 <p>Before processing, lines are edited freely. After processing — only via<br />
 rollback.</p>
+<h2>Reprinting a receipt</h2>
+<p>A receipt/invoice isn't a unique physical document — it's a print form<br />
+generated from a sale document already saved in the system. If a customer<br />
+lost their paper receipt, or it needs to be printed again, no separate<br />
+"restore" operation is needed: find the document in the list (Documents<br />
+[F2], by number, date or customer) and press <strong>Reports</strong> again — the<br />
+print form is generated fresh from the same data, as many times as<br />
+needed.</p>
 <hr />
 <h1>Receiving</h1>
 <p>A document recording goods arriving from a supplier into a warehouse. The<br />
 primary way goods enter the system at all (apart from manufacture and<br />
 revaluation). Once processed, it increases the warehouse balance and<br />
 records the lot's purchase price.</p>
+<p><strong>Return from customer</strong> is recorded with this same Receiving document —<br />
+just with the "Return" operation (or similar, set up once in Directory →<br />
+Operations, see <code>24_directory.md</code>) instead of a regular receipt from a<br />
+supplier. There's no separate "Return" document — the operation type in<br />
+the header defines what the document means.</p>
 <h2>Header</h2>
 <p>Number, date, supplier, destination warehouse, department, the<br />
 order/project this receipt belongs to, comment. The document date cannot<br />
@@ -690,6 +703,63 @@ received, there's no limit.</p>
 <p>Before processing, lines are edited freely. After processing — only via<br />
 rollback (the document is undone, the stock lots are voided, the status<br />
 returns to unprocessed).</p>
+<h2>Calculate — distributing expenses into cost</h2>
+<p>The <strong>Options → Calculate</strong> button opens a dialog that recalculates<br />
+prices across all lines of the document at once — before processing. Each<br />
+receiving line has two prices: <strong>Cost</strong> (the value stock is recorded at)<br />
+and <strong>Price</strong> (the supplier's price from the invoice) — usually they<br />
+match, but they diverge when there are extra expenses (shipping, customs,<br />
+insurance, brokerage) entered separately in the document's extra charges<br />
+(Charges, "Services" type).</p>
+<h3>Add expenses in Cost (and Price)</h3>
+<p>The most commonly used operation — distributes the expense amount<br />
+<strong>proportionally to each line's value</strong>:</p>
+<pre><code>factor    = total_expenses / total_goods_value
+new_price = original_price + original_price × factor
+</code></pre>
+<p>The rounding remainder (cents that don't divide evenly) is added to the<br />
+<strong>most expensive line</strong> in the document — so the recalculated total<br />
+exactly matches (goods + expenses), with no "lost" cents.</p>
+<p>There are two variants: <strong>"...in Cost and Price"</strong> adds the expenses to<br />
+both prices; <strong>"...in Cost only"</strong> leaves Price (the supplier's invoice<br />
+price) untouched and only changes Cost (the warehouse cost). The second<br />
+is useful when you reconcile with the supplier against their original<br />
+invoice price, but the warehouse needs the full landed cost.</p>
+<p>Running Calculate again (e.g. expenses in Charges changed after the first<br />
+run) always recalculates from the original supplier price, not from the<br />
+already-modified price from the previous step — so re-running doesn't<br />
+"double up" the markup.</p>
+<h3>Other Calculate operations</h3>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Cost = Price</strong></td>
+<td>Sync — fills the empty price from the non-empty one</td>
+</tr>
+<tr>
+<td><strong>Convert prices from $ / to $</strong></td>
+<td>Convert between currency and local price at the exchange rate</td>
+</tr>
+<tr>
+<td><strong>Calculate Margin/Discount of arrival</strong></td>
+<td>Cost = Price + Price × (percent / 100)</td>
+</tr>
+<tr>
+<td><strong>Round $ prices / Round prices</strong></td>
+<td>Round prices to a given number of decimals</td>
+</tr>
+<tr>
+<td><strong>Clear all prices</strong></td>
+<td>Zero out all prices (Cost, Price and their currency variants)</td>
+</tr>
+</tbody>
+</table>
 <h2>Differences from the reference implementation</h2>
 <ul>
 <li><strong>No automatic cash-entry creation.</strong> On expenditure documents<br />
@@ -729,6 +799,11 @@ returns to unprocessed).</p>
 </table>
 <p>Processing logic is identical for both types (a shared function), the<br />
 difference is in a couple of spots noted below.</p>
+<p><strong>Return to supplier</strong> is recorded with this same Expenditure document —<br />
+with a "Return to Supplier" operation (set up once in Directory →<br />
+Operations). There's no separate return document, same as returns from<br />
+customers (see Receiving) — the operation type in the header defines what<br />
+the document means.</p>
 <h2>Header</h2>
 <p>Number, date, source warehouse, partner — recipient/customer (the label<br />
 changes: "Recipient" for Expenditure, "Customer" for Selling), order (if the<br />
@@ -825,6 +900,12 @@ document):</p>
 </table>
 <p>Both types share the same processing, so all of steps 1–5, 7–8 above work<br />
 identically.</p>
+<p><strong>Transfer reporting</strong>: the regular Receiving/Shipping registers<br />
+deliberately <strong>exclude</strong> transfers (the goods never left the company) —<br />
+transfers have a dedicated <strong>Transfer Register</strong> (Reports → Registers →<br />
+Transfer Register), one warehouse at a time, with "Sent"/"Received"<br />
+columns (a single warehouse can be both source and destination across<br />
+different documents in the period).</p>
 <h2>Payment: automatic cash-entry creation</h2>
 <p>If a cash account is specified in the header, a twin cash document is<br />
 automatically created (or appended to) during processing (same number and<br />
@@ -1110,9 +1191,12 @@ if you made a mistake, delete the line and pick the lot again.</p>
    quantity, but the <strong>new price</strong>. The expiry date is inherited from the<br />
    source lot — a revaluation doesn't change the expiry date, only the<br />
    price.</li>
-<li><strong>A mirroring receiving line</strong> is created, the same way as a<br />
-   warehouse-to-warehouse transfer in Expenditure — the lot logically<br />
-   "leaves at the old price and arrives at the new one."</li>
+<li><strong>The lot logically "leaves at the old price and arrives at the new<br />
+   one"</strong> — but, unlike a warehouse-to-warehouse transfer in Expenditure,<br />
+   this does <strong>not</strong> create a second (mirroring) <code>ms_opr</code> line. The same<br />
+   document line is switched to the new lot (<code>nm_zps</code>/<code>nm_zpp</code> on that<br />
+   same row) and closed — the revaluation happens in one step, with no<br />
+   separate expenditure/receiving pair.</li>
 <li>Reservations and storage locations aren't touched by a revaluation —<br />
    the item physically moves nowhere, only its recorded price changes.</li>
 <li>The document total is the sum of the lines plus extra sums, same as<br />

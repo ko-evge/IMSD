@@ -10,7 +10,7 @@ export const THEMES = [
   { id: 'modern',    label: 'Modern' },
   { id: 'tabulator', label: 'Terminal' },
   { id: 'beige',     label: 'Warm' },
-  { id: 'gruvbox',   label: 'Gruvbox' },
+  { id: 'linear',    label: 'Linear' },
 ];
 
 export function getTheme() {
@@ -19,6 +19,6 @@ export function getTheme() {
 
 export function setTheme(id) {
   const link = document.getElementById('theme-link');
-  if (link) link.href = `UIKit/styles/${id}.css?v=87`;
+  if (link) link.href = `UIKit/styles/${id}.css?v=89`;
   localStorage.setItem(STORAGE_KEY, id);
 }

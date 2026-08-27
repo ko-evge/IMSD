@@ -40,3 +40,13 @@ write off more than what's available.
 
 Before processing, lines are edited freely. After processing — only via
 rollback.
+
+## Reprinting a receipt
+
+A receipt/invoice isn't a unique physical document — it's a print form
+generated from a sale document already saved in the system. If a customer
+lost their paper receipt, or it needs to be printed again, no separate
+"restore" operation is needed: find the document in the list (Documents
+[F2], by number, date or customer) and press **Reports** again — the
+print form is generated fresh from the same data, as many times as
+needed.

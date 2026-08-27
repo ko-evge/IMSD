@@ -34,6 +34,7 @@ import { processWorkshop } from './processing.js';
 import { ReportPriDialog } from './ReportPriDialog.js';
 import { SerialPickDialog } from './SerialPickDialog.js';
 import { SumsDialog } from './SumsDialog.js';
+import { WarehouseStockDialog } from './WarehouseStockDialog.js';
 import { trs } from './i18n.js';
 
 
@@ -224,100 +225,6 @@ class LineQtyDialog {
   show() {
     this.dialog.show();
     setTimeout(() => this._kol_op.element.focus(), 100);
-  }
-}
-
-// ── WarehouseStockDialog (reuse pattern from DokRas) ─────────────────────
-
-class WarehouseStockDialog {
-  constructor(nmSk, dtDk, onSelect) {
-    this.nmSk = nmSk; this.dtDk = dtDk; this.onSelect = onSelect; this.rows = []; this._build();
-  }
-
-  _build() {
-    this.dialog = new ui.Dialog(trs('[507] Select from Warehouse Stock'));
-    const w = Math.min(Math.floor(window.innerWidth * 0.72), 880);
-    const h = Math.min(Math.floor(window.innerHeight * 0.7), 580);
-    this.dialog.setWidth(w + 'px');
-    this.dialog.setHeight(h + 'px');
-
-    const wrap = document.createElement('div');
-    wrap.style.cssText = 'display:flex;flex-direction:column;height:100%';
-
-    const bar = document.createElement('div');
-    bar.style.cssText = 'display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border-color);flex-shrink:0';
-    this._search = new ui.Input();
-    this._search.element.placeholder = trs('Search…');
-    this._search.element.addEventListener('input', () => this._filter());
-    bar.appendChild(this._search.element);
-    wrap.appendChild(bar);
-
-    this.grid = new ui.Grid();
-    this.grid.setProperty('multiSelect', false);
-    this.grid.setProperty('highlightRow', true);
-    this.grid.setProperty('keyboard', true);
-    this.grid.setHeaders([
-      { key: 'nm_im', label: trs('Item'),     width: '300px' },
-      { key: 'kd_st', label: trs('Part #'),   width: '130px' },
-      { key: 'qty',   label: trs('In stock'), width: '80px', align: 'right', formatter: v => fmtNum(v, 4) },
-      { key: 'price', label: trs('Price'),    width: '80px', align: 'right', formatter: v => fmtNum(v, 2) },
-      { key: 'ed_iz', label: trs('Unit'),     width: '44px' },
-    ]);
-    // Красный шрифт = серийные номера (pr_aa>0) — обязателен выбор S/N при Consume.
-    this.grid.setRowStyle((row) => parseInt(row.pr_aa || 0) > 0 ? { color: 'var(--error-color)' } : null);
-    this.grid.on('rowDoubleClick', () => this._select());
-
-    const gw = document.createElement('div');
-    gw.style.cssText = 'flex:1;overflow:hidden;display:flex;flex-direction:column';
-    gw.appendChild(this.grid.element);
-    wrap.appendChild(gw);
-
-    this._status = new ui.Label(trs('Loading…'));
-    this._status.element.className = 'dpri-status';
-    wrap.appendChild(this._status.element);
-
-    this.dialog.setContent(wrap);
-
-    const footer = this.dialog.getFooter();
-    footer.innerHTML = '';
-    const selBtn = new ui.Button(trs('Select'), () => this._select());
-    selBtn.setType('primary');
-    const cancelBtn = new ui.Button(trs('Cancel'), () => this.dialog.hide());
-    cancelBtn.element;
-    footer.appendChild(selBtn.element);
-    footer.appendChild(cancelBtn.element);
-  }
-
-  _filter() {
-    const q = this._search.getValue().toLowerCase();
-    this._filtered = q
-      ? this.rows.filter(r => (r.nm_im || '').toLowerCase().includes(q) || (r.kd_st || '').toLowerCase().includes(q))
-      : this.rows;
-    this.grid.setRows(this._filtered);
-    this._status.element.textContent = `${this._filtered.length} / ${this.rows.length}`;
-  }
-
-  async show() {
-    this.dialog.show();
-    try {
-      const r = await apiPost('get_warehouse_stock', { nm_sk: this.nmSk, dt_dk: this.dtDk || '' });
-      if (!r.success) throw new Error(r.error);
-      this.rows = r.data || [];
-      this._filtered = this.rows;
-      this.grid.setRows(this.rows);
-      this._status.element.textContent = trs('{count} items').replace('{count}', this.rows.length);
-      setTimeout(() => this._search.element.focus(), 100);
-    } catch (e) {
-      this._status.element.textContent = trs('Error: {msg}').replace('{msg}', e.message);
-    }
-  }
-
-  _select() {
-    const idx = this.grid.currentRow;
-    const row = idx >= 0 ? (this._filtered || this.rows)[idx] : null;
-    if (!row) { ui.Dialog.alert(trs('Select'), trs('Select an item first')); return; }
-    this.dialog.hide();
-    this.onSelect(row);
   }
 }
 
@@ -733,7 +640,8 @@ export class DokStoDialog {
   _onConsume() {
     const nmSk = this.doc.nm_sk || 0;
     const dtDk = this.doc.document_date || '';
-    const stock = new WarehouseStockDialog(nmSk, dtDk, (item) => {
+    const nmZpd = this.doc.nm_zp || 0;
+    const stock = new WarehouseStockDialog(nmSk, dtDk, nmZpd, (item) => {
       this._pickSerialsThenQty(item, nmSk, async (vals, serials) => {
         try {
           const r = await apiPost('add_opr_line', {
@@ -762,7 +670,7 @@ export class DokStoDialog {
           await this._loadLines();
         } catch (e) { ui.Dialog.alert(trs('Error'), e.message); }
       });
-    });
+    }, 0, { closeOnSelect: true });
     stock.show();
   }
 

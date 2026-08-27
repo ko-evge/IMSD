@@ -10,6 +10,12 @@ One and the same document serves two related operation types:
 Processing logic is identical for both types (a shared function), the
 difference is in a couple of spots noted below.
 
+**Return to supplier** is recorded with this same Expenditure document —
+with a "Return to Supplier" operation (set up once in Directory →
+Operations). There's no separate return document, same as returns from
+customers (see Receiving) — the operation type in the header defines what
+the document means.
+
 ## Header
 
 Number, date, source warehouse, partner — recipient/customer (the label

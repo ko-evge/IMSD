@@ -489,8 +489,10 @@ current data.</p>
   balance)<br />
 - Item card — full history of a single item: every operation, every<br />
   document<br />
-- Inventory count — a list for reconciling against physical count<br />
-- Movement — a detailed report on transfers between warehouses</p>
+- Inventory count — a blind-count sheet for physically reconciling a<br />
+  warehouse (no system quantity shown)<br />
+- Transfer register — per warehouse, "sent"/"received" split for a<br />
+  period, with document and line-level detail</p>
 <p><strong>Document reports:</strong><br />
 - Document registers — a list of documents for a period by operation type<br />
 - Invoices — a document's printed form<br />
@@ -627,6 +629,350 @@ the next step in the system's development, not yet done.</p>
 </ul>
 <p>Data is entered once and used everywhere. There's no duplication — there's<br />
 a single source of truth.</p>
+<hr />
+<h1>Documents — overview of types</h1>
+<p>A document is the system's central unit: a recorded fact about what happened<br />
+to goods or money (who, when, how much, from where, to where). The general<br />
+mechanics — draft/processed, lot accounting, rollback — aren't repeated<br />
+here, they're covered in depth in Concept and<br />
+Subsystems. This page is a catalog: which<br />
+document types exist and what each one means.</p>
+<h2>Where types come from</h2>
+<p>A document's type is defined by the operations reference — not a hardcoded<br />
+list, but a configurable one: every operation has a direction (receiving,<br />
+expenditure, cash, order) and its own name. Receiving alone can have several<br />
+kinds — "Receiving from supplier," "Receiving return," "Receiving free of<br />
+charge" — the system tells them apart by operation name, but processes them<br />
+all with the same direction logic.</p>
+<p><strong>A return isn't a separate document type.</strong> A return from a customer is<br />
+entered as an ordinary receiving document with the operation "Return"; a<br />
+return to a supplier is an ordinary expenditure document with the operation<br />
+"Return to supplier." There's no separate "Return" form — the document's<br />
+meaning is entirely defined by the operation chosen in its header, not by<br />
+which form created it.</p>
+<h2>Catalog of directions</h2>
+<table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>What it records</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Receiving</strong></td>
+<td>Goods arrived into stock — from a supplier, a customer return, or free of charge</td>
+<td>Receiving</td>
+</tr>
+<tr>
+<td><strong>Expenditure / Transfer</strong></td>
+<td>Goods left stock with no sale involved — a transfer between warehouses, a shipment with no revenue, a return to a supplier</td>
+<td>Expenditure and transfer</td>
+</tr>
+<tr>
+<td><strong>Selling</strong></td>
+<td>Goods left stock to a customer, with revenue recorded</td>
+<td>Selling</td>
+</tr>
+<tr>
+<td><strong>Cash / Bank</strong></td>
+<td>Money movement — not goods</td>
+<td>Cash and bank</td>
+</tr>
+<tr>
+<td><strong>Manufacture</strong></td>
+<td>A product assembled from components by recipe — component expenditure and product receiving in one document</td>
+<td>Manufacture</td>
+</tr>
+<tr>
+<td><strong>Order</strong> (intention)</td>
+<td>A customer ordered from us / we're ordering from a supplier — moves neither goods nor money, just a checkpoint</td>
+<td>Customer orders, Supplier orders</td>
+</tr>
+</tbody>
+</table>
+<p>Discount and stock correction are also separate operations in the same<br />
+reference, but aren't covered by a dedicated page here (discount is a price<br />
+change with no goods movement; correction is a direct "was/became" edit of a<br />
+warehouse lot, used rarely, to bring the database in line with reality after<br />
+a stocktake).</p>
+<h2>Common to every type</h2>
+<ul>
+<li><strong>A document's date can't fall inside a closed accounting period</strong> — if<br />
+  the period is closed, processing is rejected regardless of document type.</li>
+<li><strong>Before processing, a document is a draft</strong>, lines are freely editable;<br />
+  after processing — only through a rollback.</li>
+<li><strong>The header comment is only editable in the source document.</strong> For<br />
+  documents that reference another one (e.g. a payment on an expenditure<br />
+  document referencing a receiving document), the comment is shown<br />
+  read-only.</li>
+</ul>
+<hr />
+<h1>Receiving — business logic</h1>
+<p>The main way goods enter the system at all (aside from manufacture and a<br />
+direct stock correction). Receiving has one direction only — goods are<br />
+always added to stock, there's no reverse meaning for the document. A<br />
+customer return is the same document with a different operation, not a<br />
+separate type (see overview of types).</p>
+<h2>What happens on processing</h2>
+<p>For each receiving line:</p>
+<ol>
+<li>If the item doesn't yet have a "this item's price from this supplier"<br />
+   card, it's created.</li>
+<li>A new lot is created in stock: warehouse, supplier, quantity, price,<br />
+   arrival date, expiry date, order link (if any). It's the lot that goes<br />
+   on to live its own life afterward — expenditure, discounting,<br />
+   manufacture all reference the lot, not the source document's line.</li>
+<li>The item's summary card is updated — accumulated quantity and the last<br />
+   receiving price.</li>
+<li>The "last purchase price from this supplier" card is updated — but only<br />
+   if this receiving is newer than the already-stored price. An older<br />
+   receiving entered after the fact can't retroactively overwrite the<br />
+   current active price.</li>
+</ol>
+<p>Receiving doesn't check availability "in reverse" — any quantity can be<br />
+accepted, there's no limit (unlike expenditure, which can't write off more<br />
+than is in stock).</p>
+<h2>Debt or payment</h2>
+<ul>
+<li>If a supplier is specified but no account (cash/bank) is — the goods are<br />
+  considered taken on credit: the receiving amount is added to the debt<br />
+  owed to that supplier.</li>
+<li>If an account is specified — payment to the supplier is processed as a<br />
+  separate cash document; the receiving itself doesn't adjust the<br />
+  supplier's balance.</li>
+</ul>
+<p><strong>Why not the other way around (always recording debt):</strong> because real<br />
+practice varies — sometimes goods are paid for on the spot, sometimes taken<br />
+on credit. Explicitly specifying an account in the header is the user's own<br />
+decision about which of the two scenarios actually happened.</p>
+<h2>Two prices: Cost and Price</h2>
+<p>Every receiving line has a <strong>Cost</strong> (the cost basis at which the item<br />
+enters stock) and a <strong>Price</strong> (the supplier's invoice price). They usually<br />
+match, but diverge when there are extra costs — shipping, customs,<br />
+insurance, broker fees.</p>
+<p>Extra costs are distributed across lines proportionally to each line's<br />
+value:</p>
+<pre><code>coefficient = total_extra_costs / total_goods_value
+new_price   = original_price + original_price × coefficient
+</code></pre>
+<p>Any rounding remainder (cents that don't divide evenly) goes to the most<br />
+expensive line on the document — so the recalculated line sum exactly<br />
+matches (goods + extra costs), with no "lost" cents.</p>
+<p><strong>Example.</strong> Item A: 100 units × $10 = $1000. Item B: 50 units × $20 =<br />
+$1000. Total goods — $2000, shipping — $200. Coefficient 200/2000 = 0.1 →<br />
+item A's price becomes $11, item B's becomes $22 — the extra cost was<br />
+distributed in proportion to each item's share of the total.</p>
+<p>Extra costs can be added to both prices at once, or to Cost only, leaving<br />
+Price as-is — the second option is needed when reconciling with a supplier<br />
+against the original invoice price, while stock needs the full landed cost.</p>
+<p>Re-running the calculation (say, extra costs changed after the first pass)<br />
+always starts from the supplier's original price, not from the<br />
+already-adjusted one from the previous step — so re-running doesn't<br />
+"double up" the markup.</p>
+<hr />
+<h1>Expenditure and transfer — business logic</h1>
+<p>Expenditure writes goods off stock without a sale to a customer: a transfer<br />
+between the company's own warehouses, a shipment with no revenue, a<br />
+write-off, a return to a supplier. It differs from selling in exactly this<br />
+respect — money isn't recorded as revenue on an expenditure document (see<br />
+Selling for the opposite case; both share the same<br />
+processing).</p>
+<h2>Goods are taken only from real stock</h2>
+<p>An expenditure line isn't a free-form position — it's a "slice" of a<br />
+specific warehouse lot at the moment it's picked: the item, quantity, and<br />
+lot price are fixed into the document line. You can't write off more than<br />
+is in stock — this check is mandatory both when the line is picked and<br />
+again during processing. If the lot changed between picking and processing<br />
+(someone else processed another document in between) — processing is<br />
+rejected, not carried out against stale data.</p>
+<p>If a single lot doesn't hold enough of an item, expenditure is<br />
+automatically split across several lots on a "oldest first" basis, with<br />
+user confirmation.</p>
+<h2>What happens on processing</h2>
+<p>For each line:</p>
+<ol>
+<li>Source lot check — the item and price must match what's fixed in the<br />
+   line (otherwise processing is rejected).</li>
+<li>Quantity check — the lot must have enough.</li>
+<li>Write-off from the lot: quantity is reduced; if the remainder reaches<br />
+   zero, the lot is marked inactive but not deleted (lots are never<br />
+   deleted, only exhausted — that's what makes up the history).</li>
+<li>Reservation release — if there was a soft reservation on this item for<br />
+   an order or document, the reservation is reduced by the shipped<br />
+   quantity (never more than existed).</li>
+<li>If a destination warehouse is specified — this is a transfer: a new lot<br />
+   is created (or topped up) at the destination. The cost basis at the<br />
+   destination becomes equal to the shipping price of the source line —<br />
+   meaning a transfer can "raise" or "lower" the item's booked cost at the<br />
+   new warehouse. The receiving side of the transfer is created<br />
+   automatically, already in a processed state — the user doesn't enter it<br />
+   separately.</li>
+</ol>
+<p><strong>Why the price can change on a transfer:</strong> cost basis isn't an abstract<br />
+number, it's a property of a specific lot. The lot physically moves to<br />
+another warehouse at whatever price it was shipped at — if that price<br />
+differs from the original (say, it includes a share of shipping costs), the<br />
+lot legitimately costs more or less at the new warehouse.</p>
+<h2>Reservation isn't always released</h2>
+<p>Reservation release on expenditure only happens if a partner is specified<br />
+("shipment on credit" to a specific counterparty) — an ordinary transfer<br />
+between the company's own warehouses doesn't touch reservations, because it<br />
+isn't "promised" to anyone. For selling, the reservation is always released<br />
+(see Selling).</p>
+<h2>Debt or payment</h2>
+<p>Same logic as receiving, just in the opposite direction: if a partner is<br />
+specified but no account is, the document amount is subtracted from their<br />
+balance, creating a debt ("shipped on credit"). If an account is specified,<br />
+a cash document twin is automatically created on processing for the<br />
+expenditure amount — money is considered received right away, the<br />
+partner's balance isn't adjusted.</p>
+<h2>Reporting: transfers are counted separately</h2>
+<p>Ordinary receiving/expenditure registers deliberately exclude transfers —<br />
+the goods never left the company, so for a "how much left for good" report<br />
+that isn't an event. Transfers have their own register instead, one<br />
+warehouse at a time, with "gave" and "received" columns (a single warehouse<br />
+can be both source and destination across different documents in a period).</p>
+<hr />
+<h1>Selling — business logic</h1>
+<p>Selling is a shipment to a customer with revenue recorded. Technically it's<br />
+the same mechanism as expenditure (see Expenditure and<br />
+transfer — stock check, lot write-off, splitting<br />
+across several lots), but with a different business meaning: here the goods<br />
+leave the company for good, and this very shipment is a source of income,<br />
+not just an asset moving around.</p>
+<h2>How it differs from expenditure</h2>
+<ul>
+<li><strong>No destination warehouse.</strong> The goods leave the business — there's<br />
+  nowhere left to receive them, unlike expenditure, which can be a transfer<br />
+  between the company's own warehouses.</li>
+<li><strong>Reservation is always released.</strong> If the item had a reservation for<br />
+  this customer or order, it's released in full for the shipped quantity,<br />
+  with no further conditions (on expenditure, reservation release only<br />
+  happens for a credit shipment to a specific partner).</li>
+<li><strong>The two prices on a line are always meaningfully different</strong>: the<br />
+  write-off price (the lot's cost basis in stock) and the selling price<br />
+  (the retail/customer price) — the difference between them is exactly the<br />
+  line's gross margin.</li>
+</ul>
+<h2>An order closes automatically</h2>
+<p>If a selling line was picked against an open order position, the<br />
+corresponding order position closes automatically after processing (fully<br />
+or partially, based on the quantity actually shipped). The user doesn't<br />
+need to separately mark the order as fulfilled — that's a consequence of<br />
+the sale itself, not a separate action.</p>
+<h2>Debt or payment</h2>
+<p>If an account is specified in the header, a cash document twin is<br />
+automatically created on processing for the sale amount: money is<br />
+considered received right away, with no separate "record payment" step, and<br />
+the customer's balance isn't adjusted. If no account is specified but a<br />
+customer is, the sale amount is subtracted from their balance, creating a<br />
+debt ("sale on credit").</p>
+<h2>A receipt isn't a separate entity</h2>
+<p>A receipt or invoice to the customer is a printed form of an already-saved<br />
+sale document, not an independent physical object with its own state. If a<br />
+customer loses their paper receipt, there's no "restore" operation needed —<br />
+the same document is printed again, as many times as needed, from the same<br />
+data. This is a direct consequence of the "reports are computed, not<br />
+stored" principle (see Concept):<br />
+a printed form is just another way to display data that already exists in<br />
+the document.</p>
+<hr />
+<h1>Cash and bank — business logic</h1>
+<p>A cash document records money movement: payment to a supplier, receipt<br />
+from a customer, transfer between the company's own accounts, payment for<br />
+services. It doesn't move goods — only money, and lives by its own separate<br />
+logic, not tied to warehouse lots.</p>
+<h2>Manual and automatic</h2>
+<p>A cash document can be created by the user manually (on its own), or<br />
+automatically — as a "twin" of a receiving or expenditure/selling document,<br />
+if a payment account is specified in their header. In that case payment is<br />
+processed together with the goods document, same number and date, with no<br />
+separate step.</p>
+<p><strong>Why this matters:</strong> without this link, every payment would require two<br />
+separate documents and two separate user actions, and it's easy to forget<br />
+to process the payment separately — goods shipped, but the money side of<br />
+the operation left unrecorded.</p>
+<h2>A line is a transaction on its own</h2>
+<p>Every cash document line is a complete transaction in itself:<br />
+- <strong>Debit / Credit</strong> — money leaves or arrives. Usually only one of the two<br />
+  amounts is filled; both at once is a rare case of a compound entry (e.g.<br />
+  a currency conversion with a fee).<br />
+- <strong>Destination account</strong> — for a transfer between the company's own<br />
+  accounts: one account "from," the other "to."<br />
+- <strong>Linked document</strong> — which receiving/expenditure/sale is being paid by<br />
+  this line.</p>
+<h2>What happens on processing</h2>
+<p>For each line: if the link to a related document isn't set yet, the<br />
+current document's number and date are used; if a counterparty is<br />
+specified, their balance is updated (the difference between debit and<br />
+credit is added to the balance: paying a supplier reduces the debt owed to<br />
+them, receiving from a customer increases what they owe, or reduces what's<br />
+owed to them). A cash document by itself never recalculates stock — it's a<br />
+purely monetary operation, fully separate from lot accounting.</p>
+<h2>Services aren't a separate document type</h2>
+<p>Paying for a service (a consultation, delivery billed as its own line item,<br />
+etc.) is entered as an ordinary cash document line — its meaning is set not<br />
+by a document type, but by the line's classifier ("operation reason"), the<br />
+same as any other transaction. There's deliberately no separate "service<br />
+document" form with special rules — that would be an extra type just for a<br />
+special case that's perfectly well described by the general cash document<br />
+mechanism.</p>
+<hr />
+<h1>Manufacture — business logic</h1>
+<p>The document for producing a finished item from components — the only<br />
+document type where receiving and expenditure happen at once, in a single<br />
+action: components are written off stock by recipe (bill of materials), the<br />
+finished item is received. A product is an item that itself consists of<br />
+other items (see Concept, "Products — recipes<br />
+(BOM)").</p>
+<h2>A component is picked from real stock</h2>
+<p>Just like on expenditure, a component is written off from a specific<br />
+warehouse lot — the pick fixes the item, quantity, and price at the moment<br />
+the line is added. Adding a product by its recipe unfolds the bill of<br />
+materials all at once: the product line (receiving) and all of its<br />
+component lines (expenditure) are added in one action. Adding the same<br />
+product again in the same document doesn't create duplicates — the old set<br />
+of components is removed and rebuilt from the current recipe.</p>
+<h2>A shortage doesn't block production</h2>
+<p>If there aren't enough components in stock, production is still allowed.<br />
+The system doesn't refuse to process — it simply records the fact of the<br />
+shortage; the decision to restock components is left to the user. This<br />
+follows the system's general principle — record reality rather than<br />
+enforce the "correct" order of actions (see Concept, "the main<br />
+principle"<br />
+on manufacturing from components that aren't in stock).</p>
+<h2>What happens on processing</h2>
+<ul>
+<li><strong>Product receiving.</strong> Every product line is received into stock. If the<br />
+  product's price isn't set explicitly, it's calculated automatically from<br />
+  the cost of the written-off components plus any extra costs — with a<br />
+  warning to the user, but without blocking processing.</li>
+<li><strong>Component expenditure.</strong> Every component is written off from whichever<br />
+  lot was picked when the line was added — the same mechanism as an<br />
+  ordinary expenditure.</li>
+<li><strong>The product's supplier is inherited from its components.</strong> If all<br />
+  components were written off from a single supplier's lots, the produced<br />
+  item is attributed to that supplier; if components came from different<br />
+  suppliers, the item is considered owned by the main company. The user<br />
+  never specifies a "product's supplier" explicitly — it's a computed<br />
+  consequence of where the components actually came from.</li>
+</ul>
+<h2>The price mode is fixed for the whole document</h2>
+<p>The first product added to a document determines the price mode for the<br />
+<strong>entire</strong> document, not for an individual line:</p>
+<ul>
+<li><strong>Manual mode</strong> — the product's price is entered by the user and isn't<br />
+  touched by the automatic calculation; every subsequent product on the<br />
+  document must also have a manually entered price.</li>
+<li><strong>Auto mode</strong> — the price is calculated from components and extra costs,<br />
+  either on demand or automatically on processing if it isn't set<br />
+  explicitly.</li>
+</ul>
+<p>The mode isn't reset even if every product on the document is deleted and<br />
+re-added — otherwise the manual-mode rule could be bypassed by recreating<br />
+the line with the same price through a different path.</p>
 <hr />
 <h1>Orders (F3) in IMS2 — business logic for the user</h1>
 <p>Orders track <strong>what has been ordered from us</strong>: an external customer wants<br />
@@ -1113,5 +1459,216 @@ a file it would have been just a guess.</p>
   computer doesn't meet them, the sensible path is to replace the<br />
   computer, not to endlessly optimize the app for old hardware.</li>
 </ul>
+<hr />
+<h1>Hardware Requirements</h1>
+<p>Based on the load test from 2026-08-03 (see <code>bench_results_summary.md</code> in the project root):<br />
+5074 documents, 35197 stock operations over 1 year, real processing code and rollback, reports<br />
+over HTTP. The test ran on a single specific machine — part of the conclusions are measured,<br />
+part is reasoned extrapolation. That split is made explicit below.</p>
+<h2>Test machine</h2>
+<p>Intel Core i7-4810MQ (2013, mobile, 2.8GHz), 15GB RAM, SATA SSD (Kingston SA400).<br />
+Not top-of-the-line, not new hardware. The benchmark database weighs <strong>10MB</strong> at the tested<br />
+data volume — even the default <code>innodb_buffer_pool_size=128MB</code> (left untuned) holds it with<br />
+room to spare.</p>
+<h2>Scenario 1 — everything on the user's own machine (local server)</h2>
+<h3>What actually affects speed</h3>
+<p><strong>RAM — barely matters at this scale.</strong> 10MB per year of work → extrapolated: 10 years of<br />
+history ≈ 100MB, 50 years ≈ 500MB. Any machine with 2GB+ RAM will cache the entire working<br />
+database after the first access. RAM isn't the bottleneck here, the real question is "does the<br />
+system have enough to run at all" (OS + MySQL + PHP + browser at once on one machine).</p>
+<p><strong>Disk — likely the main factor, though SSD vs HDD wasn't compared directly</strong> (no permission to<br />
+drop the OS cache in the test environment). The reasoning: processing a document makes several<br />
+targeted updates to the stock-balance table line by line — random writes, not sequential. On an<br />
+HDD (~10ms seek), a 3-line document is already 30+ms just for head positioning, before any<br />
+CPU/SQL work. On an SSD, the same operation is microseconds. The test held a steady ~6-10ms per<br />
+rollback with no degradation on an ordinary SATA SSD.</p>
+<p><strong>CPU — low requirements.</strong> A 2013 mobile i7 handles the heaviest report (1.2s for 35k<br />
+operations) without strain — PHP is single-threaded per request, SQL queries are simple indexed<br />
+lookups, not computationally heavy. A modern budget CPU (Celeron/Pentium N-series 2020+, a $150<br />
+mini-PC) matches or beats this i7 in per-core performance.</p>
+<h3>Minimum threshold — local installation</h3>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Minimum</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Disk</strong></td>
+<td><strong>SSD, mandatory</strong> (even a cheap SATA one)</td>
+<td>HDD wasn't tested, but structurally should badly hurt document processing (random writes). Not recommended for a working system.</td>
+</tr>
+<tr>
+<td><strong>RAM</strong></td>
+<td><strong>4GB</strong></td>
+<td>Not because of database requirements (it's tiny) — but because OS+MySQL+PHP+browser running at once genuinely need this minimum. 2GB is the edge where swapping starts under normal use.</td>
+</tr>
+<tr>
+<td><strong>CPU</strong></td>
+<td>Any x86_64 dual-core from ~2015+, 2GHz+</td>
+<td>Not a CPU-bound workload at this data scale.</td>
+</tr>
+<tr>
+<td><strong>Network</strong></td>
+<td>not tested</td>
+<td>A local network isn't an issue; remote access over the internet — see Scenario 2.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Conclusion:</strong> for a data volume comparable to what was tested (thousands of documents a year,<br />
+tens of thousands of operations), practically any modern computer with an SSD will handle it —<br />
+including "old" 2013-2015 hardware, as long as it has an SSD. The one hard rule: no HDD.</p>
+<h2>Scenario 2 — external (hosting/VPS) server</h2>
+<p>The local test does NOT cover this scenario directly — factors show up here that simply don't<br />
+exist when everything runs on one machine. Some of the points below aren't measurements but<br />
+structural risks worth checking with a dedicated load test before a real production launch.</p>
+<h3>What changes compared to a local install</h3>
+<ol>
+<li>
+<p><strong>Real multi-user contention.</strong> The whole point of an external server is access for several<br />
+   operators at once. The local test was strictly sequential (a single "user") — row locking on<br />
+   the stock-balance table / documents table when multiple documents are processed against the<br />
+   same lots at the same time <strong>wasn't tested at all</strong>. This is the main unknown factor — without<br />
+   a dedicated test with parallel requests, there's no way to promise that 5-10 concurrent<br />
+   operators will perform as fast as the sequential test showed.</p>
+</li>
+<li>
+<p><strong>Network latency.</strong> Every UI action is an HTTP request. Reports in full mode return heavy<br />
+   payloads (up to ~1.5MB of HTML for a year of Stock Turnover) — on a slow or distant<br />
+   connection that's a noticeable delay on top of server-side generation time. Locally this was<br />
+   zero; on an external server it depends on the client's geography and provider.</p>
+</li>
+<li>
+<p><strong>A production web server is mandatory.</strong> The test used PHP's built-in dev server — it's<br />
+   single-threaded and NOT meant for real, let alone internet-facing, use. An external server<br />
+   needs a real stack (nginx/Apache + PHP-FPM with a worker pool) — otherwise even 2-3<br />
+   concurrent requests will queue up.</p>
+</li>
+<li>
+<p><strong>Security when exposed to the internet.</strong> Locally, risk is confined to one machine. An<br />
+   external server requires: HTTPS/TLS mandatory (the report auth token is currently passed as<br />
+   a URL query parameter — acceptable only under TLS, otherwise it's visible in proxy logs and<br />
+   browser history), a firewall, and blocked external access to local config files and logs.</p>
+</li>
+<li>
+<p><strong>Memory under concurrency.</strong> Every PHP-FPM worker and every MySQL connection holds its own<br />
+   memory — with N concurrent users, the RAM requirement grows with N, instead of staying flat<br />
+   as in the single-user local test. The N at which this becomes noticeable wasn't measured.</p>
+</li>
+<li>
+<p><strong>Reliability and backups — responsibility shifts.</strong> On a personal machine, the person<br />
+   themselves watches over power and disk health. On an external server, the host is expected to<br />
+   provide that (SLA), but database backups remain the project's own responsibility regardless —<br />
+   see the rule "a disk copy of IMS2 must include a SQL dump of the database."</p>
+</li>
+</ol>
+<h3>Minimum threshold — external server (VPS/hosting)</h3>
+<p>Given that the actual workload (per the local test data) is very light — the constraints here<br />
+are driven by concurrent access and web-server requirements, not data volume:</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Minimum</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CPU</strong></td>
+<td>2 vCPU</td>
+<td>More is for growing concurrent-user counts, not data volume.</td>
+</tr>
+<tr>
+<td><strong>RAM</strong></td>
+<td>2-4GB</td>
+<td>A higher bar than local: a PHP-FPM pool + MySQL + OS on a dedicated server with no browser — but with headroom for concurrency.</td>
+</tr>
+<tr>
+<td><strong>Disk</strong></td>
+<td><strong>SSD/NVMe</strong> (default on all modern VPS providers)</td>
+<td>Same argument as local — only stricter, since on a server the disk is shared across all concurrent operations.</td>
+</tr>
+<tr>
+<td><strong>Network</strong></td>
+<td>HTTPS mandatory, 10Mbps+</td>
+<td>Because of the token passed in report URLs and the size of heavy report HTML responses.</td>
+</tr>
+<tr>
+<td><strong>Web server</strong></td>
+<td>nginx/Apache + PHP-FPM, NOT the PHP dev server</td>
+<td>A single-threaded dev server can't hold up under parallel requests.</td>
+</tr>
+</tbody>
+</table>
+<h3>Concurrency test (2026-08-03) — settled empirically</h3>
+<p>This question was initially open (see history below) — it was checked separately, through<br />
+nginx + PHP-FPM (not the dev server), with the worker pool and CPU physically capped to 2 cores<br />
+— an honest simulation of a 2 vCPU VPS, not the full 8-core test machine. The load was the<br />
+heaviest endpoint from the "operation time growth" section (Stock Document Turnover, full mode,<br />
+a full year), with concurrent requests fired via <code>curl_multi</code> (a stand-in for <code>ab</code>/<code>wrk</code>, which<br />
+aren't available on the system without sudo).</p>
+<table>
+<thead>
+<tr>
+<th>Concurrency</th>
+<th>Requests/sec</th>
+<th>Latency avg / p95</th>
+<th>Errors</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0.70</td>
+<td>1.4s / 1.6s</td>
+<td>0</td>
+</tr>
+<tr>
+<td>5</td>
+<td>2.63</td>
+<td>1.7s / 2.3s</td>
+<td>0</td>
+</tr>
+<tr>
+<td>10</td>
+<td>2.98</td>
+<td>2.9s / 3.6s</td>
+<td>0</td>
+</tr>
+<tr>
+<td>20</td>
+<td>3.03</td>
+<td>5.7s / 7.0s</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Result:</strong> throughput plateaus at ~3 requests/sec already at concurrency 10 (the 4-worker pool<br />
+saturates) — further load growth doesn't produce errors, only a growing wait queue (latency up<br />
+to ~7s at 20 concurrent requests all hitting the single heaviest report). <strong>0% errors at every<br />
+level</strong> — degradation is graceful (queueing), not failure.</p>
+<p>This is an artificial worst case — every "client" hits the SINGLEST heaviest report at once.<br />
+Real-world load from 5-20 companies is almost always a mix of light operations (processing a<br />
+document, ~10ms) and occasional heavy reports, not 20 identical heavy requests fired together.<br />
+<strong>Conclusion: 2 vCPU / 4GB is enough even in this worst-case scenario.</strong></p>
+<p>Caveat: the test is a <code>taskset</code>-based simulation on the local machine, not a real VPS<br />
+(virtualization, noisy neighbors, real network — other factors apply there). Before a real<br />
+launch it's worth repeating the same test (<code>scripts/bench_concurrency.php</code>) on the actual<br />
+purchased VPS — the same 10 minutes, but on the target hardware.</p>
+<h3>Scale — an important caveat</h3>
+<p>IMS2 is a closed system for a single organization (a warehouse/business), not a public service.<br />
+This isn't about thousands or even hundreds of concurrent users — the realistic range for this<br />
+class of system is a handful, at most the first few dozen concurrent operators (warehouse<br />
+staff, cashiers, an accountant, a manager). The recommendations above (2 vCPU, 2-4GB RAM) are<br />
+sized for that scale, not internet-scale traffic. The open question about concurrency is<br />
+"can the system handle 10-20 concurrent operators without degrading," not a question of<br />
+horizontal scaling for thousands of clients. If the real number of concurrent users is known in<br />
+advance (say, no more than 5-10), the minimums in the table above can be considered sufficient<br />
+without an additional test — contention risk doesn't spike sharply, it grows gradually as<br />
+concurrent writes to the same warehouse lots approach the dozens.</p>
 </body>
 </html>

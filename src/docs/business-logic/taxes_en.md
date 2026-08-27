@@ -11,8 +11,8 @@ automatically.
 
 | Document type | How tax is determined |
 |---|---|
-| **Receiving** (`kd_op=1`) | Entered **manually** by the operator in the document's extra sums (Charges → Taxes), taken as-is from the supplier's invoice. The system never calculates or validates it. |
-| **Expenditure / Sale** (`kd_op=2,5,9`) | Calculated **automatically** when the document is processed. The operator enters nothing. |
+| **Receiving** | Entered **manually** by the operator in the document's extra sums (Charges → Taxes), taken as-is from the supplier's invoice. The system never calculates or validates it. |
+| **Expenditure / Sale** | Calculated **automatically** when the document is processed. The operator enters nothing. |
 
 **Why**: the tax amount on a receiving document is whatever the supplier
 billed — it must not be changed, even if it "looks wrong" (accountants have
@@ -32,19 +32,19 @@ reference.
 Three references participate in the calculation:
 
 ```
-Item     ──kd_tg──▶  Tax Group (sprtg)      ──kd_n1/n2/n3──▶┐
-                                                              ├──▶ Tax Rate (sprnl)
-Document ──pr_ch──▶  Operation (sprchk)     ──kd_n1/n2/n3──▶┘
+Item     ──▶  Tax Group      ──▶┐
+                                  ├──▶ Tax Rate
+Document ──▶  Operation      ──▶┘
 ```
 
 ### 2.1. Priority: operation overrides tax group
 
 For each document line, up to 3 taxes are resolved, slot by slot (1st, 2nd, 3rd):
 
-- If the document's **operation** (`sprchk`) has a tax code set for that slot
+- If the document's **operation** has a tax code set for that slot
   — **it** is used.
-- If the operation's slot is empty (0) — the tax code from the line's
-  **item tax group** (`sprtg`) is used instead.
+- If the operation's slot is empty — the tax code from the line's
+  **item tax group** is used instead.
 
 **Example**: a regular sale (operation "Sale") has no taxes configured of its
 own — the item's tax group is used (e.g. "Standard Goods" → 20% VAT).
@@ -54,21 +54,21 @@ VAT tax group.
 
 ### 2.2. The rate depends on the document date
 
-The rate reference (`sprnl`) stores **validity periods** — when a rate
+The rate reference stores **validity periods** — when a rate
 changes, the old record is not deleted, it is closed with an end date, and a
 new record is added. Calculation always uses the rate that was in effect **on
-the document's date** (`dt_dk`), not the current one — so historical
+the document's date**, not the current one — so historical
 documents never silently move to a new rate retroactively.
 
 ---
 
-## 3. Reading the three key tax fields (`sprnl`)
+## 3. Reading the three key tax fields
 
 | Field | Question | Values |
 |---|---|---|
-| **Calc Level** (`tp_ur`) | At what level is it calculated? | `0` = per line (each item line separately, then summed), `1` = per document (calculated once on the grand total) |
-| **Apply Order** (`nm_prd`) | In what order relative to other taxes? | integer — lower applies earlier |
-| **Base** (`kd_baz`) | Which amount is the rate applied to? | `0` = the original amount (ignoring other taxes), `1` = original amount **+ taxes already computed with a lower Apply Order** — tax-on-tax |
+| **Calc Level** | At what level is it calculated? | `0` = per line (each item line separately, then summed), `1` = per document (calculated once on the grand total) |
+| **Apply Order** | In what order relative to other taxes? | integer — lower applies earlier |
+| **Base** | Which amount is the rate applied to? | `0` = the original amount (ignoring other taxes), `1` = original amount **+ taxes already computed with a lower Apply Order** — tax-on-tax |
 
 ### Worked examples
 
@@ -120,26 +120,26 @@ Total tax: 0.00
 
 ## 4. Setup guide: filling in the references
 
-Tax rates (`sprnl`, "Taxes") and tax groups (`sprtg`, "Category of Goods")
+Tax rates ("Taxes") and tax groups ("Category of Goods")
 are ordinary references, opened through **Directory (F9)** → pick the name
 from the list (the same universal editor used for every reference — see
-`docs/manual/24_directory.md`). The operation type (`sprchk`) is the only
+`docs/manual/24_directory.md`). The operation type is the only
 one of the three with its own dedicated button on the **Tools** panel,
 bypassing the general Directory menu (see
 `docs/manual/13_tools_overview.md`).
 
-### 4.1. Directory → Taxes (`sprnl`) — create a new tax
+### 4.1. Directory → Taxes — create a new tax
 
 1. New → fill in:
-   - **Kd Nl** — tax code (a number you choose, must be unique among
+   - **Tax code** — a number you choose, must be unique among
      **currently active** taxes — later periods of the same tax reuse the
-     same code, see below)
-   - **Im Nl** — name (e.g. "VAT 20%", "GST", "Export 0%")
-   - **Pr Nl** — rate in % (fractional rates supported — 9.975)
+     same code, see below
+   - **Name** — e.g. "VAT 20%", "GST", "Export 0%"
+   - **Rate** — in % (fractional rates supported — 9.975)
    - **Calc Level / Apply Order / Base** — see §3
    - **Valid From** — the date the rate takes effect
    - **Valid To** — leave empty (this is the current active period)
-   - **Code** (`kd_sm`) — accounting code, if bookkeeping is used (optional)
+   - **Account Code** — accounting code, if bookkeeping is used (optional)
 
 ### 4.2. Directory → Taxes — changing an existing tax's rate
 
@@ -149,31 +149,31 @@ Instead:
 
 1. Find the tax's current active record (**Valid To** is empty).
 2. Set its **Valid To** = the day before the new rate takes effect.
-3. Create a **new** record (New) with the same **Kd Nl**, the new **Pr Nl**,
+3. Create a **new** record (New) with the same tax code, the new rate,
    a new **Valid From** (the effective date), **Valid To** left empty.
 
 The old record stays in the reference forever — it's history, not clutter.
 
-### 4.3. Directory → Category of Goods (`sprtg`) — attach a tax to an item group
+### 4.3. Directory → Category of Goods — attach a tax to an item group
 
 1. Open (or create) a tax group.
-2. In the **Kd N1 / Kd N2 / Kd N3** fields click "..." — this opens the tax
-   list (`sprnl`), pick the one you need. If several taxes apply
+2. In the three tax slot fields click "..." — this opens the tax
+   list, pick the one you need. If several taxes apply
    (tax-on-tax), fill in several slots — the order between them is
    determined by each tax's own **Apply Order** field (§3), not by which
    slot you put it in here.
 3. Items are attached to a group via the item card's tax group field.
 
-### 4.4. Tools → Operations (`sprchk`) — override tax for an operation
+### 4.4. Tools → Operations — override tax for an operation
 
 Use this when a specific kind of operation must **always** be taxed a
 certain way regardless of the item (export, tax-free services, a special
 rate, etc.):
 
 1. Open the operation (e.g. "Export Sale").
-2. In the **Kd N1 / Kd N2 / Kd N3** fields, pick the tax(es) that should
+2. In the three tax slot fields, pick the tax(es) that should
    apply for THIS operation.
-3. Leaving a slot empty (0) means that slot falls back to the line's item
+3. Leaving a slot empty means that slot falls back to the line's item
    tax group (no override for that slot).
 
 ---

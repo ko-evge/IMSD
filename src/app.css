@@ -31,6 +31,17 @@
   --text-muted: var(--text-secondary);
   --bg-gray: var(--app-panel-body-bg);
 
+  /* Текст/оверлеи поверх --app-header-bg/--app-table-header-bg — НЕ
+     объявляются здесь как самостоятельные custom properties (app.css
+     грузится последним и перебил бы значение любой темы своим :root).
+     Вместо этого используются как var(--app-header-text, white) прямо в
+     местах применения ниже — если тема их не определила (4 существующие
+     темы держат тёмный/акцентный header-фон и не переопределяют), в дело
+     идёт fallback white из самого var(), а не отдельное объявление тут.
+     Тема, которой нужен светлый header-фон (см. linear.css — светло-серый
+     как у кнопок), объявляет --app-header-text и остальные в СВОЁМ :root —
+     тогда именно её значение и подставится в var(..., white). */
+
   /* ── Правила оформления кнопок (все формы) ─────────────────────────────
    * Все кнопки на всех панелях используют эти переменные.
    * Менять здесь — изменится везде.
@@ -167,7 +178,7 @@ body {
   border-bottom: var(--header-accent-border, 1px solid var(--border-color));
   background: var(--app-header-bg);
   border-radius: 8px 8px 0 0;
-  color: white;
+  color: var(--app-header-text, white);
 }
 
 .ui-dialog-body,
@@ -241,7 +252,7 @@ body {
   border: none;
   border-bottom: var(--header-accent-border, none);
   background: var(--header-gradient);
-  color: white;
+  color: var(--app-header-text, white);
   min-height: auto;
   flex-shrink: 0;
 }
@@ -281,7 +292,7 @@ body {
 
 .main-screen-content {
   text-align: center;
-  color: white;
+  color: var(--app-header-text, white);
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -312,13 +323,13 @@ body {
   font-size: 24px;
   font-weight: bold;
   margin-bottom: 10px;
-  color: white;
+  color: var(--app-header-text, white);
 }
 
 .main-screen-subtitle {
   font-size: 14px;
   opacity: 0.9;
-  color: white;
+  color: var(--app-header-text, white);
 }
 
 .ui-button.main-screen-access-btn {
@@ -345,14 +356,14 @@ body {
   padding: 4px 10px;
   font-size: 11px;
   border-radius: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.15);
-  color: white;
+  border: 1px solid var(--app-header-overlay-border, rgba(255, 255, 255, 0.4));
+  background: var(--app-header-overlay-bg, rgba(255, 255, 255, 0.15));
+  color: var(--app-header-text, white);
   cursor: pointer;
 }
 
 .theme-switcher-btn:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: var(--app-header-overlay-bg-hover, rgba(255, 255, 255, 0.3));
 }
 
 .theme-switcher-btn.active {
@@ -410,16 +421,16 @@ body {
 
 .menu-logout-btn {
   padding: clamp(0.3rem, 0.8vw, 0.6rem) clamp(0.6rem, 1.5vw, 1rem) !important;
-  background: rgba(255,255,255,0.2) !important;
-  color: white !important;
-  border: 1px solid rgba(255,255,255,0.4) !important;
+  background: var(--app-header-overlay-bg, rgba(255, 255, 255, 0.2)) !important;
+  color: var(--app-header-text, white) !important;
+  border: 1px solid var(--app-header-overlay-border, rgba(255, 255, 255, 0.4)) !important;
   border-radius: 4px !important;
   font-size: clamp(0.7rem, 0.8vw + 0.3rem, 0.9rem) !important;
   font-weight: bold !important;
 }
 
 .menu-logout-btn:hover:not(:disabled) {
-  background: rgba(255,255,255,0.3) !important;
+  background: var(--app-header-overlay-bg-hover, rgba(255, 255, 255, 0.3)) !important;
 }
 
 /* Buttons Panel (middle) */
@@ -450,7 +461,7 @@ body {
 .menu-buttons-header {
   padding: 4px clamp(1rem, 3vw, 1.5rem) !important;
   background: var(--header-gradient) !important;
-  color: white !important;
+  color: var(--app-header-text, white) !important;
   border: none !important;
   border-bottom: var(--header-accent-border, none) !important;
 }
@@ -589,7 +600,7 @@ body {
 
 .ui-grid thead {
   background: var(--table-header-bg);
-  color: white;
+  color: var(--app-table-header-text, white);
 }
 
 .ui-grid th {
@@ -649,10 +660,10 @@ body {
   outline: none !important;
 }
 
-/* Filter button in header - visible on dark background */
+/* Filter button in header - visible on header background */
 .ui-grid-filter-btn {
   opacity: 0.8 !important;
-  color: white;
+  color: var(--app-table-header-text, white);
   font-size: 16px;
 }
 
