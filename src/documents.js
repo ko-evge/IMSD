@@ -102,6 +102,7 @@ export function createAllDocumentsWindow() {
   const dialog = new ui.Dialog(trs('[110] All Documents'));
   dialog.setWidth(Math.floor(window.innerWidth * 0.8) + 'px');
   dialog.setHeight(Math.floor(window.innerHeight * 0.8) + 'px');
+  dialog.setFillSpace(true);
 
   const grid = new ui.Grid();
   grid.setProperty('multiSelect', false);

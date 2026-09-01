@@ -6,20 +6,26 @@
   <title>IMS2 — Warehouse Management System‌‍‌‌‍‍‍‍‌‍‌‌‍‍‌‌‌‍‌‌‌‍‌‍‌‍‌‍‌‍‍‌‌‍‌‍‌‌‍‍‌‍‌‌‍‍‍‍‌‍‌‌‌‍‍‌‌‍‌‍‌‍‌‌</title>
 
   <!-- UIKit Styles -->
-  <link rel="stylesheet" href="UIKit/styles/components.css?v=89">
+  <link rel="stylesheet" href="UIKit/styles/components.css?v=99">
   <link rel="stylesheet" id="theme-link">
   <script>
     // Синхронно, до отрисовки — иначе страница на миг мигнёт дефолтной темой
     // (FOUC) перед тем, как применится сохранённый выбор пользователя.
     document.getElementById('theme-link').href =
-      'UIKit/styles/' + (localStorage.getItem('ims2Theme') || 'modern') + '.css?v=89';
+      'UIKit/styles/' + (localStorage.getItem('ims2Theme') || 'modern') + '.css?v=99';
+
+    // Плотность интерфейса (density.js) — тот же приём против FOUC.
+    const savedDensity = localStorage.getItem('ims2Density');
+    if (savedDensity && savedDensity !== 'compact') {
+      document.documentElement.classList.add('density-' + savedDensity);
+    }
   </script>
 
   <!-- Cache bust for JS changes -->
   <script>const APP_VERSION = '6.7-' + Date.now();</script>
 
   <!-- App Styles -->
-  <link rel="stylesheet" href="app.css?v=89">
+  <link rel="stylesheet" href="app.css?v=99">
 </head>
 <body>
   <div id="app"></div>

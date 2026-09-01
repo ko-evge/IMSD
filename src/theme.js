@@ -19,6 +19,6 @@ export function getTheme() {
 
 export function setTheme(id) {
   const link = document.getElementById('theme-link');
-  if (link) link.href = `UIKit/styles/${id}.css?v=89`;
+  if (link) link.href = `UIKit/styles/${id}.css?v=99`;
   localStorage.setItem(STORAGE_KEY, id);
 }

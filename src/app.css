@@ -64,6 +64,77 @@
   /* Обратная совместимость со старыми именами */
   --button-bg:     var(--btn-bg);
   --button-border: var(--btn-border);
+
+  /* ── Плотность интерфейса (density.js, переключатель на экране входа) ──
+   * Compact — значения по умолчанию (2026-08-27, самая плотная раскладка).
+   * html.density-normal/-comfortable ниже переопределяют эти переменные —
+   * менять размеры кнопок/шапки диалога нужно только здесь и там.
+   *
+   * --size-sm/md/lg, --font-size-*, --padding-xs/sm/lg — те же имена, что
+   * темы (modern/beige/gruvbox/linear/tabulator.css) объявляют в СВОЁМ :root
+   * с идентичными значениями (см. "Normal" ниже — это и есть исходные
+   * значения тем, ничего не потеряно). Здесь мы их перебиваем, потому что
+   * app.css грузится последним — это единая точка масштабирования полей
+   * ввода/select/combo/dropdown/datepicker и высоты строк грида
+   * (.ui-grid th/td тоже используют --size-md), а не только кнопок диалога.
+   * Все три уровня — один и тот же множитель (0.75 / 1 / 1.2) от исходных
+   * значений тем, чтобы шрифт и высота поля оставались пропорциональны на
+   * всех трёх уровнях. */
+  --btn-height:       24px;
+  --dlg-close-size:   24px;
+  --dlg-header-pad-v: 11px;
+  --dlg-header-pad-h: 14px;
+
+  --font-size-base:  clamp(0.75rem,   0.85vw + 0.15rem, 0.8rem);
+  --font-size-small: clamp(0.6875rem, 0.7vw + 0.1rem,   0.75rem);
+  --font-size-large: clamp(0.8rem,    1vw + 0.15rem,     0.9rem);
+  --size-sm: clamp(1.15rem, 2.25vw, 1.3rem);
+  --size-md: clamp(1.5rem,  2.25vw, 1.6rem);
+  --size-lg: clamp(1.9rem,  3vw,    2rem);
+  --padding-xs: clamp(0.15rem, 0.4vw,  0.225rem);
+  --padding-sm: clamp(0.3rem,  0.75vw, 0.375rem);
+  --padding-lg: clamp(0.75rem, 1.5vw,  0.85rem);
+}
+
+html.density-normal {
+  --btn-height:       32px;
+  --btn-padding:      4px 12px;
+  --btn-font:         13px;
+  --dlg-close-size:   28px;
+  --dlg-header-pad-v: 13px;
+  --dlg-header-pad-h: 16px;
+
+  /* Исходные значения тем — см. modern.css/beige.css/gruvbox.css/linear.css/
+     tabulator.css :root (идентичны во всех пяти, продублировано намеренно
+     до появления density — см. код-ревью 2026-08-27). */
+  --font-size-base:  clamp(0.875rem, 1vw + 0.2rem,   0.95rem);
+  --font-size-small: clamp(0.75rem,  0.8vw + 0.15rem, 0.85rem);
+  --font-size-large: clamp(1rem,     1.2vw + 0.2rem,  1.1rem);
+  --size-sm: clamp(1.5rem, 3vw, 1.75rem);
+  --size-md: clamp(2rem,   3vw, 2.1rem);
+  --size-lg: clamp(2.5rem, 4vw, 2.6rem);
+  --padding-xs: clamp(0.2rem, 0.5vw, 0.3rem);
+  --padding-sm: clamp(0.4rem, 1vw,   0.5rem);
+  --padding-lg: clamp(1rem,   2vw,   1.15rem);
+}
+
+html.density-comfortable {
+  --btn-height:       38px;
+  --btn-padding:      6px 14px;
+  --btn-font:         15px;
+  --dlg-close-size:   32px;
+  --dlg-header-pad-v: 16px;
+  --dlg-header-pad-h: 18px;
+
+  --font-size-base:  clamp(1.05rem, 1.2vw + 0.24rem, 1.14rem);
+  --font-size-small: clamp(0.9rem,  0.96vw + 0.18rem, 1.02rem);
+  --font-size-large: clamp(1.2rem,  1.44vw + 0.24rem, 1.32rem);
+  --size-sm: clamp(1.8rem, 3.6vw, 2.1rem);
+  --size-md: clamp(2.4rem, 3.6vw, 2.52rem);
+  --size-lg: clamp(3rem,   4.8vw, 3.12rem);
+  --padding-xs: clamp(0.24rem, 0.6vw, 0.36rem);
+  --padding-sm: clamp(0.48rem, 1.2vw, 0.6rem);
+  --padding-lg: clamp(1.2rem,  2.4vw, 1.38rem);
 }
 
 /* ===== GLOBAL ===== */
@@ -173,12 +244,19 @@ body {
 }
 
 .ui-dialog-header {
-  /* Responsive padding: scales between 12px and 20px */
-  padding: clamp(0.75rem, 2vw, 1.25rem) clamp(1rem, 3vw, 1.5rem);
+  /* !important — темы (modern/beige/gruvbox/linear/tabulator.css) задают тот
+     же padding через !important; единый источник правды здесь, управляется
+     переменными плотности (--dlg-header-pad-*, см. :root/html.density-*). */
+  padding: var(--dlg-header-pad-v) var(--dlg-header-pad-h) !important;
   border-bottom: var(--header-accent-border, 1px solid var(--border-color));
   background: var(--app-header-bg);
   border-radius: 8px 8px 0 0;
   color: var(--app-header-text, white);
+}
+
+.ui-dialog-close {
+  width: var(--dlg-close-size) !important;
+  height: var(--dlg-close-size) !important;
 }
 
 .ui-dialog-body,
@@ -194,7 +272,7 @@ body {
 }
 
 .ui-dialog-footer {
-  padding: 4px 8px;
+  padding: 2px 7px;
   border-top: 1px solid var(--border-color);
   background: var(--bg-gray);
   display: flex;
@@ -204,6 +282,7 @@ body {
 }
 
 .ui-dialog-footer button {
+  height: var(--btn-height) !important;
   padding: var(--btn-padding) !important;
   font-size: var(--btn-font) !important;
   color: var(--btn-color) !important;
@@ -380,6 +459,12 @@ body {
   top: 12px;
   left: 12px;
   right: auto;
+}
+
+/* Переключатель плотности интерфейса — под переключателем темы (тот же
+   правый верхний угол), чтобы не сливаться с ним в одну строку. */
+.density-switcher {
+  top: 44px;
 }
 
 /* Menu Screen Container */
@@ -893,7 +978,7 @@ body {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 8px;
+  padding: 1px 7px;
   background: var(--bg-gray, #f5f5f5);
   border-bottom: 1px solid var(--border-color);
   flex-shrink: 0;
@@ -902,6 +987,7 @@ body {
 
 /* Кнопки тулбара = стиль footer-кнопок, но compact */
 .doc-toolbar-btn {
+  height: var(--btn-height);
   padding: var(--btn-padding);
   font-size: var(--btn-font);
   background: var(--btn-bg);
@@ -961,7 +1047,7 @@ body {
 .dpri-header {
   display: flex;
   gap: 20px;
-  padding: 10px 14px 8px;
+  padding: 5px 13px 3px;
   background: var(--bg-gray);
   border-bottom: 1px solid var(--border-color-light);
   flex-shrink: 0;
@@ -970,7 +1056,7 @@ body {
 .dpri-hcol {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 1px;
   flex: 1;
 }
 
@@ -1017,7 +1103,7 @@ body {
 }
 
 .docs-statusbar {
-  padding: 4px 14px;
+  padding: 2px 13px;
   font-size: 12px;
   color: var(--text-secondary);
   background: var(--bg-gray);
@@ -1029,7 +1115,7 @@ body {
    status-бар и итоги под ним визуально продолжают контент грида одной
    зоной, а не чередуются серый/тёмный/серый ("рябь", найдено 2026-08-24). */
 .dpri-status {
-  padding: 4px 14px;
+  padding: 2px 13px;
   font-size: 12px;
   color: var(--text-secondary);
   background: var(--app-table-row-even);

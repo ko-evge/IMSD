@@ -18,6 +18,7 @@ import { appState, uiElements } from './state.js';
 import { trs } from './i18n.js';
 import { getVersion } from './version.js';
 import { THEMES, getTheme, setTheme } from './theme.js';
+import { DENSITIES, getDensity, setDensity } from './density.js';
 import { LANGUAGES, getLanguage, setLanguage } from './i18n.js';
 import { apiCall } from './api.js';
 
@@ -192,6 +193,7 @@ export function createMainScreen(onAccess) {
   panel.element.appendChild(versionBadge);
   panel.element.appendChild(dbBadge);
   panel.element.appendChild(createThemeSwitcher());
+  panel.element.appendChild(createDensitySwitcher());
   panel.element.appendChild(createLanguageSwitcher());
 
   return panel;
@@ -212,6 +214,31 @@ function createThemeSwitcher() {
     btn.title = trs('Switch to {name} theme').replace('{name}', t.label);
     btn.addEventListener('click', () => {
       setTheme(t.id);
+      wrap.querySelectorAll('.theme-switcher-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+    wrap.appendChild(btn);
+  });
+
+  return wrap;
+}
+
+/** Переключатель плотности интерфейса (размер кнопок/шапки диалогов) на
+ *  экране входа — тот же паттерн, что createThemeSwitcher() выше. Применяется
+ *  сразу через CSS-класс на <html>, без перезагрузки. */
+function createDensitySwitcher() {
+  const wrap = document.createElement('div');
+  wrap.className = 'theme-switcher density-switcher';
+
+  const active = getDensity();
+  DENSITIES.forEach(d => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'theme-switcher-btn' + (d.id === active ? ' active' : '');
+    btn.textContent = d.label;
+    btn.title = trs('Switch to {name} density').replace('{name}', d.label);
+    btn.addEventListener('click', () => {
+      setDensity(d.id);
       wrap.querySelectorAll('.theme-switcher-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
     });
