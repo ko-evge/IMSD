@@ -37,6 +37,13 @@ names (like "Turnover") aren't always self-explanatory on their own.
 5. The report opens in a new browser tab as an HTML page, ready to print
    (Ctrl+P) or save as PDF via the browser.
 
+The report tab gets its own short-lived permission to read the data —
+about 30 minutes, independent of your main session. Printing or saving
+the already-opened page works any time; but if you reload the tab (or
+open its address again) later, it shows "Not authenticated" — just open
+the report again from the Reports section. If the browser blocks pop-up
+windows, allow them for this site, otherwise the report tab can't open.
+
 | Button | Action |
 |---|---|
 | **Find document…** | (Documents tab only) — find the document to print a report for |

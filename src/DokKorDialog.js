@@ -165,7 +165,7 @@ class AddPositionDialog {
     const itemRow = document.createElement('div');
     itemRow.style.cssText = 'display:flex;gap:6px;align-items:center';
     this._itemLabel = new ui.Label(trs('— select item —'));
-    this._itemLabel.element.style.cssText = 'flex:1;padding:4px 8px;border:1px solid var(--border-color);border-radius:4px;background:var(--bg-field-choice,#eaf7ee);font-size:13px;min-height:28px';
+    this._itemLabel.element.style.cssText = 'flex:1;padding:4px 8px;border:1px solid var(--border-color);border-radius:var(--shape-field, 4px);background:var(--bg-field-choice,#eaf7ee);font-size:13px;min-height:28px';
     const pickBtn = new ui.Button(trs('…'), () => this._pickItem());
     pickBtn.element.style.cssText = 'width:32px;padding:0;flex-shrink:0';
     this._pickBtn = pickBtn.element;
@@ -266,7 +266,9 @@ class CorrectionQtyDialog {
       const lbl = new ui.Label(label);
       lbl.element.style.cssText = 'width:120px;font-size:13px;color:var(--text-secondary);flex-shrink:0';
       const inp = new ui.Input();
-      inp.element.type = 'number';
+      // Только для чтения — обычный текст: fmtNum() даёт «1,500.00» с разделителем тысяч, а
+      // type=number такое значение отбрасывает (поле оставалось пустым; F-11)
+      inp.element.type = readOnly ? 'text' : 'number';
       inp.element.step = 'any';
       if (readOnly) { inp.element.readOnly = true; inp.element.style.cssText = 'background:var(--bg-panel);color:var(--text-muted)'; }
       inp.setValue(val != null ? String(val) : '');
@@ -462,7 +464,7 @@ export class DokKorDialog {
 
   // Склад — выбрать существующую партию, поправить её "до → после".
   _onWarehouse() {
-    const nmSk = this.doc.nm_sk || this.doc.nm_sk_id || 0;
+    const nmSk = this.doc.nm_sk || 0;
     const picker = new WarehousePickDialog(nmSk, (item) => {
       const qty = new CorrectionQtyDialog(item, async (vals) => {
         try {
@@ -490,7 +492,7 @@ export class DokKorDialog {
   // Добавить — форма [501] New Line (как в приходном документе): выбор товара
   // и Qty/Price в одном попапе (позиции ещё нет на складе, "до" всегда 0).
   _onAddNew() {
-    const nmSk = this.doc.nm_sk || this.doc.nm_sk_id || 0;
+    const nmSk = this.doc.nm_sk || 0;
     const add = new AddPositionDialog(async (vals) => {
       try {
         const r = await apiPost('add_correction_line', {

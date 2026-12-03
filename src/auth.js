@@ -10,21 +10,22 @@
  */
 
 import * as ui from './UIKit/index.js';
-import { login as apiLogin } from './api.js';
+import { login as apiLogin, apiCall } from './api.js';
 import { appState, uiElements } from './state.js';
 import { trs, getLanguage } from './i18n.js';
 
 export async function login(username, password, onSuccess) {
   try {
     // Текущий язык (выбран кнопками на главном экране до входа, см.
-    // shell.js:createLanguageSwitcher) — сервер сохранит его в sprus,
+    // shell.js:showSettingsDialog) — сервер сохранит его в sprus,
     // чтобы выбор подхватился и на другом устройстве при следующем входе.
     const result = await apiLogin(username, password, getLanguage());
     if (!result.success) {
-      alert('Login failed: ' + (result.error || 'Unknown error'));
+      alert(trs('Login failed') + ': ' + (result.error || trs('Unknown error')));
       return;
     }
     appState.user = result.data;
+    _expiredShown = false;
 
     // Обновить имя пользователя в шапке меню (элемент создаётся в shell.js)
     const userDisplay = document.getElementById('currentUser');
@@ -40,17 +41,34 @@ export async function login(username, password, onSuccess) {
 
     if (onSuccess) onSuccess();
 
-    // Проверить события после логина
-    import('./eventMonitor.js').then(m => m.checkEvents()).catch(() => {});
+    // События после входа проверяет onSuccess (app.js) — здесь второй вызов давал двойной запрос (A3-17)
   } catch (e) {
     alert('Login error: ' + e.message);
   }
 }
 
+// Сессия истекла (сервер ответил 401 на запрос вошедшего пользователя): сбрасываем состояние
+// и возвращаем на экран входа. Флаг — чтобы пачка параллельных запросов с 401 показала одно окно.
+let _expiredShown = false;
+export function handleSessionExpired(onLogout) {
+  if (!appState.user || _expiredShown) return;
+  _expiredShown = true;
+  logout(onLogout);
+  ui.Dialog.alert(trs('Session expired'), trs('Your session has expired. Please sign in again.'));
+}
+
 export function logout(onLogout) {
+  // Сначала гасим сессию на сервере (apiCall берёт токен из appState.user синхронно в момент
+  // вызова, поэтому сброс ниже его не ломает); ошибка сети не мешает выйти локально.
+  if (appState.user?.token) apiCall('logout').catch(() => {});
   // Полный сброс — следующий login начнёт чистую сессию
   appState.user      = null;
   appState.documents = [];
+  // Открытые окна не должны пережить сессию: при истечении токена пользователь продолжал бы работать
+  // в Dok-диалоге без прав (A3-10). destroy() сам убирает диалог из стека.
+  [...ui.Dialog._stack].forEach(d => d.destroy());
+  // Права предыдущего пользователя не должны остаться следующему (A3-11)
+  import('./access.js').then(m => m.resetAccess()).catch(() => {});
   if (onLogout) onLogout();
 }
 
@@ -61,8 +79,8 @@ export function createAuthDialog(onSignIn) {
   dialog.setWidth('336px');
 
   const form = new ui.Form();
-  form.addField('username', { label: trs('Username'), placeholder: 'Enter username', required: true });
-  form.addField('password', { label: trs('Password'), type: 'password', placeholder: 'Enter password', required: true });
+  form.addField('username', { label: trs('Username'), placeholder: trs('Enter username'), required: true });
+  form.addField('password', { label: trs('Password'), type: 'password', placeholder: trs('Enter password'), required: true });
   dialog.setContent(form.element);
 
   const footer = dialog.getFooter();

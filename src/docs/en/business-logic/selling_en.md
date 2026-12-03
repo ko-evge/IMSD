@@ -21,6 +21,16 @@ not just an asset moving around.
   (the retail/customer price) — the difference between them is exactly the
   line's gross margin.
 
+## Selling below cost is allowed
+
+A selling price lower than the lot's cost isn't an error: clearance sales,
+promotions and writing off slow-moving stock are normal business. That's
+why the system doesn't block such a sale by default. For a business that
+does want this rule, there's a ready-made control "No sale below cost"
+(for expenditure and selling): it's switched on during setup of a specific
+installation, and then processing is refused if any line is priced below
+its lot's cost. Which controls are active is shown in Tools → Control.
+
 ## An order closes automatically
 
 If a selling line was picked against an open order position, the
@@ -37,6 +47,16 @@ considered received right away, with no separate "record payment" step, and
 the customer's balance isn't adjusted. If no account is specified but a
 customer is, the sale amount is subtracted from their balance, creating a
 debt ("sale on credit").
+
+The same applies at the point of sale: a receipt paid to an account goes
+into an automatic payment document, while a receipt for a known customer
+with no account is recorded as that customer's debt. Rolling back the
+day's POS document returns those debts.
+
+On rollback of a sale the goods go back to their lots, the order's shipped
+quantity and the reservations the sale used up are restored, and a debt is
+taken back off the customer's balance (for a paid sale the automatic
+payment document disappears with it).
 
 ## A receipt isn't a separate entity
 

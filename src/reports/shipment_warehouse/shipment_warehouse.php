@@ -36,6 +36,7 @@ $stmt = $conn->prepare("
     FROM ms_opr o
     LEFT JOIN sprim i ON i.kd_im = o.kd_im
     WHERE o.nm_zpd = ? AND (o.pr_dl IS NULL OR o.pr_dl != '1')
+      AND NOT (o.kd_op = '2' AND o.pr_op = '+') -- зеркальная строка перемещения
     ORDER BY o.nm_zp
 ");
 $stmt->execute([$nm_zpd]);

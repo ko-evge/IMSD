@@ -43,7 +43,7 @@ function get_stock_snapshot($conn, $nm_zps) {
         ];
     } catch (Exception $e) {
         error_log("get_stock_snapshot: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -97,7 +97,7 @@ function add_correction_line($conn, $data) {
         return ['success' => true, 'nm_zp' => (int)$conn->lastInsertId()];
     } catch (Exception $e) {
         error_log("add_correction_line: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -127,7 +127,7 @@ function update_correction_line($conn, $data) {
         return ['success' => true];
     } catch (Exception $e) {
         error_log("update_correction_line: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -142,7 +142,7 @@ function process_correction_doc($conn, $nm_zpd, $user_id) {
     try {
         $conn->beginTransaction();
 
-        $stmt = $conn->prepare("SELECT * FROM ms_dok WHERE nm_zp = ?");
+        $stmt = $conn->prepare("SELECT * FROM ms_dok WHERE nm_zp = ?" . sql_for_update($conn));
         $stmt->execute([$nm_zpd]);
         $doc = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$doc) { $conn->rollBack(); return ['success' => false, 'error' => 'Document not found']; }
@@ -161,6 +161,10 @@ function process_correction_doc($conn, $nm_zpd, $user_id) {
             return ['success' => false, 'error' => 'PERIOD IS CLOSED FOR JOB'];
         }
         $main_kdps = (int)($arm['kd_ps'] ?? 0);
+        if ($whErr = warehouse_closed_error($conn, $doc)) {
+            $conn->rollBack();
+            return ['success' => false, 'error' => $whErr];
+        }
 
         $stmt = $conn->prepare("SELECT * FROM ms_opr WHERE nm_zpd = ? AND st_dk = '1' ORDER BY nm_zp");
         $stmt->execute([$nm_zpd]);
@@ -177,12 +181,19 @@ function process_correction_doc($conn, $nm_zpd, $user_id) {
             $sm_after  = (float)$ln['sm_op1'];
 
             if ($nm_zps > 0) {
-                $skl = $conn->prepare("SELECT nm_zp FROM ms_skl WHERE nm_zp = ?");
+                $skl = $conn->prepare("SELECT nm_zp, kol_tk, sm_tk FROM ms_skl WHERE nm_zp = ?" . sql_for_update($conn));
                 $skl->execute([$nm_zps]);
-                if (!$skl->fetch()) {
+                $cur = $skl->fetch(PDO::FETCH_ASSOC);
+                if (!$cur) {
                     $conn->rollBack();
                     return ['success' => false, 'error' => "PROCESSING STOPPED. Batch $nm_zps not found."];
                 }
+                // Снимок «до» взят при добавлении строки, а с тех пор партию могли продать. Откат считает
+                // дельту (после − до) от значений строки, поэтому перед проведением обновляем «до» по
+                // партии под блокировкой — иначе откат вернул бы лишние штуки (аудит A1-06).
+                $kol_now = round((float)$cur['kol_tk'], 4);
+                $conn->prepare("UPDATE ms_opr SET kol_op = ?, sm_op = ?, pr_op = ? WHERE nm_zp = ?")
+                     ->execute([$kol_now, (float)$cur['sm_tk'], ($kol_after < $kol_now) ? '-' : '+', $ln['nm_zp']]);
                 $new_pr_zp = ($kol_after < 0.0001) ? '0' : '1';
                 $conn->prepare("
                     UPDATE ms_skl SET kol_tk = ?, sm_tk = ?, pr_zp = ?, dt_us = ?
@@ -217,6 +228,6 @@ function process_correction_doc($conn, $nm_zpd, $user_id) {
     } catch (Exception $e) {
         $conn->rollBack();
         error_log("process_correction_doc: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }

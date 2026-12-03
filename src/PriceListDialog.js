@@ -59,6 +59,7 @@ export class PriceListDialog {
 
   _createNew() {
     const dlg = new ui.Dialog(trs('New Price List'));
+    ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     dlg.setWidth('340px');
     const body = document.createElement('div');
     body.style.cssText = 'padding:16px;display:flex;flex-direction:column;gap:12px';
@@ -184,6 +185,7 @@ class PriceListBuilder {
 
   async _addItem() {
     const dlg = new ui.Dialog(trs('Add Item'));
+    ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     dlg.setWidth('380px');
     const body = document.createElement('div');
     body.style.cssText = 'padding:16px;display:flex;flex-direction:column;gap:12px';
@@ -230,6 +232,7 @@ class PriceListBuilder {
 
   async _copyFromWarehouse() {
     const dlg = new ui.Dialog(trs('Copy from Warehouse'));
+    ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     dlg.setWidth('360px');
     const body = document.createElement('div');
     body.style.cssText = 'padding:16px;display:flex;flex-direction:column;gap:12px';
@@ -262,6 +265,7 @@ class PriceListBuilder {
 
   async _copyFromPriceList() {
     const dlg = new ui.Dialog(trs('Copy from Price List'));
+    ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     dlg.setWidth('360px');
     const body = document.createElement('div');
     body.style.cssText = 'padding:16px;display:flex;flex-direction:column;gap:12px';
@@ -298,6 +302,7 @@ class PriceListBuilder {
     const scope = selected.length ? `${selected.length} ${trs('selected lines')}` : trs('all lines');
 
     const dlg = new ui.Dialog(`${trs('Adjust Prices')} (${scope})`);
+    ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     dlg.setWidth('340px');
     const body = document.createElement('div');
     body.style.cssText = 'padding:16px;display:flex;flex-direction:column;gap:12px';

@@ -192,7 +192,19 @@ Creation (header) → Filling in (lines) → Processing → [Done]
 - **Rollback** (`rollback_document`) — undoes exactly the stock/money
   consequences that processing applied, and returns the document to
   draft. Can be done for a single document or in bulk ("roll back
-  everything after this date" — in reverse chronological order).
+  everything after this date" — in reverse chronological order, admin
+  only). A single line can be rolled back separately
+  (`rollback_single_line`) only while other processed lines remain; the
+  last one goes only with the whole document (see §9).
+- **Concurrency.** Processing and rollback lock the document header and
+  the stock lots they touch (`SELECT … FOR UPDATE`, lots always in
+  ascending `nm_zp` order) — a second document against the same lot waits
+  for the first and sees the final balance. Creating documents and reading
+  lock nothing.
+- **Document number** is unique per (`kd_op`, `kd_dk`, `dt_dk`) — the
+  unique index `ms_dok_num_uq`; deleted documents keep their numbers.
+  Quantities can't be negative (rejected on line entry and on
+  processing).
 
 ### 3.2. Document types (`kd_op`)
 
@@ -211,7 +223,7 @@ the whole `kd_op`.
 | **5** | expenditure (−) | Selling — sale to a customer (same mechanism as 2, different purpose) | `ms_skl` − |
 | **7** | receiving+expenditure | Manufacture — production: minus components per BOM, plus finished product | `ms_skl` ± |
 | **9** | — | Discount/revaluation | usually no goods movement — a price adjustment/discount |
-| *(correction)* | — | Correction — changes the cost of an already-existing lot with no quantity change | `ms_skl.sm_tk` |
+| *(correction, `kd_op=7`, `pr_ch=70`)* | — | Correction — sets a lot to "was → became" (quantity and cost), e.g. after a stocktake | `ms_skl.kol_tk`, `ms_skl.sm_tk` |
 | *(service)* | — | Service — an operation with no stock involvement (a service), reflected in money/extra sums | `ms_sum`/money |
 
 ### 3.3. What happens during processing — by type
@@ -225,10 +237,11 @@ lot (`ms_ser`). The lot price is taken **after** running through Calculate
 calculated automatically** — entered manually in `ms_sum` (see §7.3).
 
 **Expenditure / Selling (`kd_op=2,5`, `process_expenditure_doc`).**
-For each line: the system finds the lot(s) to write off from (FIFO by
-default — unless a different lot was explicitly chosen, e.g. under a soft
-reservation), reduces `kol_tk` of the found lot(s), writes `sm_op1` = that
-lot's cost at the moment of write-off. If the line is linked to an order
+For each line: the lot to write off from is the one fixed in the line when
+it was picked (if one lot isn't enough, picking splits the quantity across
+lots, oldest first); processing checks that the item and the cost `sm_op1`
+still match the lot and that it holds enough, then reduces `kol_tk`.
+Configured control hooks (§11) run before any write-off. If the line is linked to an order
 (`nm_zak` filled in), the order line's `kl_sk` (shipped) is updated; once
 `kl_zk` (ordered) is reached, the line and, if all lines are closed, the
 whole order close automatically. Selling an item not in stock is
@@ -240,7 +253,11 @@ physically impossible — blocked at the level of available balance
 A money operation — debits/credits an amount on an account (`sprka`). Can
 be created automatically when a goods document is processed with
 "payment on the spot" (`auto_create_cash_operation`) — then requires no
-separate entry by the user.
+separate entry by the user. Such a cash companion gets its own number
+`G-…` (`cash_companion_code()` — from the source's `kd_op`, number and
+date, so two source documents never share a companion), keeps the
+source's date, can't be rolled back on its own and disappears when the
+source is rolled back.
 
 **Order (`kd_op=4`, `process_order_doc`).**
 Moves nothing physically — records an "intent." Actual fulfillment
@@ -265,10 +282,14 @@ Served by the same dialog as Expenditure/Selling (a single form,
 configured via the `CONFIGS` map per type), but doesn't always move
 stock — can be a pure price revaluation.
 
-**Correction (`process_correction_doc`).**
-Changes the cost (`sm_tk`) of an already-existing lot with no quantity
-change — for example, a corrected invoice arrives from the supplier after
-the lot has already been received.
+**Correction (`process_correction_doc`, `kd_op=7`, `pr_ch=70`).**
+Sets an existing lot (or a new position) to the "after" quantity and cost
+— e.g. bringing the database in line with a stocktake, or a corrected
+supplier invoice. The "before" snapshot is refreshed under lock at
+processing time. A correction can't be processed as manufacture; its
+rollback undoes the delta (current − (after − before)), not the absolute
+"before", and is refused if more was issued from the lot after the
+correction than would have been possible without it.
 
 **Service (`process_service_doc`).**
 An operation with no stock movement — a service; reflected only in extra
@@ -450,12 +471,35 @@ The only way to fix a processed document is to roll it back
 A rollback sequentially undoes everything processing applied: returns
 quantity to the lot (or deletes the lot, if it was created by this
 document and is now empty), reduces the item card, returns serial numbers
-to available, rolls back linked money operations, rolls back the
-automatic closing of order/project lines. A bulk rollback
-(`mass_rollback`) — over a date range, in reverse chronological order
-(the latest documents are rolled back first, so as not to break the
-integrity of lots that later operations may have already written off
-from).
+to available, restores the reservations the processing consumed (log
+`ms_rsl`), reverses the partner's balance (`sprps.sm_os`, including POS
+"on credit" receipts), deletes the cash companion and auto-calculated
+taxes, rolls back the automatic closing of order/project lines. The "last
+purchase price" (`ms_ops.sm_pr`, `ms_prs`) is deliberately not reverted —
+the previous value isn't stored.
+
+A strict (single-document) rollback is **refused** when it would break
+later history: a receiving or a produced item whose lot has already been
+partly issued; a transfer or discount whose destination lot was already
+drawn from; a correction after which more was issued than possible
+without it; a receiving whose lot would end up below its reservation; a
+document dated in a closed period; an automatic cash companion on its own
+(roll back the source). Any line error cancels the rollback of the whole
+document.
+
+**Single line** (`rollback_single_line`) — allowed only while other
+processed lines remain in the document; the last processed line is
+refused ("roll back the whole document"), because the partner balance,
+the cash companion, taxes and the document total are only undone by
+`rollback_document`.
+
+A bulk rollback (`mass_rollback`, admin only) — over a date range, in
+reverse order of processing (`dt_dk`, `dt_ob`, `nm_zp` descending: the
+latest documents first, so as not to break the integrity of lots that
+later operations may have already written off from). It deliberately runs
+non-strict — it reaches into a closed period and doesn't stop at a stock
+shortage, relying on the order; cash companions are skipped (they go with
+their source); only one bulk rollback runs at a time.
 
 ---
 
@@ -482,11 +526,16 @@ is in the general log (Tools → Events).
 
 ## 11. Control point (Control Hooks)
 
-A pluggable document-check point before/during processing — today only
-one rule is implemented (`ctl_no_sale_below_cost` — forbids selling below
-cost). Architecturally designed as an extensible point for
-client-specific rules (`run_control_hooks`), but a full plugin system for
-a specific customer's needs is not implemented today, only this one hook.
+A pluggable document-check point before processing (`run_control_hooks`,
+rules registered in `sprctl`: `kd_op` → a `ctl_*` function, flag
+`pr_akt`) — today one rule is implemented (`ctl_no_sale_below_cost` —
+forbids selling below cost), registered for expenditure and selling and
+run by POS sales too. **It is off by default** (`pr_akt=0` in the demo
+baseline): selling below cost is a normal business operation, and the
+system's principle is to record rather than forbid; the rule is switched on
+only for a deployment that wants it. Tools → Control shows the registered
+rules read-only. A full plugin system for a specific customer's needs is
+not implemented.
 
 ---
 
@@ -500,23 +549,48 @@ receipt number), daily/period cash reports (`pos_daily_report`/
 `pos_period_register`/`pos_daily_total`). One physical day document can
 contain many receipts — split only at the receipt-number level
 (`pr_1`/`nm_skz`), not at the level of separate `ms_dok` documents.
+A receipt paid to an account goes into a cash companion; a receipt for a
+known customer with no account becomes that customer's debt
+(`sprps.sm_os`). Each line stores its payment account (`ms_opr.nm_ka`,
+empty = on credit), and the day document's `sm_zd` holds the credit total
+— that's how rolling back the day document returns those debts. A POS
+sale takes item, warehouse and cost from the locked lot (not from the
+cart), checks the closed period and a closed warehouse, and runs control
+hooks. Not ported from ordinary selling: reservation release and serial
+number write-off (POS has no order to tie a reservation to, and no serial
+picker).
 
 ---
 
 ## 13. Security and access
 
 - **Authentication** — username/password, the password is stored as a
-  bcrypt hash, compared via `password_verify`.
-- **Session** — a random token, actually written to the DB (sessions
-  table: token → user → 12-hour expiry), not "handed out on trust."
-- **Check on every request** — the server verifies the token's validity
-  before performing any action; without a valid session, nothing is
-  performed except login itself.
-- **What is NOT checked (open item).** The server currently only checks
-  the fact "the user is logged in," not "can this specific user perform
-  this specific action" — role-based permission separation today is only
-  implemented at the UI level (hiding unavailable buttons), without a
-  server-side re-check. This is the next development step, not done yet.
+  bcrypt hash, compared via `password_verify`. Login throttling
+  (`login_throttle()`): 8 failures per username or 30 per IP address within
+  15 minutes close login temporarily. Service accounts `api_*` can't log
+  into the UI.
+- **Session** — a random token, stored in the DB as its sha256 hash
+  (`ms_sessions`), not "handed out on trust." It expires after 2 hours of
+  inactivity (sliding window) and no later than 12 hours after login.
+  Logout deletes the session on the server; a password or level change
+  closes all of the user's sessions; a deleted user (`pr_dl`) loses access
+  at once.
+- **Check on every request** — the API accepts only `POST`; the server
+  verifies the token before performing any action; without a valid session,
+  nothing is performed except login itself (and a few public actions for
+  the login screen).
+- **Permissions are enforced server-side.** After the token: admin-only
+  actions (level 9 — access rights, system settings, bulk rollback, report
+  registry, Special Operations, logs, stock/BOM import), then the rules
+  from the User Access window (`sprset`) and `config.json`: document types
+  (`doc_types.<kd_op>` for processing/rollback/deletion), features
+  (`features.*`), tools (`tools.*`) and menu sections (`menu.*`) — map
+  action → right `ACTION_ACCESS`, check `access_denied()`. Universal
+  reference actions accept only tables registered in `sysfl`; writing to
+  `sprus`/`sprarm`/`sysprn`/`ms_*` is admin only.
+- **Reports** open in a new tab by a separate short-lived pass
+  (`get_report_ticket`, valid 30 minutes) instead of the session token in
+  the URL.
 - **Audit triple** (`pr_us`/`dt_us`/`ch_us`) exists in almost every
   transactional table — who/when/under which login made the change. A
   full audit trail and soft-delete on reference tables are deliberately
@@ -557,10 +631,10 @@ one `case` = one action).
 
 | Domain (file) | What it affects | Key actions |
 |---|---|---|
-| `core.php` | Authentication, the general document list, stock reading, document/cash lines, document search, document number generation, partner history | `authenticate_user_db`, `sql_alldoc`, `get_warehouse_stock`, `add_opr_line`/`update_opr_line`/`delete_opr_line`, `auto_create_cash_operation`, `search_documents`, `get_company_history` |
+| `core.php` | Authentication, sessions, access checks, locking helpers, the general document list, stock reading, document/cash lines, document search, document number generation, partner history | `authenticate_user_db`, `login_throttle`, `get_user_by_token`, `access_denied`, `sql_for_update`/`lock_batches`, `sql_alldoc`, `get_warehouse_stock`, `add_opr_line`/`update_opr_line`/`delete_opr_line`, `auto_create_cash_operation`/`cash_companion_code`, `search_documents`, `get_company_history` |
 | `documents.php` | Processing receiving/expenditure/manufacture documents — the central point where stock actually moves | `process_receiving_doc`, `process_expenditure_doc`, `process_workshop_doc`, `calculate_workshop_cost`, `contdok` (the shared processing entry point) |
 | `rollback.php` | Undoing the effects of processing, one document or in bulk | `rollback_document`, `rollback_line`, `rollback_single_line`, `mass_rollback` (in `assemblies.php`), `restore_consumed_serials` |
-| `correction.php` | Changing the cost of an already-existing lot | `process_correction_doc`, `get_stock_snapshot` |
+| `correction.php` | Stock correction: setting a lot's quantity and cost to "was → became" | `process_correction_doc`, `get_stock_snapshot` |
 | `pos_cash.php` | Cash/bank, retail sale, discount document, order document | `process_cash_doc`, `process_discount_doc`, `process_order_doc`, `pos_sell_items`, `pos_daily_report`/`pos_period_register` |
 | `calc.php` | Receiving pricing: distributing extra charges, currency, rounding | `calc_add_expenses`, `calc_from_dollar`/`calc_to_dollar`, `calc_margin`, `calc_round` |
 | `taxes.php` | Tax engine for expenditure documents | `resolve_tax_rate`, `resolve_line_tax_codes`, `calculate_lines_tax`, `calculate_document_taxes` |
@@ -573,7 +647,7 @@ one `case` = one action).
 | `pricelists.php` | Price lists: copying from a warehouse/another price list, bulk price edits | `pricelist_copy_from_warehouse`, `pricelist_adjust_prices` |
 | `control_hooks.php` | Document control points before processing | `run_control_hooks`, `ctl_no_sale_below_cost` |
 | `import.php` | Bulk import of stock/BOM from Excel/CSV | `import_stock`, `import_bom` |
-| `references.php` | The universal reference-table engine (all 50+ `spr*`, registry in `sysfl` — 52 records) — the same CRUD for any reference table via `syspl`/`sys_field_ref` metadata | `get_reference_data_dynamic`, `add/update/delete_reference_record_dynamic` |
+| `references.php` | The universal reference-table engine (all 50+ `spr*`, registry in `sysfl` — 52 records) — the same CRUD for any reference table via `syspl`/`sys_field_ref` metadata | `get_reference_data_dynamic`, `add/update/delete_reference_record_dynamic`, `ref_table_guard` |
 
 ---
 
@@ -586,8 +660,6 @@ deferred with reasons):
   differs by jurisdiction, needs separate analysis per country/customer.
   The old Delphi system had a "formula → accounts" scheme
   (`SPRCH`+`Infix`+`CTH`) — considered as a future reference, not ported.
-- **Server-side role permission checks** — today only at the UI level
-  (§13).
 - **Full reservation typing** (soft/hard, `tp_rs`) — the DB structure
   exists, working out behavior on reservation conflicts is deferred until
   the full expenditure scenario is implemented.

@@ -96,7 +96,9 @@ export class SerialNumberDialog {
 
     // Клик на колонку удаления
     this.grid.on('cellClick', e => {
-      if (e.col === 'del') this._delete(e.rowIndex);
+      // cellClick отдаёт { column: номер колонки, row: индекс в filteredRows }; _delete ждёт индекс в исходных
+      // rows (A3-04). Колонка «✕» — четвёртая (3).
+      if (e.column === 3) this._delete(this.grid.getProperty('rows', []).indexOf(this.grid.filteredRows[e.row]));
     });
 
     // Del на клавиатуре

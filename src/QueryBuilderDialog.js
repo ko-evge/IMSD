@@ -94,7 +94,7 @@ export class QueryBuilderDialog {
     this._chipAreas = {};
     FIELDS.forEach(field => {
       const section = document.createElement('div');
-      section.style.cssText = 'margin-bottom:10px;border:1px solid var(--border-color);border-radius:6px;padding:10px;background:var(--bg-panel)';
+      section.style.cssText = 'margin-bottom:10px;border:1px solid var(--border-color);border-radius:var(--shape-box, 6px);padding:10px;background:var(--bg-panel)';
 
       // Header: label + Add button
       const hdr = document.createElement('div');
@@ -106,7 +106,7 @@ export class QueryBuilderDialog {
 
       const addBtn = document.createElement('button');
       addBtn.textContent = trs('+ Add');
-      addBtn.style.cssText = 'background:var(--primary-color);color:#fff;border:none;border-radius:4px;padding:3px 10px;font-size:11px;cursor:pointer';
+      addBtn.style.cssText = 'background:var(--primary-color);color:#fff;border:none;border-radius:var(--btn-radius);padding:3px 10px;font-size:11px;cursor:pointer';
       addBtn.onclick = () => this._addValue(field);
 
       hdr.appendChild(title);
@@ -131,7 +131,7 @@ export class QueryBuilderDialog {
 
     // ── Live counter ──
     this._counterEl = document.createElement('div');
-    this._counterEl.style.cssText = 'padding:10px;background:var(--bg-info-subtle);border:1px solid var(--border-info-subtle);border-radius:6px;font-size:14px;font-weight:bold;text-align:center;margin-top:8px';
+    this._counterEl.style.cssText = 'padding:10px;background:var(--bg-info-subtle);border:1px solid var(--border-info-subtle);border-radius:var(--shape-box, 6px);font-size:14px;font-weight:bold;text-align:center;margin-top:8px';
     this._counterEl.textContent = trs('Add filters to see results');
     area.appendChild(this._counterEl);
 
@@ -140,7 +140,7 @@ export class QueryBuilderDialog {
     saveRow.style.cssText = 'margin-top:10px;text-align:right';
     const saveBtn = document.createElement('button');
     saveBtn.textContent = trs('Save Query');
-    saveBtn.style.cssText = 'background:var(--success-color);color:#fff;border:none;border-radius:4px;padding:8px 20px;font-size:13px;cursor:pointer;font-weight:bold';
+    saveBtn.style.cssText = 'background:var(--success-color);color:#fff;border:none;border-radius:var(--btn-radius);padding:8px 20px;font-size:13px;cursor:pointer;font-weight:bold';
     saveBtn.onclick = () => this._onSave();
     saveRow.appendChild(saveBtn);
     area.appendChild(saveRow);

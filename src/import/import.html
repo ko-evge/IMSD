@@ -89,6 +89,8 @@
 
 <script>
 const API = '../server.php';
+// Страница открывается из Tools → Import через openReport(): билет сессии приходит в ?token= (api.js)
+const TOKEN = new URLSearchParams(location.search).get('token') || '';
 let parsedData = [];
 let headers = [];
 let rawLines = [];   // все строки файла как есть, до выбора диапазона
@@ -341,8 +343,9 @@ async function apiCall(action, params) {
   const r = await fetch(API, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action, ...params }),
+    body: JSON.stringify({ action, token: TOKEN, ...params }),
   });
+  if (r.status === 401) return { success: false, error: 'Session expired — reopen the import from Tools' };
   return r.json();
 }
 </script>

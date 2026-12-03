@@ -29,6 +29,15 @@ header opens a filter for that column.
 
 Double-clicking a row does the same as **Open**.
 
+When creating a document with **New**, the number is either filled in
+automatically by the operation's counter (and can't be edited) or typed
+in by hand. A document of the same type with the same number and the same
+date can't be created twice — the system replies "Document already
+exists"; change the number or the date. If you aren't allowed to work
+with a document type (see [User Access](19_tools_user_access.md)), the
+system refuses to create, delete, process or roll back such documents
+with "Access to this document type is denied".
+
 ---
 
 # Receiving
@@ -61,7 +70,7 @@ amount, note.
 | **Close** | Close the form |
 
 Before processing, lines can be changed freely. After processing — the
-document can only be changed via rollback.
+document can only be changed via rollback. Quantities on lines can't be negative.
 
 ---
 

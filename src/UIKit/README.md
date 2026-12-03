@@ -2,6 +2,10 @@
 
 Pure JavaScript UI component library. No dependencies, no frameworks.
 
+The component set and behaviour were specified with reference to the
+ActiveWidgets library; UIKit is an independent implementation and contains
+no ActiveWidgets code.
+
 Part of the [Olevsoft](https://olevsoft.com) toolset — used in production by
 [IMS2](https://github.com/ko-evge/ims2), a warehouse management system
 ([live demo](https://demo.olevsoft.com), login `admin` / `USR`).

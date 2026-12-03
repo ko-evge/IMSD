@@ -15,6 +15,7 @@ import { apiPost }    from './docUtils.js';
 import { openReport } from './api.js';
 import { appState }   from './state.js';
 import { trs } from './i18n.js';
+import { localToday, esc } from './docUtils.js';
 
 export class PosDialog {
   constructor() {
@@ -134,7 +135,7 @@ export class PosDialog {
     // таблица на свои панели даёт внутри каждой независимое выравнивание.
     // Токены темы, не хардкод — иначе панель остаётся светлой в тёмных темах
     // (инлайн-стиль ничем из CSS темы не перебить).
-    const PANEL_STYLE = 'border:1px solid var(--border-color);border-radius:6px;background:var(--bg-panel);padding:8px;';
+    const PANEL_STYLE = 'border:1px solid var(--border-color);border-radius:var(--shape-box, 6px);background:var(--bg-panel);padding:8px;';
     // Единый размер для всех кнопок диалога (UIKit по умолчанию даёт
     // разную высоту в зависимости от контекста — здесь фиксируем одну).
     const BTN_STYLE = 'height:30px;padding:0 14px;font-size:13px;box-sizing:border-box;';
@@ -187,7 +188,8 @@ export class PosDialog {
     ]);
     this._resultGrid.element.style.flex = '1';
     this._resultGrid.element.style.minHeight = '120px';
-    this._resultGrid.on('rowdblclick', ({ row }) => this._addToCart(row));
+    // payload rowDoubleClick = { event, row: индекс в filteredRows } — не объект строки, поэтому берём текущую запись (A3-03)
+    this._resultGrid.on('rowDoubleClick', () => { const rec = this._resultGrid.getCurrentRecord(); if (rec) this._addToCart(rec); });
     this._resultGrid.on('rowselect', async ({ row }) => {
       this._priceEl.setValue((await this._resolvePrice(row)).toFixed(2));
     });
@@ -380,7 +382,7 @@ export class PosDialog {
 
     if (this._discountList) {
       try {
-        const dr = await apiPost('pos_get_discount_price', { kd_ds: this._discountList, dt_dk: new Date().toISOString().slice(0, 10) });
+        const dr = await apiPost('pos_get_discount_price', { kd_ds: this._discountList, dt_dk: localToday() });
         if (dr.success && dr.found) price = price * (1 - dr.percent / 100);
       } catch (e) { /* fallback to whatever price already resolved */ }
     }
@@ -467,7 +469,7 @@ export class PosDialog {
     const row = document.createElement('div');
     row.style.cssText = `display:flex;justify-content:space-between;font-size:${bold ? '15px' : '13px'};`
       + (bold ? 'font-weight:bold;color:var(--primary-color);border-top:1px solid var(--border-color);padding-top:4px;margin-top:2px;' : 'color:var(--text-secondary);');
-    row.innerHTML = `<span>${label}</span><span>${value.toFixed(2)}</span>`;
+    row.innerHTML = `<span>${esc(label)}</span><span>${value.toFixed(2)}</span>`;
     return row;
   }
 
@@ -492,7 +494,7 @@ export class PosDialog {
     try {
       const r = await apiPost('pos_preview_tax', {
         items: this._cart.map(it => ({ kd_tg: it.kd_tg, kol_op: it.kol_op, sm_op: it.sm_op })),
-        dt_dk: new Date().toISOString().slice(0, 10),
+        dt_dk: localToday(),
       });
       if (r.success) {
         this._taxTotal    = r.tax_total;
@@ -510,6 +512,9 @@ export class PosDialog {
   }
 
   async _doSell() {
+    // Пока предыдущая продажа не завершилась (сервер ещё отвечает), новую не начинаем: корзина
+    // очищается только после ответа, и повторное подтверждение продавало её второй раз (F-12).
+    if (this._selling) return;
     if (!this._cart.length) { ui.Dialog.alert(trs('POS'), trs('Cart is empty')); return; }
     if (!this._requireParams()) return;
     const lines = this._cart
@@ -524,11 +529,13 @@ export class PosDialog {
         .replace('{total}', (this._grandTotal || this._total).toFixed(2))
         .replace('{lines}', lines),
       async () => {
+        if (this._selling) return;
+        this._selling = true;
         try {
           const r = await apiPost('pos_sell', {
             items:   this._cart,
             user_id: appState.user?.user_id ?? 1,
-            dt_dk:   new Date().toISOString().slice(0, 10),
+            dt_dk:   localToday(),
             nm_ka:   this._account,
           });
           if (r.success) {
@@ -541,6 +548,7 @@ export class PosDialog {
             this._refreshCart();
 
             const dlg = new ui.Dialog(trs('Sale complete'));
+            ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
             dlg.setWidth('340px');
             const body = document.createElement('div');
             body.style.cssText = 'padding:14px;font-size:13px;line-height:1.6';
@@ -560,6 +568,8 @@ export class PosDialog {
           }
         } catch (e) {
           ui.Dialog.alert(trs('Sale error'), e.message);
+        } finally {
+          this._selling = false;
         }
       }
     );
@@ -572,12 +582,13 @@ export class PosDialog {
   // (window.open(url, '_blank')), не рисуется вручную в JS.
   async _showDailyReport() {
     const dlg = new ui.Dialog(trs('Sales Register'));
+    ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     dlg.setWidth('320px');
 
     const body = document.createElement('div');
     body.style.cssText = 'display:flex;flex-direction:column;gap:12px;padding:14px';
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localToday();
     const mkDate = (labelText, value) => {
       const wrap = document.createElement('div');
       wrap.style.cssText = 'display:flex;flex-direction:column;gap:1px';

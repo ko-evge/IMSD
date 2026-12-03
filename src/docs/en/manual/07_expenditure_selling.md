@@ -36,7 +36,9 @@ button opens a list of lots for the source warehouse, with filters (search
 by name/part #, a "Full" mode showing the whole warehouse). Free entry of
 "an item that isn't there" is not allowed — you can't write off more than
 what's in stock (the quantity check is mandatory both on the client and
-during processing).
+during processing). The quantity can't be negative either ("Quantity must not
+be negative") — goods coming back from a customer are recorded with a
+Receiving document with a return operation.
 
 The `Order` button — shipping against an open order line: the list is
 restricted to items the order is waiting on, and after processing it
@@ -114,8 +116,8 @@ different documents in the period).
 ## Payment: automatic cash-entry creation
 
 If a cash account is specified in the header, a twin cash document is
-automatically created (or appended to) during processing (same number and
-date) for the document's total — the money is considered received right
+automatically created during processing (same date, its own number
+starting with `G-`, see [Cash/Bank](06_cash_bank.md)) for the document's total — the money is considered received right
 away, with no separate "record payment" step. In this case the
 counterparty's balance **is not adjusted** — since payment is recorded
 immediately, no debt is created.

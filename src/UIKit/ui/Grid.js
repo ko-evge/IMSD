@@ -28,6 +28,7 @@
  */
 
 import { Base } from '../core/Base.js';
+import { t } from '../core/i18n.js';
 
 export class Grid extends Base {
   constructor() {
@@ -63,7 +64,7 @@ export class Grid extends Base {
     this.setProperty('virtual', false);
     this.setProperty('rowHeight', 16);
     this.virtualScroller = null;
-    this.currentRow = -1;
+    this._curFiltered = -1;   // позиция текущей строки в filteredRows (см. геттер currentRow)
     this.currentColumn = -1;
     this.scrollLeft = 0;
     this.scrollTop = 0;
@@ -259,6 +260,33 @@ export class Grid extends Base {
   }
 
   /**
+   * Текущая строка как индекс в ИСХОДНОМ массиве rows (тот, что передан в setRows).
+   *
+   * Внутри грид хранит позицию в filteredRows (после фильтра/поиска/сортировки), но
+   * вызывающий код везде делает `this.lines[grid.currentRow]` по СВОЕМУ массиву в
+   * исходном порядке. Раньше отдавался индекс в filteredRows, и после сортировки
+   * кликом по заголовку Edit/Delete/выбор партии срабатывали на чужой строке
+   * (аудит 2026-10-03, U-01/F-02). Объекты строк в filteredRows — те же ссылки, что
+   * в rows, поэтому перевод индекса однозначен. -1 — строка не выбрана или скрыта
+   * текущим фильтром.
+   */
+  get currentRow() {
+    const rec = this.filteredRows?.[this._curFiltered];
+    if (!rec) return -1;
+    return this.getProperty('rows', []).indexOf(rec);
+  }
+
+  set currentRow(idx) {
+    const rec = idx >= 0 ? this.getProperty('rows', [])[idx] : null;
+    this._curFiltered = rec ? (this.filteredRows || []).indexOf(rec) : -1;
+  }
+
+  /** Запись текущей строки (удобнее, чем индексировать свой массив). */
+  getCurrentRecord() {
+    return this.filteredRows?.[this._curFiltered] ?? null;
+  }
+
+  /**
    * Единый конвейер данных: rows → колоночные фильтры → текстовый поиск → сортировка.
    *
    * Раньше applyFilters/applyFilter/applySort были независимыми и каждый
@@ -271,6 +299,10 @@ export class Grid extends Base {
     const rows = this.getProperty('rows', []);
     const filters = this.getProperty('filters', {});
     const filterText = String(this.getProperty('filterText', '') ?? '').toLowerCase();
+
+    // Текущая запись переживает фильтр/сортировку: индекс в filteredRows после
+    // перестройки другой, а подсветка и currentRow должны остаться на той же записи.
+    const prevRec = this.filteredRows?.[this._curFiltered];
 
     let result = rows;
 
@@ -307,6 +339,8 @@ export class Grid extends Base {
       this.filteredRows.sort((a, b) => this._compare(a[sortBy], b[sortBy], sortOrder));
     }
 
+    this._curFiltered = prevRec ? this.filteredRows.indexOf(prevRec) : -1;
+
     // После фильтрации текущая страница может оказаться за пределами данных
     const pageSize = this.getProperty('pageSize', 50);
     const totalPages = Math.max(1, Math.ceil(this.filteredRows.length / pageSize));
@@ -331,9 +365,19 @@ export class Grid extends Base {
       return order === 'asc' ? aVal - bVal : bVal - aVal;
     }
 
-    const aStr = String(aVal).toLowerCase();
-    const bStr = String(bVal).toLowerCase();
-    return order === 'asc' ? aStr.localeCompare(bStr) : bStr.localeCompare(aStr);
+    // DECIMAL из PDO приходит строкой ("100.00", "9.00"): текстовое сравнение ставило
+    // «100.00» раньше «9.00» (аудит 2026-10-03, U-09). Если обе стороны — числа в
+    // виде строк/чисел, сравниваем как числа.
+    const NUM = /^-?\d+(\.\d+)?$/;
+    const aS = String(aVal).trim(), bS = String(bVal).trim();
+    if (NUM.test(aS) && NUM.test(bS)) {
+      const d = parseFloat(aS) - parseFloat(bS);
+      return order === 'asc' ? d : -d;
+    }
+
+    // Остальное — по тексту, «натурально» (код A9 раньше A10), без учёта регистра
+    const cmp = aS.localeCompare(bS, undefined, { numeric: true, sensitivity: 'base' });
+    return order === 'asc' ? cmp : -cmp;
   }
 
   /** @deprecated прямой вызов не нужен — конвейер запускается из addFilter/removeFilter */
@@ -385,6 +429,11 @@ export class Grid extends Base {
    */
   setRows(rows) {
     this.setProperty('rows', rows);
+    // Выбранные строки, которых нет в новых данных, выбранными быть перестают
+    if (this.selectedRows.length) {
+      const keep = new Set(rows);
+      this.selectedRows = this.selectedRows.filter(r => keep.has(r));
+    }
     return this._rebuild();
   }
 
@@ -556,6 +605,11 @@ export class Grid extends Base {
    * Render grid
    */
   render() {
+    // Перерисовка пересоздаёт заголовки — попап фильтра остался бы висеть без кнопки-владельца
+    this._closeFilterPopup?.();
+    // Позиция на странице пересчитывается заново: renderGridRow() выставит её для текущей записи,
+    // если та видна. Иначе стрелки шли бы от старой позиции, а подсветки не было (аудит A3-08)
+    this.focusedRow = -1;
     if (!this.element) return;
     if (this._renderSuspended()) return;
 
@@ -580,7 +634,7 @@ export class Grid extends Base {
       const searchInput = document.createElement('input');
       searchInput.className = 'ui-grid-search';
       searchInput.type = 'text';
-      searchInput.placeholder = 'Search… (Enter)';
+      searchInput.placeholder = t('Search… (Enter)');
       searchInput.value = this.getProperty('filterText', '');
       // Явно называем, по каким колонкам ищет (см. _rebuild()) — поиск идёт
       // только по headers[].key, не по всем полям строки, и без подсказки
@@ -600,7 +654,7 @@ export class Grid extends Base {
       // ui-button — переиспользуем настоящий стиль кнопок приложения (цвет/hover/active),
       // ui-grid-search-clear — только под подгонку размера в строке поиска.
       clearBtn.className = 'ui-button ui-grid-search-clear';
-      clearBtn.textContent = 'Clear';
+      clearBtn.textContent = t('Clear');
       clearBtn.addEventListener('click', () => this.setFilter(''));
 
       searchWrap.append(searchInput, clearBtn);
@@ -633,15 +687,20 @@ export class Grid extends Base {
         checkbox.addEventListener('change', (e) => {
           // Синхронизируем и DOM, и selectedRows — раньше менялся только CSS-класс,
           // и getSelectedRows() после "выбрать всё" возвращал пустой массив
+          // «Выбрать всё» действует на строки ТЕКУЩЕЙ страницы и не трогает выбор на
+          // других (раньше selectedRows заменялся целиком, и выбор на прошлых страницах
+          // терялся — U-10).
           const trs = this.element.querySelectorAll('tbody tr.ui-grid-row');
-          this.selectedRows = [];
           trs.forEach(tr => {
             tr.classList.toggle('selected', e.target.checked);
             const cb = tr.querySelector('input[type="checkbox"]');
             if (cb) cb.checked = e.target.checked;
+            const row = this.filteredRows[parseInt(tr.dataset.rowIndex, 10)];
+            if (!row) return;
             if (e.target.checked) {
-              const row = this.filteredRows[parseInt(tr.dataset.rowIndex, 10)];
-              if (row) this.selectedRows.push(row);
+              if (!this.selectedRows.includes(row)) this.selectedRows.push(row);
+            } else {
+              this.selectedRows = this.selectedRows.filter(r => r !== row);
             }
           });
           this.emit('selectionchange', { selected: this.selectedRows });
@@ -854,7 +913,7 @@ export class Grid extends Base {
 
       const prevBtn = document.createElement('button');
       prevBtn.className = 'ui-grid-page-btn';
-      prevBtn.textContent = '← Prev';
+      prevBtn.textContent = t('← Prev');
       prevBtn.disabled = currentPage === 1;
       prevBtn.addEventListener('click', () => {
         if (currentPage > 1) {
@@ -865,11 +924,11 @@ export class Grid extends Base {
 
       const info = document.createElement('span');
       info.className = 'ui-grid-page-info';
-      info.textContent = `Page ${currentPage} of ${totalPages}`;
+      info.textContent = t('Page {page} of {total}').replace('{page}', currentPage).replace('{total}', totalPages);
 
       const nextBtn = document.createElement('button');
       nextBtn.className = 'ui-grid-page-btn';
-      nextBtn.textContent = 'Next →';
+      nextBtn.textContent = t('Next →');
       nextBtn.disabled = currentPage === totalPages;
       nextBtn.addEventListener('click', () => {
         if (currentPage < totalPages) {
@@ -903,7 +962,7 @@ export class Grid extends Base {
     const input = document.createElement('input');
     input.type = 'text';
     input.className = 'ui-grid-edit-input';
-    input.value = value || '';
+    input.value = value ?? '';
 
     const originalContent = td.innerHTML;
     td.innerHTML = '';
@@ -913,36 +972,42 @@ export class Grid extends Base {
     input.focus();
     input.select();
 
-    this.editingCell = { td, input, rowData, columnKey, rowIndex, originalContent };
-
-    const saveEdit = () => {
-      const newValue = input.value;
-      rowData[columnKey] = newValue;
-      // Перерисовываем ячейку тем же кодом, что и renderGridRow (_fillCell):
-      // форматтер колонки применяется заново, а сырой ввод не попадает в innerHTML
-      // (раньше td.innerHTML = newValue — HTML из ввода исполнялся, форматтер терялся)
-      const header = this.getProperty('headers', []).find(h => h.key === columnKey) || { key: columnKey };
-      td.innerHTML = '';
-      this._fillCell(td, header, rowData);
-      td.classList.remove('editing');
+    // finish(true) — сохранить, finish(false) — отменить. Сработать может только ОДИН раз:
+    // удаление <input> из DOM (td.innerHTML = '') синхронно вызывает blur, а blur раньше
+    // снова запускал saveEdit — celledit приходил дважды, а после Escape значение всё равно
+    // сохранялось (blur от удаления поля) (аудит 2026-10-03, U-18).
+    let done = false;
+    const finish = (save) => {
+      if (done) return;
+      done = true;
       this.editingCell = null;
-      this.emit('celledit', { row: rowData, column: columnKey, value: newValue, rowIndex });
+      if (save) {
+        const newValue = input.value;
+        rowData[columnKey] = newValue;
+        // Перерисовываем ячейку тем же кодом, что и renderGridRow (_fillCell):
+        // форматтер колонки применяется заново, а сырой ввод не попадает в innerHTML
+        // (раньше td.innerHTML = newValue — HTML из ввода исполнялся, форматтер терялся)
+        const header = this.getProperty('headers', []).find(h => h.key === columnKey) || { key: columnKey };
+        td.innerHTML = '';
+        this._fillCell(td, header, rowData);
+        td.classList.remove('editing');
+        this.emit('celledit', { row: rowData, column: columnKey, value: newValue, rowIndex });
+      } else {
+        td.innerHTML = originalContent;
+        td.classList.remove('editing');
+      }
     };
 
-    const cancelEdit = () => {
-      td.innerHTML = originalContent;
-      td.classList.remove('editing');
-      this.editingCell = null;
-    };
+    this.editingCell = { td, input, rowData, columnKey, rowIndex, originalContent, finish };
 
-    input.addEventListener('blur', saveEdit);
+    input.addEventListener('blur', () => finish(true));
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        saveEdit();
+        finish(true);
       } else if (e.key === 'Escape') {
         e.preventDefault();
-        cancelEdit();
+        finish(false);
       }
     });
   }
@@ -951,12 +1016,7 @@ export class Grid extends Base {
    * Cancel current edit
    */
   cancelEdit() {
-    if (this.editingCell) {
-      const { td, originalContent } = this.editingCell;
-      td.innerHTML = originalContent;
-      td.classList.remove('editing');
-      this.editingCell = null;
-    }
+    if (this.editingCell) this.editingCell.finish(false);
   }
 
   /**
@@ -964,6 +1024,9 @@ export class Grid extends Base {
    */
   handleKeydown(e, tbody) {
     if (!tbody) return;
+    // Клавиши из поля inline-редактирования — его собственные (Enter сохранить, Esc отмена);
+    // всплывая сюда, Enter запускал бы редактирование ячейки заново.
+    if (e.target?.classList?.contains('ui-grid-edit-input')) return;
 
     const rows = tbody.querySelectorAll('tr');
     if (rows.length === 0) return;
@@ -1020,12 +1083,16 @@ export class Grid extends Base {
           const row = rows[this.focusedRow];
           const headersEnter = this.getProperty('headers', []);
           const cells = row.querySelectorAll('td');
-          const hasEditableCol = cells[this.focusedCol] &&
-            this.editableColumns[headersEnter[this.focusedCol - 1]?.key];
+          // Колонка чекбокса сдвигает индекс ячейки относительно заголовков только в multiSelect
+          const colOffset = this.getProperty('multiSelect') ? 1 : 0;
+          // Редактирование включено только при setEditable(true) — как в renderGridRow
+          const hasEditableCol = this.getProperty('editable') && cells[this.focusedCol] &&
+            this.editableColumns[headersEnter[this.focusedCol - colOffset]?.key];
 
           if (hasEditableCol) {
-            // Есть редактируемая колонка — запускаем inline-редактирование
-            cells[this.focusedCol].click();
+            // Есть редактируемая колонка — запускаем inline-редактирование. Оно висит на
+            // dblclick; раньше здесь стоял click(), который редактирование не запускал (U-11)
+            cells[this.focusedCol].dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
           } else {
             // Нет редактируемых колонок (справочник) — Enter = подтверждение выбора строки.
             // Индекс данных — из data-row-index: при фильтре/сортировке/пагинации
@@ -1037,7 +1104,10 @@ export class Grid extends Base {
             }
           }
         }
-        handled = true;
+        // Если запустилось редактирование — фокус на таблицу НЕ возвращаем: он ушёл бы с
+        // поля ввода, blur тут же сохранил бы пустую правку и закрыл редактор (поэтому
+        // Enter на ячейке раньше «не работал»).
+        handled = !this.editingCell;
         break;
 
       case 'Home':
@@ -1066,12 +1136,13 @@ export class Grid extends Base {
    * Focus a row
    */
   focusRow(rows) {
-    // currentRow — всегда индекс в filteredRows (data-row-index), как и при клике мышью.
+    // _curFiltered — всегда индекс в filteredRows (data-row-index), как и при клике мышью;
+    // наружу currentRow отдаёт его пересчитанным в индекс исходного rows (см. геттер).
     // Раньше сюда писался focusedRow (позиция на видимой странице): на странице 2
     // стрелки давали currentRow=0..49 вместо 50..99, и вызывающий код
     // (this._lines[grid.currentRow]) получал чужую строку.
     const focusedTr = rows[this.focusedRow];
-    this.currentRow = focusedTr ? parseInt(focusedTr.dataset?.rowIndex ?? '-1', 10) : -1;
+    this._curFiltered = focusedTr ? parseInt(focusedTr.dataset?.rowIndex ?? '-1', 10) : -1;
 
     const highlight = this.getProperty('highlightRow', true);
     rows.forEach((row, idx) => {
@@ -1139,14 +1210,15 @@ export class Grid extends Base {
       } else if (typeof formatted === 'string') {
         td.innerHTML = formatted;
       } else {
-        td.textContent = formatted || '';
+        td.textContent = formatted ?? '';
       }
     } else {
-      if (value && typeof value === 'string' && (value.includes('<') || value.includes('\n'))) {
-        td.innerHTML = value.replace(/\n/g, '<br>');
-      } else {
-        td.textContent = value || '';
-      }
+      // Значение — ТЕКСТ, не разметка: раньше строка с «<» вставлялась как innerHTML, и
+      // название «A<B» ломало ячейку, а данные из БД исполнялись как HTML (U-08). Нужна
+      // разметка — задавайте formatter. Переводы строк показываем через CSS, без <br>.
+      // И «||» превращал число 0 в пустую ячейку — теперь только null/undefined пустые.
+      td.textContent = value ?? '';
+      if (typeof value === 'string' && value.includes('\n')) td.style.whiteSpace = 'pre-line';
     }
     return formatter;
   }
@@ -1164,6 +1236,12 @@ export class Grid extends Base {
       const tdCheck = document.createElement('td');
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
+      // Строка уже выбрана (смена страницы, сортировка, setRows) — показываем это: раньше
+      // галочки пропадали, а selectedRows их помнил (U-10)
+      if (this.selectedRows.includes(rowData)) {
+        checkbox.checked = true;
+        tr.classList.add('selected');
+      }
       checkbox.addEventListener('change', (e) => {
         if (e.target.checked) {
           tr.classList.add('selected');
@@ -1223,9 +1301,9 @@ export class Grid extends Base {
         }
 
         // Update current cell
-        const prevRow = this.currentRow;
+        const prevRow = this._curFiltered;
         const prevCol = this.currentColumn;
-        this.currentRow = absoluteIdx;
+        this._curFiltered = absoluteIdx;
         this.currentColumn = colIdx;
 
         // Update row indicators (arrow)
@@ -1243,7 +1321,7 @@ export class Grid extends Base {
         this.focusRow(Array.from(this.tbody.querySelectorAll('tr')));
 
         // Emit state change events
-        if (prevRow !== this.currentRow) {
+        if (prevRow !== this._curFiltered) {
           this.emit('currentRowChanged', { row: this.currentRow });
         }
         if (prevCol !== this.currentColumn && colIdx >= 0) {
@@ -1268,6 +1346,12 @@ export class Grid extends Base {
     tr.addEventListener('mouseleave', () => {
       tr.classList.remove('hover');
     });
+
+    // Текущая запись пережила сортировку/фильтр/смену страницы — подсвечиваем её (A3-08)
+    if (absoluteIdx === this._curFiltered) {
+      this.focusedRow = visibleIdx;
+      if (this.getProperty('highlightRow', true)) tr.classList.add('current-row');
+    }
 
     tbody.appendChild(tr);
   }
@@ -1320,8 +1404,7 @@ export class Grid extends Base {
    */
   showFilterPopup(columnKey, triggerBtn) {
     // Закрываем предыдущий попап — только один фильтр активен одновременно
-    const existing = document.querySelector('.ui-grid-filter-popup');
-    if (existing) existing.remove();
+    this._closeFilterPopup();
 
     const filters = this.getProperty('filters', {});
     const currentFilter = filters[columnKey];
@@ -1339,21 +1422,21 @@ export class Grid extends Base {
 
     // Operator select
     const operatorLabel = document.createElement('label');
-    operatorLabel.textContent = 'Condition:';
+    operatorLabel.textContent = t('Condition:');
     operatorLabel.className = 'ui-grid-filter-label';
 
     const operatorSelect = document.createElement('select');
     operatorSelect.className = 'ui-grid-filter-operator';
     operatorSelect.innerHTML = `
-      <option value="equals">Equals</option>
-      <option value="contains">Contains</option>
-      <option value="startsWith">Starts with</option>
-      <option value="endsWith">Ends with</option>
-      <option value=">">Greater than</option>
-      <option value="<">Less than</option>
-      <option value=">=">Greater or equal</option>
-      <option value="<=">Less or equal</option>
-      <option value="between">Between</option>
+      <option value="equals">${t('Equals')}</option>
+      <option value="contains">${t('Contains')}</option>
+      <option value="startsWith">${t('Starts with')}</option>
+      <option value="endsWith">${t('Ends with')}</option>
+      <option value=">">${t('Greater than')}</option>
+      <option value="<">${t('Less than')}</option>
+      <option value=">=">${t('Greater or equal')}</option>
+      <option value="<=">${t('Less or equal')}</option>
+      <option value="between">${t('Between')}</option>
     `;
     operatorSelect.value = currentFilter?.operator || 'contains';
 
@@ -1365,13 +1448,13 @@ export class Grid extends Base {
 
     // Value input
     const valueLabel = document.createElement('label');
-    valueLabel.textContent = 'Value:';
+    valueLabel.textContent = t('Value:');
     valueLabel.className = 'ui-grid-filter-label';
 
     const valueInput = document.createElement('input');
     valueInput.className = 'ui-grid-filter-value';
     valueInput.type = 'text';
-    valueInput.placeholder = 'Enter value';
+    valueInput.placeholder = t('Enter value');
     valueInput.value = currentFilter?.value || '';
 
     const valueContainer = document.createElement('div');
@@ -1384,7 +1467,7 @@ export class Grid extends Base {
     const valueToInput = document.createElement('input');
     valueToInput.className = 'ui-grid-filter-value-to';
     valueToInput.type = 'text';
-    valueToInput.placeholder = 'To value';
+    valueToInput.placeholder = t('To value');
     valueToInput.value = currentFilter?.valueTo || '';
     valueToInput.style.display = operatorSelect.value === 'between' ? 'block' : 'none';
 
@@ -1403,7 +1486,7 @@ export class Grid extends Base {
     btnContainer.className = 'ui-grid-filter-buttons';
 
     const applyBtn = document.createElement('button');
-    applyBtn.textContent = 'Apply';
+    applyBtn.textContent = t('Apply');
     applyBtn.className = 'ui-grid-filter-apply';
 
     applyBtn.addEventListener('click', () => {
@@ -1414,16 +1497,16 @@ export class Grid extends Base {
       if (value) {
         this.addFilter(columnKey, operator, value, valueTo);
       }
-      popup.remove();
+      this._closeFilterPopup();
     });
 
     const clearBtn = document.createElement('button');
-    clearBtn.textContent = 'Clear';
+    clearBtn.textContent = t('Clear');
     clearBtn.className = 'ui-grid-filter-clear';
 
     clearBtn.addEventListener('click', () => {
       this.removeFilter(columnKey);
-      popup.remove();
+      this._closeFilterPopup();
     });
 
     const closeBtn = document.createElement('button');
@@ -1431,7 +1514,7 @@ export class Grid extends Base {
     closeBtn.className = 'ui-grid-filter-close';
 
     closeBtn.addEventListener('click', () => {
-      popup.remove();
+      this._closeFilterPopup();
     });
 
     btnContainer.appendChild(applyBtn);
@@ -1445,15 +1528,36 @@ export class Grid extends Base {
     popup.style.top = (rect.bottom + 5) + 'px';
     popup.style.left = rect.left + 'px';
 
-    // Close on outside click
+    // Close on outside click. Слушатель запоминаем и снимаем вместе с попапом ВО ВСЕХ путях
+    // закрытия (раньше он оставался на document до следующего клика снаружи, а попап в body
+    // переживал закрытие диалога и перерисовку грида; аудит 2026-10-03, U-12).
+    this._filterPopup = popup;
+    // Esc закрывает только попап, а не весь диалог: слушатель в фазе перехвата идёт раньше Dialog (A3-06)
+    this._filterPopupKey = (e) => {
+      if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); this._closeFilterPopup(); }
+    };
+    window.addEventListener('keydown', this._filterPopupKey, true);
+    this._filterPopupOutside = (e) => {
+      if (!popup.contains(e.target) && e.target !== triggerBtn) this._closeFilterPopup();
+    };
     setTimeout(() => {
-      document.addEventListener('click', function closePopup(e) {
-        if (!popup.contains(e.target) && e.target !== triggerBtn) {
-          popup.remove();
-          document.removeEventListener('click', closePopup);
-        }
-      });
+      if (this._filterPopup === popup) document.addEventListener('click', this._filterPopupOutside);
     }, 0);
+  }
+
+  /** Закрыть попап колоночного фильтра и снять его обработчик клика снаружи. */
+  _closeFilterPopup() {
+    if (this._filterPopupOutside) document.removeEventListener('click', this._filterPopupOutside);
+    this._filterPopupOutside = null;
+    if (this._filterPopupKey) window.removeEventListener('keydown', this._filterPopupKey, true);
+    this._filterPopupKey = null;
+    if (this._filterPopup) this._filterPopup.remove();
+    this._filterPopup = null;
+  }
+
+  destroy() {
+    this._closeFilterPopup();
+    return super.destroy();
   }
 }
 

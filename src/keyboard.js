@@ -10,6 +10,8 @@
  * Устанавливается один раз в init(), слушает на document.
  */
 
+import { Dialog } from './UIKit/index.js';
+
 export function setupKeyboard() {
   document.addEventListener('keydown', e => {
     const focused = document.activeElement;
@@ -23,8 +25,10 @@ export function setupKeyboard() {
     // а поднимать z-index верхнего меню выше стека диалогов сочли слишком
     // рискованной правкой ради одной кнопки.
     if (/^F[1-9]$/.test(e.key) && e.key !== 'F1') {
-      const activeDialog = document.querySelector('.ui-dialog-wrapper[style*="display"]');
-      const dialogOpen   = activeDialog && activeDialog.style.display !== 'none';
+      // Источник правды — стек диалогов UIKit. Раньше смотрели на ПЕРВЫЙ .ui-dialog-wrapper в DOM:
+      // скрытые диалоги не удаляются, первым всегда был скрытый (например, окно входа) и «открытого
+      // диалога» не находилось — F2 открывал «Документы» поверх диалога без своих F-клавиш (U-02).
+      const dialogOpen   = Dialog.hasOpen();
       const menuScreen   = document.getElementById('menuScreen');
       const menuVisible  = menuScreen && menuScreen.style.display !== 'none';
       if (!dialogOpen && menuVisible) {
@@ -32,7 +36,8 @@ export function setupKeyboard() {
         // сдвигается, если acs() скрыл какую-то кнопку для роли без прав,
         // а F-клавиши на клавиатуре физической не двигаются вместе с ней.
         const btn = document.querySelector(`.menu-button-bar button[data-fkey="${e.key}"]`);
-        if (btn) { btn.click(); e.preventDefault(); return; }
+        // скрытая правами кнопка (shell.js:refreshMenuAccess) недоступна и по F-клавише
+        if (btn && btn.style.display !== 'none') { btn.click(); e.preventDefault(); return; }
       }
     }
 

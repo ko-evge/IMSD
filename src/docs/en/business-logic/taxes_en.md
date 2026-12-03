@@ -12,7 +12,7 @@ automatically.
 | Document type | How tax is determined |
 |---|---|
 | **Receiving** | Entered **manually** by the operator in the document's extra sums (Charges → Taxes), taken as-is from the supplier's invoice. The system never calculates or validates it. |
-| **Expenditure / Sale** | Calculated **automatically** when the document is processed. The operator enters nothing. |
+| **Expenditure / Sale** | Calculated **automatically** when the document is processed. The operator enters nothing. Rolling the document back removes the calculated tax; re-processing calculates it afresh (no doubling). |
 
 **Why**: the tax amount on a receiving document is whatever the supplier
 billed — it must not be changed, even if it "looks wrong" (accountants have

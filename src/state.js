@@ -28,7 +28,6 @@ export const appState = {
   documents:        [],     // кэш последнего get_alldoc — синхронизируется с гридом
   refData:          [],     // временный кэш справочника (legacy createSimpleReferenceDialog)
   activeSection:    'home', // текущий раздел меню — для подсветки активной кнопки
-  breadcrumb:       [],     // путь навигации [{label, action}]
 };
 
 // Ссылки на DOM/UIKit объекты, создаются в init() и переиспользуются везде.

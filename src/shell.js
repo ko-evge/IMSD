@@ -3,10 +3,8 @@
  *
  * Отвечает за:
  *  - Экран до логина (градиент + кнопка Access)
- *  - Рабочий экран после логина (панель меню F1–F9 + breadcrumb + область контента)
+ *  - Рабочий экран после логина (панель меню F1–F9 + область контента)
  *  - Переключение видимости между экранами
- *  - Breadcrumb-навигацию
- *  - Подсветку активной кнопки меню
  *
  * Все действия кнопок меню приходят снаружи через объект actions —
  * это позволяет shell.js не знать о documents.js, directory.js и т.д.,
@@ -19,6 +17,7 @@ import { trs } from './i18n.js';
 import { getVersion } from './version.js';
 import { THEMES, getTheme, setTheme } from './theme.js';
 import { DENSITIES, getDensity, setDensity } from './density.js';
+import { SHAPES, getShape, setShape } from './shape.js';
 import { LANGUAGES, getLanguage, setLanguage } from './i18n.js';
 import { apiCall } from './api.js';
 
@@ -73,7 +72,7 @@ export async function createMenuScreen(actions) {
     userText.textContent = trs('User: —');
 
     const logoutBtn = new ui.Button(trs('Logout'), actions.logout);
-    logoutBtn.element.style.cssText = 'padding:5px 10px;background:rgba(255,255,255,0.3);color:white;border:none;border-radius:3px;cursor:pointer;margin-left:10px';
+    logoutBtn.element.classList.add('menu-logout-btn');
 
     const versionText = document.createElement('span');
     versionText.id = 'versionBadge';
@@ -97,7 +96,6 @@ export async function createMenuScreen(actions) {
   const menuButtonsContainer = document.createElement('div');
   menuButtonsContainer.className = 'menu-button-bar';
 
-  const { acs } = await import('./access.js');
 
   const menuButtons = [
     // trs('key') — заготовка под перевод интерфейса (см. i18n.js), пока
@@ -114,9 +112,12 @@ export async function createMenuScreen(actions) {
     { label: trs('Directory'),     action: actions.showDirectory,                fKey: 'F9', acsKey: 'menu.F9_directory' },
   ];
 
+  // Создаём ВСЕ кнопки и прячем недоступные через refreshMenuAccess(): меню строится в init() ДО
+  // входа, когда права ещё не загружены (acs() тогда пропускает всё), поэтому прежнее
+  // «не создавать кнопку, если acs() запретил» никогда не срабатывало (аудит 2026-10-03, U-03).
   menuButtons.forEach(btn => {
-    if (!acs(btn.acsKey)) return;
     const b = new ui.Button(btn.label, btn.action);
+    b.element.dataset.acs = btn.acsKey;
     if (btn.fKey) {
       b.setFKey(btn.fKey);
       // Атрибут для keyboard.js — искать кнопку по F-key напрямую, не по
@@ -148,6 +149,14 @@ export async function createMenuScreen(actions) {
   container.appendChild(buttonsPanel.element);
 
   return { element: container };
+}
+
+/** Спрятать кнопки меню, запрещённые текущему пользователю. Вызывать после loadAccess(). */
+export async function refreshMenuAccess() {
+  const { acs } = await import('./access.js');
+  document.querySelectorAll('.menu-button-bar button[data-acs]').forEach(b => {
+    b.style.display = acs(b.dataset.acs) ? '' : 'none';
+  });
 }
 
 export function createMainScreen(onAccess) {
@@ -192,88 +201,74 @@ export function createMainScreen(onAccess) {
   panel.element.style.position = 'relative';
   panel.element.appendChild(versionBadge);
   panel.element.appendChild(dbBadge);
-  panel.element.appendChild(createThemeSwitcher());
-  panel.element.appendChild(createDensitySwitcher());
-  panel.element.appendChild(createLanguageSwitcher());
+  // Язык/тема/плотность/форма — одна кнопка вместо четырёх рядов кнопок на экране входа
+  // (2026-12-03): сами переключатели живут в окне настроек.
+  const settingsBtn = new ui.Button('⚙ ' + trs('Settings'), showSettingsDialog);
+  settingsBtn.element.classList.add('main-screen-settings-btn');
+  settingsBtn.element.title = trs('Language, theme, density, shape');
+  panel.element.appendChild(settingsBtn.element);
 
   return panel;
 }
 
-/** Переключатель темы на экране входа — выбор запоминается в localStorage
- *  и применяется сразу (без перезагрузки) и при следующих входах. */
-function createThemeSwitcher() {
-  const wrap = document.createElement('div');
-  wrap.className = 'theme-switcher';
+/** Строка окна настроек: подпись + группа кнопок-вариантов. Кнопки — ui.Button;
+ *  выбранная помечается .active. onPick(item) вызывается по клику; вернуть false —
+ *  выбор не принят (ничего не подсвечиваем). */
+function createSettingsRow(label, items, activeId, titleTpl, onPick) {
+  const row = document.createElement('div');
+  row.className = 'settings-row';
 
-  const active = getTheme();
-  THEMES.forEach(t => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'theme-switcher-btn' + (t.id === active ? ' active' : '');
-    btn.textContent = t.label;
-    btn.title = trs('Switch to {name} theme').replace('{name}', t.label);
-    btn.addEventListener('click', () => {
-      setTheme(t.id);
-      wrap.querySelectorAll('.theme-switcher-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+  const caption = document.createElement('div');
+  caption.className = 'settings-row-label';
+  caption.textContent = label;
+
+  const group = document.createElement('div');
+  group.className = 'settings-row-options';
+  items.forEach(item => {
+    const btn = new ui.Button(item.label, () => {
+      if (!onPick(item)) return;
+      group.querySelectorAll('.settings-option').forEach(b => b.classList.remove('active'));
+      btn.element.classList.add('active');
     });
-    wrap.appendChild(btn);
+    btn.element.classList.add('settings-option');
+    if (item.id === activeId) btn.element.classList.add('active');
+    btn.element.title = trs(titleTpl).replace('{name}', item.label);
+    group.appendChild(btn.element);
   });
 
-  return wrap;
+  row.append(caption, group);
+  return row;
 }
 
-/** Переключатель плотности интерфейса (размер кнопок/шапки диалогов) на
- *  экране входа — тот же паттерн, что createThemeSwitcher() выше. Применяется
- *  сразу через CSS-класс на <html>, без перезагрузки. */
-function createDensitySwitcher() {
-  const wrap = document.createElement('div');
-  wrap.className = 'theme-switcher density-switcher';
+/** Окно настроек интерфейса (экран входа). Тема, плотность и форма применяются сразу
+ *  и запоминаются в localStorage; язык перезагружает страницу — текст уже построенных
+ *  диалогов сам не обновится, а app.js:init() грузит словарь до построения экрана. */
+function showSettingsDialog() {
+  const dlg = new ui.Dialog(trs('[604] Settings'));
+  ui.Dialog.autoDestroy(dlg);
 
-  const active = getDensity();
-  DENSITIES.forEach(d => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'theme-switcher-btn' + (d.id === active ? ' active' : '');
-    btn.textContent = d.label;
-    btn.title = trs('Switch to {name} density').replace('{name}', d.label);
-    btn.addEventListener('click', () => {
-      setDensity(d.id);
-      wrap.querySelectorAll('.theme-switcher-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-    });
-    wrap.appendChild(btn);
-  });
+  const body = document.createElement('div');
+  body.className = 'settings-dialog-body';
 
-  return wrap;
-}
-
-/** Переключатель языка интерфейса на экране входа — тот же паттерн, что
- *  createThemeSwitcher() выше. В отличие от темы (мгновенная смена <link
- *  href>) текст уже построенных диалогов сам не обновится — поэтому клик
- *  перезагружает страницу; на следующей загрузке app.js:init() читает
- *  сохранённый язык и грузит словарь ДО построения диалогов логина/меню
- *  (см. i18n.js). Просто, без диалогов подтверждения — как и тема. */
-function createLanguageSwitcher() {
-  const wrap = document.createElement('div');
-  wrap.className = 'theme-switcher lang-switcher';
-
-  const active = getLanguage();
-  LANGUAGES.forEach(l => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'theme-switcher-btn' + (l.id === active ? ' active' : '');
-    btn.textContent = l.label;
-    btn.title = trs('Switch to {name}').replace('{name}', l.label);
-    btn.addEventListener('click', () => {
-      if (l.id === active) return;
+  const lang = getLanguage();
+  body.append(
+    createSettingsRow(trs('Language'), LANGUAGES, lang, 'Switch to {name}', l => {
+      if (l.id === lang) return false;
       setLanguage(l.id);
       location.reload();
-    });
-    wrap.appendChild(btn);
-  });
+      return true;
+    }),
+    createSettingsRow(trs('Theme'), THEMES, getTheme(), 'Switch to {name} theme', t => { setTheme(t.id); return true; }),
+    createSettingsRow(trs('Density'), DENSITIES, getDensity(), 'Switch to {name} density', d => { setDensity(d.id); return true; }),
+    createSettingsRow(trs('Shape'), SHAPES, getShape(), 'Switch to {name} shape', sh => { setShape(sh.id); return true; }),
+  );
+  dlg.setContent(body);
 
-  return wrap;
+  const closeBtn = new ui.Button(trs('Close'), () => dlg.close());
+  closeBtn.setType('primary');
+  dlg.getFooter().appendChild(closeBtn.element);
+  dlg.setFKeys({ Escape: () => dlg.close() });
+  dlg.show();
 }
 
 // ── Переключение видимости ───────────────────────────────────────────────────
@@ -293,7 +288,6 @@ export function showMenuScreen() {
   if (uiElements.menuScreen) {
     // !important нужен — UIKit Panel иногда выставляет display через style attribute
     uiElements.menuScreen.element.style.setProperty('display', 'flex', 'important');
-    updateActiveButton(appState.activeSection);
     // Фокус на первую кнопку чтобы сразу работали F-клавиши с клавиатуры
     const firstBtn = document.querySelector('.menu-button-bar button');
     if (firstBtn) firstBtn.focus();
@@ -304,43 +298,12 @@ export function hideMenuScreen() {
   if (uiElements.menuScreen) uiElements.menuScreen.element.style.display = 'none';
 }
 
-// ── Breadcrumb ───────────────────────────────────────────────────────────────
-
-export function updateBreadcrumb() {
-  const container = document.querySelector('.breadcrumb-path');
-  if (!container) return;
-  container.innerHTML = '';
-  appState.breadcrumb.forEach((item, i) => {
-    if (i > 0) {
-      const sep = document.createElement('span');
-      sep.className = 'breadcrumb-separator';
-      sep.textContent = ' > ';
-      container.appendChild(sep);
-    }
-    const link = new ui.Link(item.label, item.action);
-    link.element.className = 'breadcrumb-link';
-    container.appendChild(link.element);
-  });
-}
-
-export function setBreadcrumb(items) {
-  appState.breadcrumb = items;
-  updateBreadcrumb();
-}
-
 // ── Секции меню ──────────────────────────────────────────────────────────────
-
-export function updateActiveButton(sectionId) {
-  // Подсвечивает кнопку чья метка совпадает с sectionId
-  document.querySelectorAll('.menu-button-bar button').forEach(btn => {
-    btn.classList.toggle('active', btn.textContent.toLowerCase().trim() === sectionId.toLowerCase());
-  });
-}
+// Breadcrumb и подсветка активной кнопки удалены (аудит 2026-10-06): контейнера .breadcrumb-path
+// в DOM нет, подсветка сравнивала подпись кнопки с id секции и никогда не совпадала.
 
 export function showHome() {
   appState.activeSection = 'home';
-  updateActiveButton('home');
-  setBreadcrumb([{ label: trs('Home'), action: showHome }]);
   // Очистить область контента — Home не показывает ничего специфичного
   if (uiElements.menuContent) uiElements.menuContent.innerHTML = '';
 }
@@ -348,12 +311,6 @@ export function showHome() {
 // Заглушка для секций, которые ещё не реализованы (Projects, Reports, Tools и т.д.)
 export function showSection(sectionId) {
   appState.activeSection = sectionId;
-  updateActiveButton(sectionId);
-  const name = sectionId.charAt(0).toUpperCase() + sectionId.slice(1);
-  setBreadcrumb([
-    { label: trs('Home'), action: showHome },
-    { label: name,   action: () => showSection(sectionId) },
-  ]);
   if (uiElements.menuContent) {
     uiElements.menuContent.innerHTML = '';
     const stub = document.createElement('div');

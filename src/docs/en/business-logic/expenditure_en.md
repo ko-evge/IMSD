@@ -15,7 +15,10 @@ lot price are fixed into the document line. You can't write off more than
 is in stock — this check is mandatory both when the line is picked and
 again during processing. If the lot changed between picking and processing
 (someone else processed another document in between) — processing is
-rejected, not carried out against stale data.
+rejected, not carried out against stale data. If two documents are
+processed against the same lot at the very same moment, they don't
+interfere: the second waits for the first to finish and checks the
+quantity that actually remains.
 
 If a single lot doesn't hold enough of an item, expenditure is
 automatically split across several lots on a "oldest first" basis, with
@@ -64,6 +67,17 @@ balance, creating a debt ("shipped on credit"). If an account is specified,
 a cash document twin is automatically created on processing for the
 expenditure amount — money is considered received right away, the
 partner's balance isn't adjusted.
+
+## Rolling back expenditure and transfers
+
+A rollback returns the quantity to the source lot, puts back the
+reservations the shipment used up, returns written-off serial numbers and
+reduces the order's shipped quantity. For a credit shipment the amount is
+added back to the partner's balance; for a paid one the automatic payment
+document disappears with it. A transfer is rolled back together with its
+receiving side at the destination — but only while the goods are still
+there: if something has already been taken from the destination lot, the
+rollback is refused until that later document is rolled back.
 
 ## Reporting: transfers are counted separately
 

@@ -146,7 +146,7 @@ export class ReferenceDialogDynamic {
     const searchInput = document.createElement('input');
     searchInput.type = 'text';
     searchInput.placeholder = trs('Enter to search...');
-    searchInput.style.cssText = 'padding:4px 8px;border:2px solid var(--primary-color);border-radius:4px;font-size:12px;flex:1;background:var(--bg-info-subtle);';
+    searchInput.style.cssText = 'padding:4px 8px;border:2px solid var(--primary-color);border-radius:var(--shape-field, 4px);font-size:12px;flex:1;background:var(--bg-info-subtle);';
     searchInput.addEventListener('input', (e) => this.search(e.target.value));
     this.searchInput = searchInput;
 

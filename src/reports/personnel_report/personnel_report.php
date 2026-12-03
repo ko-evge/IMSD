@@ -21,6 +21,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../services/DBConnection.php';
 require_once __DIR__ . '/../_auth_guard.php';
+require_once __DIR__ . '/../_sql_helpers.php';
 require_once __DIR__ . '/../_report_errors.php';
 require_once __DIR__ . '/../_report_engine.php';
 require_once __DIR__ . '/../report_branding.php';
@@ -46,7 +47,7 @@ $docWhere = "d.st_dk = '0' AND d.dt_ob BETWEEN ? AND ? AND (d.pr_dl IS NULL OR d
 $docParams = [$date_from, $date_to];
 if ($kd_us) { $docWhere .= " AND d.pr_us = ?"; $docParams[] = $kd_us; }
 $docStmt = $conn->prepare("
-    SELECT d.pr_us, COALESCE(u.im_p, CONCAT('User #', d.pr_us)) AS user_name,
+    SELECT d.pr_us, COALESCE(u.im_p, " . sql_cat($conn, "'User #'", "d.pr_us") . ") AS user_name,
            d.nm_zp, d.kd_dk, d.dt_ob, d.kd_op
     FROM ms_dok d
     LEFT JOIN sprus u ON u.kd_p = d.pr_us
@@ -69,7 +70,7 @@ $lineWhere = "o.st_dk = '0' AND o.dt_dk BETWEEN ? AND ? AND (o.pr_dl IS NULL OR 
 $lineParams = [$date_from, $date_to];
 if ($kd_us) { $lineWhere .= " AND o.pr_us = ?"; $lineParams[] = $kd_us; }
 $lineStmt = $conn->prepare("
-    SELECT o.pr_us, COALESCE(u.im_p, CONCAT('User #', o.pr_us)) AS user_name, COUNT(*) AS line_count
+    SELECT o.pr_us, COALESCE(u.im_p, " . sql_cat($conn, "'User #'", "o.pr_us") . ") AS user_name, COUNT(*) AS line_count
     FROM ms_opr o
     LEFT JOIN sprus u ON u.kd_p = o.pr_us
     WHERE $lineWhere

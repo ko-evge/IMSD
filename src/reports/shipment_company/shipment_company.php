@@ -31,11 +31,12 @@ $doc = $stmt->fetch(PDO::FETCH_ASSOC);
 if (!$doc) report_fail(404, 'Document not found');
 
 $stmt = $conn->prepare("
-    SELECT o.kd_st, o.kol_op, o.sm_op1,
+    SELECT o.kd_st, o.kol_op, o.sm_op,
            COALESCE(i.im_tb, '') AS description
     FROM ms_opr o
     LEFT JOIN sprim i ON i.kd_im = o.kd_im
     WHERE o.nm_zpd = ? AND (o.pr_dl IS NULL OR o.pr_dl != '1')
+      AND NOT (o.kd_op = '2' AND o.pr_op = '+') -- зеркальная строка перемещения
     ORDER BY o.nm_zp
 ");
 $stmt->execute([$nm_zpd]);
@@ -103,7 +104,7 @@ echo $gen->renderBlock('colheads', []);
 
 foreach ($lines as $line) {
     $gen->rowNumber++;
-    $qty = (float)$line['kol_op']; $price = (float)$line['sm_op1'];
+    $qty = (float)$line['kol_op']; $price = (float)$line['sm_op'];
     $gen->print('data', [
         'part_no' => $line['kd_st'] ?: '', 'description' => $line['description'],
         'qty' => $qty, 'price' => $price, 'total' => $qty * $price,

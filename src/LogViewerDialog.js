@@ -49,7 +49,7 @@ export class LogViewerDialog {
       this._load();
     });
     const typeGroup = document.createElement('div');
-    typeGroup.style.cssText = 'display:flex;align-items:center;border:1px solid var(--border-color);border-radius:4px;padding:6px 12px';
+    typeGroup.style.cssText = 'display:flex;align-items:center;border:1px solid var(--border-color);border-radius:var(--shape-box, 4px);padding:6px 12px';
     typeGroup.appendChild(typeRb.element);
 
     // .ui-label по умолчанию несёт margin-bottom (для подписи НАД полем в

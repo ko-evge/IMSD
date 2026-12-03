@@ -62,7 +62,7 @@ function get_reservation_lines($conn, $input) {
         return ['success' => true, 'data' => $data];
     } catch (Exception $e) {
         error_log("get_reservation_lines: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -92,7 +92,7 @@ function get_batch_reservations($conn, $nm_zpo) {
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
         error_log("get_batch_reservations: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -128,7 +128,7 @@ function get_reservations($conn, $input) {
         $stmt->execute($params);
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -158,7 +158,7 @@ function add_reservation($conn, $input) {
         return ['success' => true, 'nm_zp' => (int)$conn->lastInsertId()];
     } catch (Exception $e) {
         error_log("add_reservation: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -172,7 +172,7 @@ function delete_reservation($conn, $input) {
         $conn->prepare("DELETE FROM ms_res WHERE nm_zp = ?")->execute([$nm_zp]);
         return ['success' => true];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -230,7 +230,7 @@ function get_sums($conn, $input) {
         }
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -244,7 +244,7 @@ function get_sprsm($conn) {
                 ORDER BY im_sm";
         return ['success' => true, 'data' => $conn->query($sql)->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -291,7 +291,7 @@ function add_sum($conn, $input) {
         return ['success' => true, 'nm_zp' => (int)$conn->lastInsertId()];
     } catch (Exception $e) {
         error_log("add_sum: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -317,7 +317,7 @@ function update_sum($conn, $input) {
         $conn->prepare($sql)->execute([$kd_sm, $sm_op, $sm_opdl, $kl_op, $st_op, $kd_n1, $kd_n2, $text, $nm_zp]);
         return ['success' => true];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -331,7 +331,7 @@ function delete_sum($conn, $input) {
         $conn->prepare("DELETE FROM ms_sum WHERE nm_zp = ?")->execute([$nm_zp]);
         return ['success' => true];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -355,7 +355,7 @@ function get_rab($conn, $input) {
         $stmt->execute([$nm_zpd]);
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -367,7 +367,7 @@ function get_sprkl($conn) {
                 ORDER BY im_kl";
         return ['success' => true, 'data' => $conn->query($sql)->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -379,7 +379,7 @@ function get_sprpd($conn) {
                 ORDER BY im_pd";
         return ['success' => true, 'data' => $conn->query($sql)->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -403,7 +403,7 @@ function add_rab($conn, $input) {
         $conn->prepare($sql)->execute([$nm_zpd, $kd_kl, $kd_pd, $kl_op, $text, $kd_dk, $kd_op, $dt_dk]);
         return ['success' => true, 'nm_zp' => (int)$conn->lastInsertId()];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -422,7 +422,7 @@ function update_rab($conn, $input) {
         $conn->prepare($sql)->execute([$kd_kl, $kd_pd, $kl_op, $text, $nm_zp]);
         return ['success' => true];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -434,7 +434,74 @@ function delete_rab($conn, $input) {
         $conn->prepare("DELETE FROM ms_rab WHERE nm_zp = ?")->execute([$nm_zp]);
         return ['success' => true];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
+//==================================================================================================
+// ЖУРНАЛ СНЯТЫХ РЕЗЕРВОВ (ms_rsl) — чтобы откат возвращал резерв, а не терял его
+//==================================================================================================
+// Проведение расхода/продажи по строке заказа ПОГАШАЕТ резерв: удаляет строку ms_res или
+// уменьшает kl_rs (process_expenditure_doc, шаг 4e). Следа не оставалось, поэтому откат
+// отгрузки возвращал товар на склад и заказ в «не отгружено», а резерв под этот заказ
+// пропадал — товар оказывался свободным, хотя заказ открыт (аудит 2026-10-03, D-13).
+// Теперь каждое погашение пишется в ms_rsl (какая строка ms_opr погасила какую часть какого
+// резерва), а откат строки возвращает ровно это. Если таблицы ms_rsl ещё нет (миграция
+// scripts/migrations/add_reservation_release_log.php не запущена, или SQLite-сборка) —
+// всё работает как раньше, без журнала и без восстановления.
+
+/** Есть ли таблица журнала (проверяется один раз за запрос). */
+function rsl_enabled($conn) {
+    static $has = null;
+    if ($has !== null) return $has;
+    if ($conn->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+        $q = $conn->query("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='ms_rsl'");
+    } else {
+        $q = $conn->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'ms_rsl'");
+    }
+    return $has = ((int)$q->fetchColumn() > 0);
+}
+
+/** Записать, что строка ms_opr $nm_zpl погасила $consumed из резерва $res (строка ms_res ДО погашения). */
+function rsl_log_release($conn, $nm_zpl, array $res, $consumed) {
+    if (!rsl_enabled($conn) || $consumed <= 0) return;
+    $conn->prepare("
+        INSERT INTO ms_rsl (nm_zpl, nm_zpr, nm_zpd, nm_zak, kd_ps, nm_sk, nm_zpo, kd_im, kd_st,
+                            kl_rs, tp_rs, st_rs, dt_rs, st_p, kd_p)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    ")->execute([
+        $nm_zpl, $res['nm_zp'], $res['nm_zpd'], $res['nm_zak'], $res['kd_ps'], $res['nm_sk'],
+        $res['nm_zpo'], $res['kd_im'], $res['kd_st'], round($consumed, 4),
+        $res['tp_rs'], $res['st_rs'], $res['dt_rs'], $res['st_p'], $res['kd_p'],
+    ]);
+}
+
+/**
+ * Откат строки ms_opr: вернуть резервы, которые она погасила. Резерв, который ещё существует
+ * (был уменьшен), увеличивается обратно; удалённый создаётся заново под ТЕМ ЖЕ номером
+ * ms_res.nm_zp (на него могут ссылаться строки ms_opr.nm_zpr). Журнал по строке очищается.
+ */
+function rsl_restore_line($conn, $nm_zpl) {
+    if (!rsl_enabled($conn)) return;
+    $log = $conn->prepare("SELECT * FROM ms_rsl WHERE nm_zpl = ? ORDER BY nm_zp");
+    $log->execute([$nm_zpl]);
+    foreach ($log->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $cur = $conn->prepare("SELECT nm_zp FROM ms_res WHERE nm_zp = ?" . sql_for_update($conn));
+        $cur->execute([$r['nm_zpr']]);
+        if ($cur->fetchColumn()) {
+            $conn->prepare("UPDATE ms_res SET kl_rs = COALESCE(kl_rs, 0) + ? WHERE nm_zp = ?")
+                 ->execute([$r['kl_rs'], $r['nm_zpr']]);
+        } else {
+            $conn->prepare("
+                INSERT INTO ms_res (nm_zp, nm_zpd, nm_zak, kd_ps, nm_sk, nm_zpo, kd_im, kd_st,
+                                    kl_rs, tp_rs, st_rs, dt_rs, st_p, kd_p)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            ")->execute([
+                $r['nm_zpr'], $r['nm_zpd'], $r['nm_zak'], $r['kd_ps'], $r['nm_sk'], $r['nm_zpo'],
+                $r['kd_im'], $r['kd_st'], $r['kl_rs'], $r['tp_rs'], $r['st_rs'], $r['dt_rs'],
+                $r['st_p'], $r['kd_p'],
+            ]);
+        }
+    }
+    $conn->prepare("DELETE FROM ms_rsl WHERE nm_zpl = ?")->execute([$nm_zpl]);
+}

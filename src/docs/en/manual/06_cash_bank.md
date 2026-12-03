@@ -4,9 +4,15 @@ A document recording money movement: paying a supplier, receiving from a
 customer, transferring between your own accounts, paying for services,
 etc. Doesn't move goods — money only. Can exist on its own (entered
 manually by the user) or be created automatically as a "twin" when a
-Receiving or Expenditure/Sale document is processed with an account
-specified (in which case payment is recorded right along with the goods
-document, with no separate step).
+Receiving, Expenditure/Sale or Point of Sale document is processed with
+an account specified (in which case payment is recorded right along with
+the goods document, with no separate step).
+
+An automatic twin gets its own number starting with `G-` (for example
+`G-1a2b3c4d`) and the date of the goods document; the goods document's
+own number is shown on its line as the linked document. A twin can't be
+rolled back on its own — it's reversed together with its goods document
+(see [Rollback](16_tools_document_fixes.md)).
 
 ## Header
 
@@ -76,11 +82,10 @@ The status bar shows total Debit, total Credit, and Net (Credit − Debit).
 ## Differences from the reference implementation
 
 - Cash/Bank documents can now be created not just manually but also
-  automatically — as a twin of Expenditure/Sale when an account is
-  specified: the system creates a cash document with the same date/number
-  and a payment line on its own. For Receiving, this auto-creation doesn't
-  exist yet — see `05_receiving.md`, "Differences from the reference
-  implementation."
+  automatically — as a twin of Receiving, Expenditure/Sale or a Point of
+  Sale sale when an account is specified: the system creates a cash
+  document with the same date, its own `G-…` number and a payment line on
+  its own.
 - The money direction on a line is encoded only through the debit/credit
   pair — a separate plus/minus flag, which on other document types shows
   whether goods are added or removed, is not used or read by reports for

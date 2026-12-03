@@ -24,6 +24,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../services/DBConnection.php';
 require_once __DIR__ . '/../_auth_guard.php';
+require_once __DIR__ . '/../_sql_helpers.php';
 require_once __DIR__ . '/../_report_errors.php';
 require_once __DIR__ . '/../_report_engine.php';
 require_once __DIR__ . '/../report_branding.php';
@@ -53,7 +54,7 @@ if (!$zak) report_fail(404, "Order \"$nm_zak\" not found");
 // Позиции заказа: сколько запрошено (kl_zk), для каждой — item/Part#.
 $lineStmt = $conn->prepare("
     SELECT o.nm_zp, o.kd_im, o.kd_st, o.kl_zk,
-           COALESCE(i.im_tb, CONCAT('Item #', o.kd_im)) AS item_name
+           COALESCE(i.im_tb, " . sql_cat($conn, "'Item #'", "o.kd_im") . ") AS item_name
     FROM ms_opz o LEFT JOIN sprim i ON i.kd_im = o.kd_im
     WHERE o.nm_zak = ? AND (o.pr_dl IS NULL OR o.pr_dl != '1')
     ORDER BY o.nm_zp

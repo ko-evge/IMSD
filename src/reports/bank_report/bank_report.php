@@ -32,6 +32,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../services/DBConnection.php';
 require_once __DIR__ . '/../_auth_guard.php';
+require_once __DIR__ . '/../_sql_helpers.php';
 require_once __DIR__ . '/../_report_errors.php';
 require_once __DIR__ . '/../_report_engine.php';
 require_once __DIR__ . '/../report_branding.php';
@@ -113,7 +114,7 @@ if ($kd_opk) { $where .= " AND o.kd_opk = ?"; $params[] = $kd_opk; }
 if ($kd_ps)  { $where .= " AND d.kd_ps = ?";  $params[] = $kd_ps; }
 
 $stmt = $conn->prepare("
-    SELECT d.nm_ka, COALESCE(ka.im_ka, CONCAT('Bank #', d.nm_ka)) AS bank_name,
+    SELECT d.nm_ka, COALESCE(ka.im_ka, " . sql_cat($conn, "'Bank #'", "d.nm_ka") . ") AS bank_name,
            SUM(COALESCE(o.sm_op1, 0)) AS received,
            SUM(COALESCE(o.sm_op, 0)) AS paid
     FROM ms_opr o

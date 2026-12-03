@@ -25,6 +25,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../services/DBConnection.php';
 require_once __DIR__ . '/../_auth_guard.php';
+require_once __DIR__ . '/../_sql_helpers.php';
 require_once __DIR__ . '/../_report_errors.php';
 require_once __DIR__ . '/../_report_engine.php';
 require_once __DIR__ . '/../report_branding.php';
@@ -60,7 +61,7 @@ $companyName = $psStmt->fetchColumn() ?: '';
 // Позиции заказа (изделия) — обычные строки ms_opr документа kd_op=4.
 $stmt = $conn->prepare("
     SELECT o.nm_zp, o.kd_im, o.kol_op,
-           COALESCE(i.im_tb, CONCAT('Item #', o.kd_im)) AS nm_im
+           COALESCE(i.im_tb, " . sql_cat($conn, "'Item #'", "o.kd_im") . ") AS nm_im
     FROM ms_opr o
     LEFT JOIN sprim i ON i.kd_im = o.kd_im
     WHERE o.nm_zpd = ? AND (o.pr_dl IS NULL OR o.pr_dl != '1')
@@ -106,7 +107,7 @@ foreach ($products as $p) {
 
     if ($nmZpi !== null) {
         $comps = $conn->prepare("
-            SELECT c.kd_im, c.kd_st, c.kl_iz, COALESCE(i.im_tb, CONCAT('Item #', c.kd_im)) AS nm_im
+            SELECT c.kd_im, c.kd_st, c.kl_iz, COALESCE(i.im_tb, " . sql_cat($conn, "'Item #'", "c.kd_im") . ") AS nm_im
             FROM ms_izd c LEFT JOIN sprim i ON i.kd_im = c.kd_im
             WHERE c.nm_zpi = ? AND (c.pr_dl IS NULL OR c.pr_dl != '1')
         ");

@@ -23,6 +23,7 @@
  */
 
 import { Base } from '../core/Base.js';
+import { t } from '../core/i18n.js';
 
 export class Combo extends Base {
   constructor(placeholder = '') {
@@ -114,6 +115,11 @@ export class Combo extends Base {
   handleInput(e) {
     const text = e.target.value;
     this.setProperty('value', text);
+    // Ввод изменился: запоздавший ответ предыдущего асинхронного поиска не должен рисовать меню,
+    // а в нестрогом режиме ранее выбранный пункт больше не соответствует тексту (A3-16); в строгом он
+    // нужен — по blur поле откатится к последнему выбранному
+    this._searchSeq = (this._searchSeq || 0) + 1;
+    if (!this.getProperty('strict')) this.selectedOption = null;
 
     // Пробел (и только пробел) — показать весь список, не дожидаясь minChars.
     // Для коротких справочников (3-5 записей) пользователь не должен вслепую
@@ -169,13 +175,17 @@ export class Combo extends Base {
     const debounceMs = this.getProperty('debounceMs', 300);
 
     this.searchTimeout = setTimeout(async () => {
+      // Номер запроса: медленный ответ на «ab» не должен перезаписать меню ответом на
+      // более новый «abc», пришедший раньше (аудит 2026-10-03, U-15)
+      const seq = this._searchSeq = (this._searchSeq || 0) + 1;
       this.lastSearchQuery = query;
       this.setProperty('isLoading', true);
-      this.menu.innerHTML = '<div class="ui-combo-loading">Loading…</div>';
+      this.menu.innerHTML = `<div class="ui-combo-loading">${t('Loading…')}</div>`;
       this.showMenu();
 
       try {
         const results = await this.asyncSearchFn(query);
+        if (seq !== this._searchSeq) return;   // пока ждали, запущен более новый запрос
         this.filteredOptions = Array.isArray(results) ? results : [];
 
         const maxResults = this.getProperty('maxResults', 50);
@@ -184,8 +194,9 @@ export class Combo extends Base {
         this.renderMenu();
         this.setProperty('isLoading', false);
       } catch (error) {
+        if (seq !== this._searchSeq) return;
         console.error('Async search error:', error);
-        this.menu.innerHTML = '<div class="ui-combo-error">Search error</div>';
+        this.menu.innerHTML = `<div class="ui-combo-error">${t('Search error')}</div>`;
         this.setProperty('isLoading', false);
       }
     }, debounceMs);
@@ -197,7 +208,7 @@ export class Combo extends Base {
     if (this.filteredOptions.length === 0) {
       const noResults = document.createElement('div');
       noResults.className = 'ui-combo-no-results';
-      noResults.textContent = 'No results';
+      noResults.textContent = t('No results');
       this.menu.appendChild(noResults);
       return;
     }
@@ -394,7 +405,13 @@ export class Combo extends Base {
       this.input.value = option.label || option.value;
       this.selectedOption = option;
     } else {
-      this.input.value = value;
+      // Значения нет в списке (в async-режиме allOptions пуст всегда): прежний selectedOption
+      // относился к ДРУГОМУ значению, и в strict-режиме blur возвращал в поле его подпись,
+      // хотя value уже новое (U-16).
+      // Псевдо-опция {value,label=value}: strict-проверка при blur сравнивает поле с подписью
+      // выбранной опции — с null она бы стирала только что поставленное значение.
+      this.selectedOption = (value === null || value === undefined || value === '') ? null : { value, label: String(value) };
+      this.input.value = value ?? '';
     }
     return this;
   }

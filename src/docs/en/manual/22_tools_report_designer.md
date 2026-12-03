@@ -25,3 +25,8 @@ file). The list is paginated.
 This registry is exactly what determines which reports the user sees in
 the Reports (F5) section — a new report file with no entry here won't
 appear in any list.
+
+Anyone with access to this tool can view the registry, but adding,
+editing, deleting reports and changing their parameters is reserved for
+administrators — for other users the save is refused with "Admin access
+required".

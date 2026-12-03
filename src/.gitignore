@@ -5,3 +5,4 @@ server.log
 logs/
 graphify-out/
 config/database.local.php
+__pycache__/

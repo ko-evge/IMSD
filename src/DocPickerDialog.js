@@ -157,7 +157,7 @@ export class DocPickerDialog {
             });
             this._rows = r?.data?.data || r?.data || [];
             this.grid.setRows(this._rows);
-            this._status.setText(trs(`Found: ${this._rows.length}`));
+            this._status.setText(trs('Found: {n}').replace('{n}', this._rows.length));
         } catch (e) {
             this._status.setText(trs('Search error'));
         }

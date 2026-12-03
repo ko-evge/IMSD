@@ -40,7 +40,7 @@ function pos_lookup_item($conn, $query, $nm_sk = 0, $lg = 1) {
         $stmt->execute($params);
         return ['success' => true, 'rows' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -135,8 +135,11 @@ function pos_sell_items($conn, $items, $user_id, $dt_dk, $nm_ka = 0) {
         // документов kd_op='5' (см. группировку по kd_dk='SELL'+nm_sk ниже).
         $cashByDoc = []; // nm_zpd => сумма
         $balanceByPs = []; // kd_ps => сумма (для "продажи в долг", nm_ka=0)
+        $debtByDoc = [];   // nm_zpd => сумма «в долг» — пишется в шапку (sm_zd), по ней откат узнаёт, что долг был
         $touchedDocs = []; // nm_zpd => true — какие документы задела эта продажа (для расчёта налогов)
         $linesByDoc  = []; // nm_zpd => [{key: nm_zp строки ms_opr, kd_tg, amount}, ...] — только строки ЭТОГО чека
+        $whChecked   = []; // nm_sk => true — склад уже проверен на закрытый период
+        $hookLines   = []; // строки для control hooks (sprctl), см. после цикла
 
         // Номер чека — сквозной счётчик sprarm.nm_chk (монотонный, без риска
         // коллизии), не unix-timestamp: секундной точности time() не хватает —
@@ -149,6 +152,8 @@ function pos_sell_items($conn, $items, $user_id, $dt_dk, $nm_ka = 0) {
         $conn->prepare("UPDATE sprarm SET nm_chk = ?")->execute([$receiptNo]);
         $saleTime = time();
 
+        lock_batches($conn, array_column($items, 'nm_zp'));   // партии корзины — по возрастанию nm_zp (A1-13)
+
         foreach ($items as $item) {
             $nm_skl  = (int)$item['nm_zp'];
             $nm_zpo  = (int)($item['nm_zpo'] ?? 0);
@@ -158,13 +163,36 @@ function pos_sell_items($conn, $items, $user_id, $dt_dk, $nm_ka = 0) {
             $sm_opdl = (float)($item['sm_opdl'] ?? 0);
             $kd_ps   = (int)($item['kd_ps'] ?? 0);
 
-            // Верифицировать остаток
-            $chk = $conn->prepare("SELECT kol_tk, pr_zp FROM ms_skl WHERE nm_zp = ?$forUpdate");
+            // Верифицировать остаток. Читаем партию целиком (FOR UPDATE) — товар, склад,
+            // себестоимость берём ИЗ ПАРТИИ, а не из корзины клиента, как в
+            // process_expenditure_doc: иначе испорченная/устаревшая корзина записывала бы в
+            // строку чужой товар или произвольную себестоимость (аудит 2026-10-03, D-12).
+            $chk = $conn->prepare("SELECT * FROM ms_skl WHERE nm_zp = ?$forUpdate");
             $chk->execute([$nm_skl]);
             $skl = $chk->fetch(PDO::FETCH_ASSOC);
-            if (!$skl || $skl['pr_zp'] != '1' || $skl['kol_tk'] < $kol_op) {
+            // Допуск 0.0001 — как в process_expenditure_doc (дробные количества)
+            if (!$skl || $skl['pr_zp'] != '1' || round((float)$skl['kol_tk'] - $kol_op, 4) < -0.0001) {
                 $conn->rollBack();
                 return ['success' => false, 'error' => "Insufficient stock for nm_zp=$nm_skl"];
+            }
+            $nm_sk  = (int)($skl['nm_sk'] ?: $nm_sk);
+            $nm_zpo = (int)($skl['nm_zpo'] ?: $nm_zpo);
+            $item['kd_im'] = $skl['kd_im'];
+            $item['kd_st'] = $skl['kd_st'];
+            $item['sm_op1']   = (float)$skl['sm_tk'];      // себестоимость партии (== ms_skl.sm_tk)
+            $item['sm_op1dl'] = (float)($skl['sm_tkdl'] ?? 0);
+
+            // Закрытый склад (sprsk.dt_zk) — та же проверка, что в contdok() для расхода/продажи.
+            // contdok целиком сюда не подходит (требует pr_ch, которого у розницы может не быть).
+            if (!isset($whChecked[$nm_sk])) {
+                $wh = $conn->prepare("SELECT dt_zk, im_sk FROM sprsk WHERE nm_sk = ?");
+                $wh->execute([$nm_sk]);
+                $whRow = $wh->fetch(PDO::FETCH_ASSOC);
+                if ($whRow && !empty($whRow['dt_zk']) && $dt_dk <= $whRow['dt_zk']) {
+                    $conn->rollBack();
+                    return ['success' => false, 'error' => 'WAREHOUSE IS CLOSED FOR JOB: ' . $whRow['im_sk']];
+                }
+                $whChecked[$nm_sk] = true;
             }
 
             // Найти или создать шапку (одна на склад+дату, все чеки дня туда
@@ -191,8 +219,12 @@ function pos_sell_items($conn, $items, $user_id, $dt_dk, $nm_ka = 0) {
 
             $touchedDocs[$nm_zpd] = true;
 
-            // Текущий остаток до операции
-            $kol_op1 = (float)$skl['kol_tk'];
+            // Остаток ПОСЛЕ операции — как в process_expenditure_doc (там kol_op1 = остаток
+            // после списания). Раньше здесь писался остаток ДО: одно и то же поле означало
+            // разное в двух путях проведения продажи (D-12). Округление и нижняя граница — те же.
+            $new_kol   = max(0.0, round((float)$skl['kol_tk'] - $kol_op, 4));
+            $kol_op1   = $new_kol;
+            $pr_zp_new = ($new_kol < 0.0001) ? '0' : '1';
 
             // INSERT ms_opr (мгновенно проведено: st_dk='0')
             $conn->prepare("
@@ -200,12 +232,12 @@ function pos_sell_items($conn, $items, $user_id, $dt_dk, $nm_ka = 0) {
                   (kd_dk, dt_dk, kd_op, nm_zps, nm_zpo, nm_zpd, nm_zpr,
                    kd_im, kd_st, kd_md, kd_kl, kd_ps, kd_tg, kd_ig, kd_ds, kd_prs,
                    nm_sk, kol_op, sm_op, sm_opdl, kol_op1, sm_op1, sm_op1dl,
-                   bs_iz, ed_iz, pr_aa, pr_op, st_dk, pr_prd, pr_us, dt_ms, pr_1, pr_2, dt_us)
+                   bs_iz, ed_iz, pr_aa, pr_op, st_dk, pr_prd, pr_us, dt_ms, pr_1, pr_2, dt_us, nm_ka)
                 VALUES
                   (?, ?, '5', ?, ?, ?, ?,
                    ?, ?, ?, ?, ?, ?, ?, ?, ?,
                    ?, ?, ?, ?, ?, ?, ?,
-                   ?, ?, ?, '-', '0', 1, ?, ?, ?, ?, ?)
+                   ?, ?, ?, '-', '0', 1, ?, ?, ?, ?, ?, ?)
             ")->execute([
                 $kd_dk_val, $dt_dk, $nm_skl, $nm_zpo, $nm_zpd, (int)($item['nm_zpr'] ?? 0),
                 (int)($item['kd_im'] ?? 0), (string)($item['kd_st'] ?? ''),
@@ -217,6 +249,7 @@ function pos_sell_items($conn, $items, $user_id, $dt_dk, $nm_ka = 0) {
                 (float)($item['bs_iz'] ?? 0), (string)($item['ed_iz'] ?? ''),
                 (int)($item['pr_aa'] ?? 0),
                 $user_id, $dt_ms, $receiptNo, $saleTime, date('Y-m-d H:i:s'),
+                $nm_ka ?: null,   // счёт оплаты на строке: по нему откат отличает «в долг» от оплаченного
             ]);
 
             $linesByDoc[$nm_zpd][] = [
@@ -225,14 +258,21 @@ function pos_sell_items($conn, $items, $user_id, $dt_dk, $nm_ka = 0) {
                 'amount' => $kol_op * $sm_op,
             ];
 
-            // UPDATE ms_skl
-            $new_kol = $kol_op1 - $kol_op;
-            $pr_zp_new = ($new_kol <= 0) ? '0' : '1';
-            // CURDATE() — MySQL-only; передаём как обычный bind-параметр, чтобы
-            // тот же SQL работал и на SQLite (десктоп-сборка).
-            $conn->prepare(
-                "UPDATE ms_skl SET kol_tk=?, pr_zp=?, dt_us=? WHERE nm_zp=?"
-            )->execute([$new_kol, $pr_zp_new, date('Y-m-d'), $nm_skl]);
+            // UPDATE ms_skl — тот же вид, что в process_expenditure_doc: dt_us двигается
+            // только вперёд и по ДАТЕ ДОКУМЕНТА (раньше — по текущей дате сервера).
+            $conn->prepare("
+                UPDATE ms_skl SET
+                    kol_tk = ?,
+                    pr_zp  = ?,
+                    dt_us  = CASE WHEN dt_us < ? THEN ? ELSE dt_us END
+                WHERE nm_zp = ?
+            ")->execute([$new_kol, $pr_zp_new, $dt_dk, $dt_dk, $nm_skl]);
+
+            $hookLines[] = [
+                'kd_im' => $item['kd_im'], 'kol_op' => $kol_op, 'sm_op' => $sm_op,
+                'sm_op1' => $item['sm_op1'], 'nm_zps' => $nm_skl, 'pr_op' => '-',
+                'nm_sk' => $nm_sk, 'kd_ps' => $kd_ps,
+            ];
 
             $lineAmount = $kol_op * $sm_op;
             $total += $lineAmount;
@@ -243,6 +283,21 @@ function pos_sell_items($conn, $items, $user_id, $dt_dk, $nm_ka = 0) {
                 // Продажа без счёта, но с привязкой к контрагенту — "в долг",
                 // тот же принцип, что в process_expenditure_doc.
                 $balanceByPs[$kd_ps] = ($balanceByPs[$kd_ps] ?? 0) + $lineAmount;
+                $debtByDoc[$nm_zpd] = ($debtByDoc[$nm_zpd] ?? 0) + $lineAmount;
+            }
+        }
+
+        // Control hooks (Tools → Control, sprctl) — настраиваемые проверки, которые
+        // process_expenditure_doc запускает перед проведением; розница их обходила
+        // (например «не продавать ниже себестоимости»). Здесь остатки уже списаны, но мы
+        // внутри транзакции: отказ хука откатывает ВСЮ продажу целиком.
+        if ($hookLines) {
+            $hookDoc = ['kd_op' => '5', 'dt_dk' => $dt_dk, 'nm_sk' => $hookLines[0]['nm_sk'],
+                        'pr_ch' => $pr_ch_sale, 'nm_ka' => $nm_ka ?: null, 'kd_ps' => $hookLines[0]['kd_ps'] ?: null];
+            $ctl = run_control_hooks($conn, '5', $hookDoc, $hookLines);
+            if (!$ctl['ok']) {
+                $conn->rollBack();
+                return ['success' => false, 'error' => $ctl['error']];
             }
         }
 
@@ -263,10 +318,18 @@ function pos_sell_items($conn, $items, $user_id, $dt_dk, $nm_ka = 0) {
                 // (та же используется в process_receiving_doc/process_expenditure_doc,
                 // раньше была скопирована трижды). Продажа = деньги ПРИШЛИ → CREDIT.
                 auto_create_cash_operation(
-                    $conn, ['kd_dk' => $d['kd_dk'], 'dt_dk' => $d['dt_dk'], 'nm_ka' => $nm_ka, 'kd_ps' => $d['kd_ps']],
+                    $conn, ['kd_op' => '5', 'kd_dk' => $d['kd_dk'], 'dt_dk' => $d['dt_dk'], 'nm_ka' => $nm_ka, 'kd_ps' => $d['kd_ps']],
                     $amount, 0, false, $user_id
                 );
             }
+        }
+
+        // Шапка дневного POS-документа: дата обработки и сумма долга (sm_zd) — как у остальных
+        // проведённых документов. Раньше они оставались пустыми: отчёты считали шапку «не
+        // обработанной», а откат не знал, что по документу был долг (аудит A1-08, A6-04).
+        foreach (array_keys($touchedDocs) as $hdrId) {
+            $conn->prepare("UPDATE ms_dok SET dt_ob = COALESCE(dt_ob, ?), sm_zd = COALESCE(sm_zd, 0) + ? WHERE nm_zp = ?")
+                 ->execute([date('Y-m-d'), round($debtByDoc[$hdrId] ?? 0, 4), $hdrId]);
         }
 
         // Баланс контрагента (sprps.sm_os) — только для строк "в долг" (без счёта).
@@ -309,7 +372,7 @@ function pos_sell_items($conn, $items, $user_id, $dt_dk, $nm_ka = 0) {
         return ['success' => true, 'total' => round($total, 2), 'items_sold' => count($items), 'receipt_id' => $receiptNo];
     } catch (Exception $e) {
         if ($conn->inTransaction()) $conn->rollBack();
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -362,7 +425,7 @@ function pos_daily_report($conn, $dt_dk, $lg = 0) {
             'lines'    => count($rows),
         ];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -464,7 +527,7 @@ function pos_period_register($conn, $dt_from, $dt_to, $lg = 0) {
             'lines'     => count($rows),
         ];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -500,7 +563,7 @@ function pos_daily_total($conn, $dt_dk) {
             'lines'     => (int)$row['line_count'],
         ];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -521,7 +584,7 @@ function process_cash_doc($conn, $nm_zpd, $user_id) {
         $conn->beginTransaction();
 
         // 1. Load document
-        $stmt = $conn->prepare("SELECT * FROM ms_dok WHERE nm_zp = ?");
+        $stmt = $conn->prepare("SELECT * FROM ms_dok WHERE nm_zp = ?" . sql_for_update($conn));
         $stmt->execute([$nm_zpd]);
         $doc = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$doc) { $conn->rollBack(); return ['success' => false, 'error' => 'Document not found']; }
@@ -591,7 +654,7 @@ function process_cash_doc($conn, $nm_zpd, $user_id) {
 
     } catch (Exception $e) {
         $conn->rollBack();
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -614,7 +677,7 @@ function process_discount_doc($conn, $nm_zpd, $user_id) {
         $conn->beginTransaction();
 
         // 1. Load document
-        $stmt = $conn->prepare("SELECT * FROM ms_dok WHERE nm_zp = ?");
+        $stmt = $conn->prepare("SELECT * FROM ms_dok WHERE nm_zp = ?" . sql_for_update($conn));
         $stmt->execute([$nm_zpd]);
         $doc = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$doc) { $conn->rollBack(); return ['success' => false, 'error' => 'Document not found']; }
@@ -624,6 +687,7 @@ function process_discount_doc($conn, $nm_zpd, $user_id) {
         // Проверка периода
         $arm = $conn->query("SELECT dt_zk FROM sprarm LIMIT 1")->fetch(PDO::FETCH_ASSOC);
         if ($arm && $doc['dt_dk'] <= $arm['dt_zk']) { $conn->rollBack(); return ['success' => false, 'error' => 'PERIOD IS CLOSED FOR JOB']; }
+        if ($whErr = warehouse_closed_error($conn, $doc)) { $conn->rollBack(); return ['success' => false, 'error' => $whErr]; }
 
         // 2. Load open lines
         $stmt = $conn->prepare("SELECT * FROM ms_opr WHERE nm_zpd = ? AND st_dk = '1' ORDER BY nm_zp");
@@ -632,6 +696,7 @@ function process_discount_doc($conn, $nm_zpd, $user_id) {
         if (empty($lines)) { $conn->rollBack(); return ['success' => false, 'error' => 'No open lines to process']; }
 
         $processed = 0;
+        lock_batches($conn, array_merge(array_column($lines, 'nm_zps'), array_column($lines, 'nm_zpp')));   // A1-13
 
         foreach ($lines as $ln) {
             $opr_nm_zp = (int)$ln['nm_zp'];
@@ -648,7 +713,7 @@ function process_discount_doc($conn, $nm_zpd, $user_id) {
             $dt_dk     = $doc['dt_dk'];
 
             // Исходная партия
-            $stmt = $conn->prepare("SELECT * FROM ms_skl WHERE nm_zp = ?");
+            $stmt = $conn->prepare("SELECT * FROM ms_skl WHERE nm_zp = ?" . sql_for_update($conn));
             $stmt->execute([$nm_zps]);
             $skl = $stmt->fetch(PDO::FETCH_ASSOC);
             if (!$skl) {
@@ -763,7 +828,7 @@ function process_discount_doc($conn, $nm_zpd, $user_id) {
 
     } catch (Exception $e) {
         $conn->rollBack();
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -776,7 +841,7 @@ function process_order_doc($conn, $nm_zpd, $user_id) {
     try {
         $conn->beginTransaction();
 
-        $stmt = $conn->prepare("SELECT * FROM ms_dok WHERE nm_zp = ?");
+        $stmt = $conn->prepare("SELECT * FROM ms_dok WHERE nm_zp = ?" . sql_for_update($conn));
         $stmt->execute([$nm_zpd]);
         $doc = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$doc) { $conn->rollBack(); return ['success' => false, 'error' => 'Document not found']; }
@@ -815,6 +880,6 @@ function process_order_doc($conn, $nm_zpd, $user_id) {
 
     } catch (Exception $e) {
         $conn->rollBack();
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }

@@ -15,6 +15,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../services/DBConnection.php';
 require_once __DIR__ . '/../_auth_guard.php';
+require_once __DIR__ . '/../_sql_helpers.php';
 require_once __DIR__ . '/../_report_errors.php';
 require_once __DIR__ . '/../_report_engine.php';
 require_once __DIR__ . '/../report_branding.php';
@@ -34,7 +35,7 @@ $params = [$date_from, $date_to];
 if ($kd_kl) { $where .= " AND r.kd_kl = ?"; $params[] = $kd_kl; }
 
 $stmt = $conn->prepare("
-    SELECT r.kd_kl, COALESCE(k.im_kl, CONCAT('Person #', r.kd_kl)) AS executor,
+    SELECT r.kd_kl, COALESCE(k.im_kl, " . sql_cat($conn, "'Person #'", "r.kd_kl") . ") AS executor,
            COALESCE(pd.im_pd, '') AS department,
            r.dt_dk, r.kd_dk, r.kd_op, r.kl_op, COALESCE(r.text, '') AS comment
     FROM ms_rab r

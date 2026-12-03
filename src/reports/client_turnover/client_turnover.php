@@ -21,6 +21,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../services/DBConnection.php';
 require_once __DIR__ . '/../_auth_guard.php';
+require_once __DIR__ . '/../_sql_helpers.php';
 require_once __DIR__ . '/../_report_errors.php';
 require_once __DIR__ . '/../_report_engine.php';
 require_once __DIR__ . '/../report_branding.php';
@@ -43,7 +44,7 @@ $stmt = $conn->prepare("
     SELECT o.nm_zpd, o.dt_dk, o.kd_op, o.kd_dk, o.kd_st, o.ed_iz, o.pr_op,
            o.kol_op, o.sm_op, o.sm_op1,
            COALESCE(i.im_tb, '') AS item_name,
-           o.kd_ps, COALESCE(ps.im_ps, CONCAT('Company #', o.kd_ps)) AS ps_name
+           o.kd_ps, COALESCE(ps.im_ps, " . sql_cat($conn, "'Company #'", "o.kd_ps") . ") AS ps_name
     FROM ms_opr o
     LEFT JOIN sprim i  ON i.kd_im = o.kd_im
     LEFT JOIN sprps ps ON ps.kd_ps = o.kd_ps

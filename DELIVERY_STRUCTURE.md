@@ -22,7 +22,7 @@ IMSD/
 | `database.php` | SQL layer, table/column whitelisting |
 | `database/` | Business logic by domain (documents, POS, reports, references, etc.) |
 | `services/DBConnection.php` | PDO connection (singleton, MySQL/SQLite) |
-| `config/database.php`, `config/database.local.php` | DB connection settings (driver=sqlite for IMSD) |
+| `config/database.php` | DB connection settings — uses `data/ims.sqlite` automatically; an optional `config/database.local.php` (not shipped) overrides it, e.g. to point at MySQL |
 | `config.json` | Module/menu/feature toggles |
 | `data/ims.sqlite` | The database itself (desktop edition — a single file) |
 | `*Dialog.js` and the other `.js` files (auth, state, shell, processing, documents, orders, reports, eventMonitor, help, i18n, keyboard, access, directory, docUtils, helpSystem, FormGenerator, ReferenceMenu) | Screen dialogs and app logic |

@@ -11,7 +11,7 @@
  */
 
 import * as ui from './UIKit/index.js';
-import { apiPost, fmtNum } from './docUtils.js';
+import { apiPost, fmtNum, esc } from './docUtils.js';
 import { trs } from './i18n.js';
 
 export class WarehouseStockDialog {
@@ -191,7 +191,7 @@ export class WarehouseStockDialog {
     const chip = (label, value, color) => {
       const el = document.createElement('span');
       el.style.cssText = `display:inline-flex;gap:4px;padding:2px 8px;border-radius:10px;background:${color};color:#fff;white-space:nowrap`;
-      el.innerHTML = `<b>${label}:</b> ${value}`;
+      el.innerHTML = `<b>${esc(label)}:</b> ${esc(value)}`;
       return el;
     };
     if (this.dtDk) {

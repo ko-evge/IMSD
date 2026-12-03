@@ -32,3 +32,16 @@ where fine-grained permissions for an already-existing user are set.
 
 By default (if there's no explicit record for a user), access is
 allowed; explicit restrictions need to be set manually.
+
+The permissions are checked by the server, not just by hiding menu items
+and buttons: if a user tries a forbidden action anyway, it's refused with
+"Access denied" (for a document type — "Access to this document type is
+denied"). Administrator-only operations (Mass Rollback, Special
+Operations, system settings, imports, the log and so on) are refused for
+other users with "Admin access required". The server applies changed
+permissions immediately; the user's menus and buttons are rearranged at
+their next sign-in.
+
+When an administrator changes a user's password or access level (in
+Tools → Users), every open session of that user ends at once — the user
+has to sign in again.

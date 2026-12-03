@@ -7,7 +7,7 @@
  * Panel — статичный контейнер, он не перерисовывается часто.
  * Grid и List имеют inplace-обновление, потому что рендерятся постоянно.
  *
- * alignTop/alignBottom/alignCenter — position:absolute паттерн из ActiveWidgets:
+ * alignTop/alignBottom/alignCenter — position:absolute паттерн:
  * Три панели (top, middle, bottom) с absolute-позиционированием дают точное
  * разделение пространства без flex-хаков. Middle растягивается через
  * top/bottom offsets, а не через flex:1. Используется в VerticalLayout.
@@ -172,7 +172,7 @@ export class Panel extends Base {
   }
 
   /**
-   * Позиционирование в ActiveWidgets-стиле: top/bottom/center как absolute.
+   * Позиционирование top/bottom/center как absolute.
    * Три зоны (top, middle, bottom) собираются через VerticalLayout.
    * alignTop/alignBottom — фиксированные зоны с auto-высотой.
    * alignCenter — растягивается через left/right/top/bottom:0.

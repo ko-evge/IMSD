@@ -23,6 +23,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../services/DBConnection.php';
 require_once __DIR__ . '/../_auth_guard.php';
+require_once __DIR__ . '/../_sql_helpers.php';
 require_once __DIR__ . '/../_report_errors.php';
 require_once __DIR__ . '/../_report_engine.php';
 require_once __DIR__ . '/../report_branding.php';
@@ -47,7 +48,7 @@ if (!$doc) report_fail(404, 'Document not found');
 
 $stmt = $conn->prepare("
     SELECT o.nm_zp, o.pr_op, o.kd_im, o.kd_st, o.kol_op, o.sm_op, o.sm_op1, o.kd_iz, o.nm_zps,
-           COALESCE(i.im_tb, CONCAT('Item #', o.kd_im)) AS nm_im
+           COALESCE(i.im_tb, " . sql_cat($conn, "'Item #'", "o.kd_im") . ") AS nm_im
     FROM ms_opr o
     LEFT JOIN sprim i ON i.kd_im = o.kd_im
     WHERE o.nm_zpd = ? AND (o.pr_dl IS NULL OR o.pr_dl != '1')

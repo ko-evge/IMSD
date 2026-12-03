@@ -21,7 +21,7 @@
 import * as ui from './UIKit/index.js';
 import { processDocument }          from './processing.js';
 import { addHelpButton }            from './helpSystem.js';
-import { apiPost, fmtNum, hrow, makeDocToolbar } from './docUtils.js';
+import { apiPost, fmtNum, hrow, esc, makeDocToolbar } from './docUtils.js';
 import { SerialNumberDialog }       from './SerialNumberDialog.js';
 import { SerialPickDialog }         from './SerialPickDialog.js';
 import { ReportPriDialog }          from './ReportPriDialog.js';
@@ -640,7 +640,7 @@ class QtyDialog {
 
     if (this.orderContext) {
       const oc = document.createElement('div');
-      oc.style.cssText = 'font-size:12px;color:var(--text-secondary);background:var(--bg-info-subtle);border:1px solid var(--border-info-subtle);border-radius:4px;padding:6px 8px';
+      oc.style.cssText = 'font-size:12px;color:var(--text-secondary);background:var(--bg-info-subtle);border:1px solid var(--border-info-subtle);border-radius:var(--shape-box, 4px);padding:6px 8px';
       const remaining = (parseFloat(this.orderContext.kl_zk) || 0) - (parseFloat(this.orderContext.kl_sk) || 0);
       oc.innerHTML =
         `Order #${this.orderContext.nm_zak}: ` +
@@ -835,7 +835,9 @@ export class DokRasDialog {
     if (acsFeature('products'))       this._optMenu.addItem(trs('Products'),    () => this._toggleProductsPanel());
     if (acsFeature('calculate'))      this._optMenu.addItem(trs('Calculate'),   () => import('./CalculateDialog.js').then(m => new m.CalculateDialog(this.doc, () => this._loadLines()).show()));
     this._optMenu.addItem(trs('---'));
-    this._optMenu.addItem(trs('Return Items'), () => ui.Dialog.alert(trs('Return'), trs('Use negative quantity in a new line to return items')));
+    // Возврат — не отрицательная строка (сервер отклоняет количество < 0), а отдельный
+    // документ: приход с операцией возврата (см. docs/en/manual/05_receiving.md).
+    this._optMenu.addItem(trs('Return Items'), () => ui.Dialog.alert(trs('Return'), trs('A customer return is entered as a Receiving document with a return operation (set up once in Directory → Operations)')));
     this._optMenu.addItem(trs('---'));
     if (acsFeature('history'))        this._optMenu.addItem(trs('History'),     () => this._onHistory());
     this._optMenu.addItem(trs('Taxes'), () => this._onTaxExplain());
@@ -908,7 +910,10 @@ export class DokRasDialog {
       { key: 'kol_op',    label: trs('Qty'),     width: '72px',  align: 'right', formatter: v => fmtNum(v, 4) },
       { key: 'ed_iz',     label: trs('Unit'),    width: '44px' },
       { key: 'sm_op',     label: trs('Price'),   width: '88px',  align: 'right', formatter: v => fmtNum(v, 2) },
-      { key: 'sm_op1',    label: trs('Amount'),  width: '100px', align: 'right', formatter: v => fmtNum(v, 2) },
+      // Amount = kol_op × sm_op (цена продажи) — то же, что сервер пишет в сумму документа
+      // sm_zd. Раньше колонка показывала sm_op1, а это себестоимость партии ЗА ЕДИНИЦУ, и итог
+      // «Total amount» складывал себестоимости разных строк (аудит 2026-10-03, F-10).
+      { key: 'amount',    label: trs('Amount'),  width: '100px', align: 'right', formatter: v => fmtNum(v, 2) },
       { key: 'st_dk',     label: trs('St'),      width: '30px' },
       { key: 'order_num', label: trs('Order'),   width: '80px' },
       { key: 'stock_status', label: trs('Stock'), width: '150px' },
@@ -1038,7 +1043,7 @@ export class DokRasDialog {
     const row = document.createElement('div');
     row.style.cssText = `display:flex;justify-content:space-between;font-size:${bold ? '14px' : '12px'};`
       + (bold ? 'font-weight:bold;color:var(--primary-color);border-top:1px solid var(--border-color);padding-top:4px;margin-top:2px;' : 'color:var(--text-secondary);');
-    row.innerHTML = `<span>${label}</span><span>${fmtNum(value, 2)}</span>`;
+    row.innerHTML = `<span>${esc(label)}</span><span>${fmtNum(value, 2)}</span>`;
     return row;
   }
 
@@ -1077,6 +1082,7 @@ export class DokRasDialog {
         ed_iz:  l.ed_iz || '',
         sm_op:  l.sm_op,
         sm_op1: l.sm_op1,
+        amount: parseFloat(l.kol_op || 0) * parseFloat(l.sm_op || 0),
         st_dk:  l.st_dk || '',
         order_num: l.order_num || '',
         stock_status: shortage
@@ -1088,7 +1094,7 @@ export class DokRasDialog {
     this._renderProductsPanel();
 
     const totalQty = this.lines.reduce((s, l) => s + parseFloat(l.kol_op || 0), 0);
-    const totalAmt = this.lines.reduce((s, l) => s + parseFloat(l.sm_op1 || 0), 0);
+    const totalAmt = this.lines.reduce((s, l) => s + parseFloat(l.kol_op || 0) * parseFloat(l.sm_op || 0), 0);
     this._status.element.textContent =
       trs('Lines: {lines}   Total qty: {qty}   Total amount: {amt}')
         .replace('{lines}', this.lines.length).replace('{qty}', fmtNum(totalQty, 4)).replace('{amt}', fmtNum(totalAmt, 2));
@@ -1102,7 +1108,7 @@ export class DokRasDialog {
   // ── actions ───────────────────────────────────────────────────────────────
 
   _onNew() {
-    const nmSk  = this.doc.nm_sk_id || 0;
+    const nmSk  = this.doc.nm_sk || 0;
     const dtDk  = this.doc.document_date || '';
     const nmZpd = this.doc.nm_zp || 0;
 
@@ -1219,7 +1225,7 @@ export class DokRasDialog {
         kd_dk:  this.doc.document_code,
         kd_op:  this.doc.kd_op,
         dt_dk:  this.doc.document_date,
-        nm_sk:  this.doc.nm_sk_id || 0,
+        nm_sk:  this.doc.nm_sk || 0,
         pr_op:  '-',
         ...vals,
         ...extra,
@@ -1251,7 +1257,7 @@ export class DokRasDialog {
     const kdPs = this.doc.kd_ps || 0;
 
     const orderPicker = new OrderStockDialog(kdPs, (orderLine) => {
-      const nmSk  = this.doc.nm_sk_id || 0;
+      const nmSk  = this.doc.nm_sk || 0;
       const dtDk  = this.doc.document_date || '';
       const nmZpd = this.doc.nm_zp || 0;
       const remaining = parseFloat(orderLine.remaining) || 0;
@@ -1273,7 +1279,7 @@ export class DokRasDialog {
   }
 
   _onMassRevaluation() {
-    const nmSk = this.doc.nm_sk_id || 0;
+    const nmSk = this.doc.nm_sk || 0;
     const dlg = new MassRevaluationDialog(nmSk, async (rows) => {
       let ok = 0, failed = 0;
       for (const row of rows) {
@@ -1446,6 +1452,7 @@ export class DokRasDialog {
       const linkedIds = new Set((this._products || []).map(p => p.kd_im));
 
       const dlg = new ui.Dialog(trs('[563] Add Product'));
+      ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
       dlg.setWidth('420px');
       dlg.setHeight('380px');
 
@@ -1516,10 +1523,14 @@ export class DokRasDialog {
           kd_dk:  this.doc.document_code,
           kd_op:  this.doc.kd_op,
           dt_dk:  this.doc.document_date,
-          nm_sk:  this.doc.nm_sk_id || this.doc.nm_sk || 0,
+          nm_sk:  this.doc.nm_sk || 0,
         });
         if (!r.success) throw new Error(r.error);
-        ui.Dialog.alert(trs('Components'), trs('Collected {count} component lines').replace('{count}', r.components || 0));
+        // Строки компонентов создаются БЕЗ партии склада: проведение откажет любой строке без
+        // источника (аудит 2026-10-03, F-19) — говорим об этом сразу, а не при проведении
+        ui.Dialog.alert(trs('Components'),
+          trs('Collected {count} component lines. Lines without a source batch (marked red) must be matched to warehouse stock before processing.')
+            .replace('{count}', r.components || 0));
         await this._loadLines();
       } catch (e) { ui.Dialog.alert(trs('Error'), e.message); }
     });

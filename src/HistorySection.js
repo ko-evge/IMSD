@@ -21,7 +21,7 @@
  */
 
 import * as ui from './UIKit/index.js';
-import { apiPost, fmtNum } from './docUtils.js';
+import { apiPost, fmtNum, esc } from './docUtils.js';
 import { trs } from './i18n.js';
 
 export class HistorySection {
@@ -104,11 +104,11 @@ export class HistorySection {
             if (!r.success) { balanceBar.textContent = trs('Error'); return; }
             const sm = parseFloat(r.company.sm_os) || 0;
             const label = sm > 0
-                ? trs(`They owe us: ${fmtNum(sm, 2)}`)
+                ? trs('They owe us: {sum}').replace('{sum}', fmtNum(sm, 2))
                 : (sm < 0
-                    ? trs(`We owe them: ${fmtNum(Math.abs(sm), 2)}`)
+                    ? trs('We owe them: {sum}').replace('{sum}', fmtNum(Math.abs(sm), 2))
                     : trs('Balance: 0.00 (even)'));
-            balanceBar.innerHTML = `<b>${r.company.im_ps}</b> &nbsp; <span style="color:${sm > 0 ? 'var(--error-color)' : (sm < 0 ? 'var(--primary-color)' : 'var(--text-secondary)')};font-weight:bold">${label}</span>`;
+            balanceBar.innerHTML = `<b>${esc(r.company.im_ps)}</b> &nbsp; <span style="color:${sm > 0 ? 'var(--error-color)' : (sm < 0 ? 'var(--primary-color)' : 'var(--text-secondary)')};font-weight:bold">${esc(label)}</span>`;
             grid.setRows(r.documents || []);
         });
 
@@ -162,7 +162,7 @@ export class HistorySection {
             infoBar.textContent = trs('Loading…');
             const r = await apiPost('get_item_operations', { kd_im: value });
             const rows = r.success ? (r.data || []) : [];
-            infoBar.innerHTML = `<b>${label}</b> &nbsp; ${rows.length} ${trs('operations')}`;
+            infoBar.innerHTML = `<b>${esc(label)}</b> &nbsp; ${rows.length} ${esc(trs('operations'))}`;
             grid.setRows(rows);
         });
 

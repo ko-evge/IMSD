@@ -12,7 +12,7 @@
  */
 
 import * as ui     from './UIKit/index.js';
-import { apiPost } from './docUtils.js';
+import { apiPost, esc } from './docUtils.js';
 import { trs }     from './i18n.js';
 
 export class TaxExplainDialog {
@@ -22,6 +22,7 @@ export class TaxExplainDialog {
 
   async show() {
     const dlg = new ui.Dialog(trs('How tax was calculated') + ` — №${this.doc.document_code || this.doc.nm_zp}`);
+    ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     dlg.setWidth('640px');
     dlg.setHeight('460px');
     dlg.setFillSpace(true);
@@ -50,12 +51,12 @@ export class TaxExplainDialog {
 
       r.steps.forEach((s, i) => {
         const row = document.createElement('div');
-        row.style.cssText = 'border:1px solid var(--border-color);border-radius:6px;padding:8px 10px;margin-bottom:8px;';
+        row.style.cssText = 'border:1px solid var(--border-color);border-radius:var(--shape-box, 6px);padding:8px 10px;margin-bottom:8px;';
 
         const hdr = document.createElement('div');
         hdr.style.cssText = 'display:flex;justify-content:space-between;font-weight:bold;';
         const levelLabel = s.level === 'document' ? trs('per document') : trs('per line');
-        hdr.innerHTML = `<span>Step ${i + 1}: ${s.name} (${s.rate}%, ${levelLabel})</span><span>${s.amount.toFixed(2)}</span>`;
+        hdr.innerHTML = `<span>Step ${i + 1}: ${esc(s.name)} (${esc(s.rate)}%, ${esc(levelLabel)})</span><span>${s.amount.toFixed(2)}</span>`;
         row.appendChild(hdr);
 
         const detail = document.createElement('div');

@@ -75,6 +75,7 @@ export class DiscountDialog {
 
   _createNew() {
     const dlg = new ui.Dialog(trs('New Discount'));
+    ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     dlg.setWidth('340px');
     const body = document.createElement('div');
     body.style.cssText = 'padding:16px;display:flex;flex-direction:column;gap:12px';

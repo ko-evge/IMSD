@@ -9,6 +9,7 @@ import * as ui    from './UIKit/index.js';
 import { apiCall, openReport } from './api.js';
 import { trs } from './i18n.js';
 import { DocPickerDialog } from './DocPickerDialog.js';
+import { localToday } from './docUtils.js';
 
 // Названия отчётов (im_prn) приходят из БД (sysprn) как обычные данные —
 // не строка шаблона UI, поэтому не покрываются массовой обёрткой trs() по
@@ -49,7 +50,7 @@ export class ReportParamsDialog {
   }
 
   _buildPeriod(parent, items) {
-    const today    = new Date().toISOString().slice(0, 10);
+    const today    = localToday();
     const firstDay = today.slice(0, 8) + '01';
 
     if (items.find(p => p.param_key === 'report_date')) {
@@ -249,7 +250,7 @@ export class ReportParamsDialog {
 
     for (const [grp, items] of orderedGroups) {
       const fs = document.createElement('fieldset');
-      fs.style.cssText = 'border:1px solid var(--border-color);border-radius:4px;padding:8px 12px;margin:0';
+      fs.style.cssText = 'border:1px solid var(--border-color);border-radius:var(--shape-box, 4px);padding:8px 12px;margin:0';
       const legend = document.createElement('legend');
       legend.textContent = groupLabels[grp] || grp;
       legend.style.cssText = 'font-size:11px;color:var(--text-muted);padding:0 4px';
@@ -265,7 +266,7 @@ export class ReportParamsDialog {
     // Query filter dropdown (если есть сохранённые запросы)
     if (this._queries && this._queries.length) {
       const qfs = document.createElement('fieldset');
-      qfs.style.cssText = 'border:1px solid var(--border-color);border-radius:4px;padding:8px 12px;margin:0';
+      qfs.style.cssText = 'border:1px solid var(--border-color);border-radius:var(--shape-box, 4px);padding:8px 12px;margin:0';
       const qleg = document.createElement('legend');
       qleg.textContent = trs('Saved query filter (optional)');
       qleg.style.cssText = 'font-size:11px;color:var(--text-muted);padding:0 4px';

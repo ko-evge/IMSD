@@ -1,3 +1,4 @@
+import { t } from '../core/i18n.js';
 /**
  * UIKit — Toast Component
  *
@@ -32,7 +33,7 @@ export const Toast = {
     const el = document.createElement('div');
     el.className = `ui-toast ui-toast-${type}`;
     el.textContent = message;
-    el.title = 'Click to dismiss';
+    el.title = t('Click to dismiss');
 
     const remove = () => {
       el.classList.add('ui-toast-leaving');

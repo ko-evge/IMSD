@@ -19,6 +19,21 @@
  * kd_op=7 (Workshop):    period, warehouse, nm_sk; lines: kd_im, kol_op, sm_op(+lines); weight balance
  * kd_op=9 (Discount):    period, warehouse, nm_sk; lines: kd_im, kol_op, sm_op≠sm_op1
  */
+/**
+ * Закрыт ли склад документа на его дату (sprsk.dt_zk). Возвращает текст ошибки или null.
+ * Общая проверка для проведений, которые не идут через contdok (корректировка, уценка; A1-14).
+ */
+function warehouse_closed_error($conn, $doc) {
+    if (empty($doc['nm_sk'])) return null;
+    $wh = $conn->prepare("SELECT dt_zk, im_sk FROM sprsk WHERE nm_sk = ?");
+    $wh->execute([$doc['nm_sk']]);
+    $whRow = $wh->fetch(PDO::FETCH_ASSOC);
+    if ($whRow && !empty($whRow['dt_zk']) && $doc['dt_dk'] <= $whRow['dt_zk']) {
+        return 'WAREHOUSE IS CLOSED FOR JOB: ' . $whRow['im_sk'];
+    }
+    return null;
+}
+
 function contdok($conn, $doc, $lines) {
     $kd_op = (string)$doc['kd_op'];
 
@@ -61,7 +76,7 @@ function contdok($conn, $doc, $lines) {
             if (empty($ln['kd_im']))  return ['ok' => false, 'error' => "Line $n: ITEM NAME IS NOT DETERMINED"];
             if (empty($ln['sm_op']))  return ['ok' => false, 'error' => "Line $n: PURCHASE PRICE IS NOT DETERMINED"];
             if (empty($ln['sm_op1'])) return ['ok' => false, 'error' => "Line $n: SALE PRICE IS NOT DETERMINED"];
-            if (empty($ln['kol_op'])) return ['ok' => false, 'error' => "Line $n: QUANTITY IS NOT DETERMINED"];
+            if (empty($ln['kol_op']) || (float)$ln['kol_op'] < 0) return ['ok' => false, 'error' => "Line $n: QUANTITY IS NOT DETERMINED"];
         }
     }
 
@@ -70,7 +85,7 @@ function contdok($conn, $doc, $lines) {
         foreach ($lines as $i => $ln) {
             $n = $i + 1;
             if (empty($ln['kd_im']))  return ['ok' => false, 'error' => "Line $n: ITEM NAME IS NOT DETERMINED"];
-            if (empty($ln['kol_op'])) return ['ok' => false, 'error' => "Line $n: QUANTITY IS NOT DETERMINED"];
+            if (empty($ln['kol_op']) || (float)$ln['kol_op'] < 0) return ['ok' => false, 'error' => "Line $n: QUANTITY IS NOT DETERMINED"];
         }
     }
 
@@ -94,7 +109,7 @@ function contdok($conn, $doc, $lines) {
         foreach ($lines as $i => $ln) {
             $n = $i + 1;
             if (empty($ln['kd_im']))  return ['ok' => false, 'error' => "Line $n: ITEM NAME IS NOT DETERMINED"];
-            if (empty($ln['kol_op'])) return ['ok' => false, 'error' => "Line $n: QUANTITY IS NOT DETERMINED"];
+            if (empty($ln['kol_op']) || (float)$ln['kol_op'] < 0) return ['ok' => false, 'error' => "Line $n: QUANTITY IS NOT DETERMINED"];
             if ($ln['pr_op'] === '+') {
                 if (empty($ln['sm_op'])) return ['ok' => false, 'error' => "Line $n: PRICE IS NOT DETERMINED"];
                 $kolPr += (float)$ln['kol_op'];
@@ -116,7 +131,7 @@ function contdok($conn, $doc, $lines) {
         foreach ($lines as $i => $ln) {
             $n = $i + 1;
             if (empty($ln['kd_im']))  return ['ok' => false, 'error' => "Line $n: ITEM NAME IS NOT DETERMINED"];
-            if (empty($ln['kol_op'])) return ['ok' => false, 'error' => "Line $n: QUANTITY IS NOT DETERMINED"];
+            if (empty($ln['kol_op']) || (float)$ln['kol_op'] < 0) return ['ok' => false, 'error' => "Line $n: QUANTITY IS NOT DETERMINED"];
             if ((float)$ln['sm_op'] === (float)$ln['sm_op1'])
                 return ['ok' => false, 'error' => "Line $n: NO CHANGE OF PRICE"];
         }
@@ -144,7 +159,7 @@ function process_receiving_doc($conn, $nm_zpd, $user_id) {
         $conn->beginTransaction();
 
         // ── 1. Load document header ─────────────────────────────────────────
-        $stmt = $conn->prepare("SELECT * FROM ms_dok WHERE nm_zp = ?");
+        $stmt = $conn->prepare("SELECT * FROM ms_dok WHERE nm_zp = ?" . sql_for_update($conn));
         $stmt->execute([$nm_zpd]);
         $doc = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$doc) {
@@ -389,7 +404,7 @@ function process_receiving_doc($conn, $nm_zpd, $user_id) {
                     sm_os = COALESCE(sm_os, 0) + ?,
                     dt_os = CASE WHEN dt_os < ? THEN ? ELSE dt_os END
                 WHERE kd_ps = ?
-            ")->execute([$totalSum, $doc['dt_dk'], $doc['dt_dk'], $doc['kd_ps']]);
+            ")->execute([round($totalSum, 4), $doc['dt_dk'], $doc['dt_dk'], $doc['kd_ps']]);   // как sm_zd ниже: откат вычитает округлённое (A1-17)
         }
 
         // ── 5b. Auto-create companion Cash operation (kd_op=3) when nm_ka is set ──
@@ -422,7 +437,7 @@ function process_receiving_doc($conn, $nm_zpd, $user_id) {
     } catch (Exception $e) {
         $conn->rollBack();
         error_log("process_receiving_doc error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -551,7 +566,7 @@ function calculate_workshop_cost($conn, $nm_zpd) {
         ];
     } catch (Exception $e) {
         error_log("calculate_workshop_cost: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -560,13 +575,19 @@ function process_workshop_doc($conn, $nm_zpd, $user_id) {
         $conn->beginTransaction();
 
         // 1. Load document header
-        $stmt = $conn->prepare("SELECT * FROM ms_dok WHERE nm_zp = ?");
+        $stmt = $conn->prepare("SELECT * FROM ms_dok WHERE nm_zp = ?" . sql_for_update($conn));
         $stmt->execute([$nm_zpd]);
         $doc = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$doc) { $conn->rollBack(); return ['success' => false, 'error' => 'Document not found']; }
         if ((string)$doc['kd_op'] !== '7') {
             $conn->rollBack();
             return ['success' => false, 'error' => 'OPERATION TYPE ERROR: expected kd_op=7'];
+        }
+        // Корректировка (pr_ch=70) проводится только process_correction_doc: у неё иная трактовка
+        // kol_op/kol_op1 и свой откат (A1-11)
+        if ((int)$doc['pr_ch'] === 70) {
+            $conn->rollBack();
+            return ['success' => false, 'error' => 'Correction document must be processed as correction'];
         }
         if ($doc['st_dk'] !== '1') {
             $conn->rollBack();
@@ -626,7 +647,7 @@ function process_workshop_doc($conn, $nm_zpd, $user_id) {
         if ($srcIds) {
             $ids = array_keys($srcIds);
             $ph = implode(',', array_fill(0, count($ids), '?'));
-            $s = $conn->prepare("SELECT * FROM ms_skl WHERE nm_zp IN ($ph)");
+            $s = $conn->prepare("SELECT * FROM ms_skl WHERE nm_zp IN ($ph) ORDER BY nm_zp" . sql_for_update($conn));
             $s->execute($ids);
             foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $row) {
                 $sklByNmZp[(int)$row['nm_zp']] = $row;
@@ -904,10 +925,12 @@ function process_workshop_doc($conn, $nm_zpd, $user_id) {
                     if (!$matchByOrder && !$matchByDoc) continue;
                     $res_kl = (float)$res['kl_rs'];
                     if ($klrs >= $res_kl) {
+                        rsl_log_release($conn, $opr_nm_zp, $res, $res_kl);   // журнал погашения — для отката строки (D-13)
                         $conn->prepare("DELETE FROM ms_res WHERE nm_zp = ?")->execute([$res['nm_zp']]);
                         $klrs -= $res_kl;
                         if ($klrs <= 0) break;
                     } else {
+                        rsl_log_release($conn, $opr_nm_zp, $res, $klrs);     // погашена только часть
                         $conn->prepare("UPDATE ms_res SET kl_rs = ? WHERE nm_zp = ?")
                              ->execute([round($res_kl - $klrs, 4), $res['nm_zp']]);
                         break;
@@ -957,7 +980,7 @@ function process_workshop_doc($conn, $nm_zpd, $user_id) {
     } catch (Exception $e) {
         $conn->rollBack();
         error_log("process_workshop_doc error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -986,7 +1009,7 @@ function process_expenditure_doc($conn, $nm_zpd, $user_id) {
         $conn->beginTransaction();
 
         // 1. Load document header
-        $stmt = $conn->prepare("SELECT * FROM ms_dok WHERE nm_zp = ?");
+        $stmt = $conn->prepare("SELECT * FROM ms_dok WHERE nm_zp = ?" . sql_for_update($conn));
         $stmt->execute([$nm_zpd]);
         $doc = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$doc) {
@@ -1047,7 +1070,7 @@ function process_expenditure_doc($conn, $nm_zpd, $user_id) {
         $srcNmZps = array_values(array_unique(array_filter(array_map(fn($ln) => (int)$ln['nm_zps'], $lines))));
         if ($srcNmZps) {
             $ph = implode(',', array_fill(0, count($srcNmZps), '?'));
-            $s = $conn->prepare("SELECT * FROM ms_skl WHERE nm_zp IN ($ph)");
+            $s = $conn->prepare("SELECT * FROM ms_skl WHERE nm_zp IN ($ph) ORDER BY nm_zp" . sql_for_update($conn));
             $s->execute($srcNmZps);
             foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $row) {
                 $sklByNmZp[(int)$row['nm_zp']] = $row;
@@ -1106,7 +1129,7 @@ function process_expenditure_doc($conn, $nm_zpd, $user_id) {
             if (!empty($doc['ou_sk'])) {
                 $dest_nm_zp_existing = (int)($ln['nm_zpp'] ?? 0);
                 if ($dest_nm_zp_existing > 0) {
-                    $r = $conn->prepare("SELECT nm_zp FROM ms_skl WHERE nm_zp = ?");
+                    $r = $conn->prepare("SELECT nm_zp FROM ms_skl WHERE nm_zp = ?" . sql_for_update($conn));
                     $r->execute([$dest_nm_zp_existing]);
                     if ($r->fetch()) $dest_nm_zp = $dest_nm_zp_existing;
                 }
@@ -1163,10 +1186,12 @@ function process_expenditure_doc($conn, $nm_zpd, $user_id) {
 
                     $res_kl = (float)$res['kl_rs'];
                     if ($klrs >= $res_kl) {
+                        rsl_log_release($conn, $opr_nm_zp, $res, $res_kl);   // журнал погашения — для отката строки (D-13)
                         $conn->prepare("DELETE FROM ms_res WHERE nm_zp = ?")->execute([$res['nm_zp']]);
                         $klrs -= $res_kl;
                         if ($klrs <= 0) break;
                     } else {
+                        rsl_log_release($conn, $opr_nm_zp, $res, $klrs);     // погашена только часть
                         $conn->prepare("UPDATE ms_res SET kl_rs = ? WHERE nm_zp = ?")
                              ->execute([round($res_kl - $klrs, 4), $res['nm_zp']]);
                         break;
@@ -1365,7 +1390,7 @@ function process_expenditure_doc($conn, $nm_zpd, $user_id) {
     } catch (Exception $e) {
         $conn->rollBack();
         error_log("process_expenditure_doc error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 

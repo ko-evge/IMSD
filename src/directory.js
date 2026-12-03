@@ -72,7 +72,7 @@ export async function showDirectoryMenu() {
   });
 
   // Позиционируем под кнопкой Directory в меню
-  const directoryBtn = Array.from(document.querySelectorAll('.menu-button')).find(b => b.textContent.includes('Directory'));
+  const directoryBtn = document.querySelector('.menu-button[data-fkey="F9"]');   // по клавише, не по тексту — подпись переводится (A3-18)
   let top = 150, left = 50;
   if (directoryBtn) {
     const rect = directoryBtn.getBoundingClientRect();

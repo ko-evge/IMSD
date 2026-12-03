@@ -19,9 +19,10 @@
  */
 
 import { Base } from '../core/Base.js';
+import { t } from '../core/i18n.js';
 
 export class Dropdown extends Base {
-  constructor(placeholder = 'Select option') {
+  constructor(placeholder = t('Select option')) {
     super();
     this.createElement('div', 'ui-dropdown-wrapper');
 

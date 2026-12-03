@@ -1,7 +1,7 @@
 <?php
 //==================================================================================================
 // Database Functions — SQL queries
-// Centralized SQL repository (like OLD/allsql.php)
+// Centralized SQL repository (the Delphi-era allsql.php, now in git history)
 // Split into domain files under database/ (was one 6200-line file) — loaded here so
 // server.php's single `require_once 'database.php'` keeps working unchanged.
 //==================================================================================================

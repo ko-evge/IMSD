@@ -17,6 +17,16 @@ function mass_rollback($conn, $input) {
     $dt_to   = $input['dt_to']   ?? '';
     if (!$dt_from || !$dt_to) return ['success' => false, 'error' => 'dt_from and dt_to required'];
 
+    // Один пакетный откат за раз. Именованный замок MySQL не мешает обычной работе
+    // (проведения ждут только строки, которые трогают сами); он лишь не даёт двум
+    // админам одновременно откатывать пересекающиеся периоды. Берём без ожидания —
+    // лучше сразу сказать «уже идёт», чем висеть. SQLite (один пользователь) — без замка.
+    $isMysql = $conn->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'sqlite';
+    if ($isMysql) {
+        $got = (int)$conn->query("SELECT GET_LOCK('ims_mass_rollback', 0)")->fetchColumn();
+        if (!$got) return ['success' => false, 'error' => 'Mass rollback is already running'];
+    }
+
     try {
         // Все обработанные документы за период — в обратном порядке
         $stmt = $conn->prepare("
@@ -25,8 +35,12 @@ function mass_rollback($conn, $input) {
             WHERE dt_dk BETWEEN ? AND ?
               AND st_dk = '0'
               AND (pr_dl IS NULL OR pr_dl != '1')
-            ORDER BY dt_dk DESC, kd_op DESC
-        ");
+            -- Внутри одного дня откатываем в обратном порядке проведения: сначала по дате
+            -- обработки, при равенстве — по номеру записи. Сортировка по kd_op была неверной:
+            -- производство (7) откатывалось раньше продажи изделия (5) и удаляло партию,
+            -- с которой продажа списывала (аудит 2026-10-03, D-05).
+            ORDER BY dt_dk DESC, dt_ob DESC, nm_zp DESC
+        ");   // кассовые двойники «G-…» в список попадают, но откатываются вместе с исходным документом
         $stmt->execute([$dt_from, $dt_to]);
         $docs = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -37,6 +51,10 @@ function mass_rollback($conn, $input) {
         $errors   = [];
 
         foreach ($docs as $doc) {
+            if ((string)$doc['kd_op'] === '3' && strncmp((string)$doc['kd_dk'], 'G-', 2) === 0) { $total--; continue; }
+            // strict=false — осознанно (аудит A1-09): пакетный откат — админская операция сброса периода
+            // (в т.ч. закрытого), он не должен упираться в «нехватку остатка»; корректность держит порядок
+            // обхода (от поздних документов к ранним), при котором потребители партии уходят раньше её источника.
             $r = rollback_document($conn, (int)$doc['nm_zp'], 1, false);
             if ($r['success']) {
                 $rolled++;
@@ -53,7 +71,9 @@ function mass_rollback($conn, $input) {
             'message' => "Rolled back $rolled of $total documents",
         ];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
+    } finally {
+        if ($isMysql) $conn->query("SELECT RELEASE_LOCK('ims_mass_rollback')")->fetchColumn();
     }
 }
 
@@ -85,7 +105,7 @@ function get_assemblies($conn, $input) {
         $stmt->execute();
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -127,7 +147,7 @@ function get_assembly_components($conn, $input) {
         $stmt->execute([$nm_zpi]);
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -150,7 +170,7 @@ function add_assembly_component($conn, $input) {
         $stmt->execute([$nm_zpi, $kd_im, $kd_st, $kl_iz]);
         return ['success' => true, 'nm_zp' => $conn->lastInsertId()];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -165,7 +185,7 @@ function delete_assembly_component($conn, $input) {
         $conn->prepare("DELETE FROM ms_izd WHERE nm_zp = ?")->execute([$nm_zp]);
         return ['success' => true];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -188,7 +208,7 @@ function update_assembly_component($conn, $input) {
         $conn->prepare($sql)->execute($params);
         return ['success' => true];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -239,7 +259,7 @@ function calculate_assembly_cost($conn, $input) {
 
         return ['success' => true, 'cost' => $total_cost, 'message' => "Cost calculated: $total_cost"];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -261,7 +281,7 @@ function add_assembly($conn, $input) {
         $stmt->execute([$kd_im, $km_iz, $nm_sk]);
         return ['success' => true, 'nm_zp' => $conn->lastInsertId()];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -280,7 +300,7 @@ function delete_assembly($conn, $input) {
         return ['success' => true];
     } catch (Exception $e) {
         $conn->rollBack();
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -308,7 +328,7 @@ function get_doc_products($conn, $input) {
         $stmt->execute([$nm_zpd]);
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -328,7 +348,7 @@ function add_doc_product($conn, $input) {
         ")->execute([$nm_zpd, $nm_zpi, $kd_im]);
         return ['success' => true];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -363,7 +383,7 @@ function remove_doc_product($conn, $input) {
         return ['success' => true];
     } catch (Exception $e) {
         $conn->rollBack();
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -432,7 +452,7 @@ function expand_doc_products($conn, $input) {
         return ['success' => true, 'components' => $total];
     } catch (Exception $e) {
         $conn->rollBack();
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -619,7 +639,7 @@ function expand_bom($conn, $input) {
         return $result;
     } catch (Exception $e) {
         $conn->rollBack();
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -646,7 +666,7 @@ function delete_product_line($conn, $nm_zp) {
     } catch (Exception $e) {
         if ($conn->inTransaction()) $conn->rollBack();
         error_log("delete_product_line: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -757,7 +777,7 @@ function create_components($conn, $input) {
         return ['success' => true, 'count' => count($components)];
     } catch (Exception $e) {
         $conn->rollBack();
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -910,7 +930,7 @@ function create_purchase_order_from_shortage($conn, $input) {
     } catch (Exception $e) {
         if ($conn->inTransaction()) $conn->rollBack();
         error_log("create_purchase_order_from_shortage error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 

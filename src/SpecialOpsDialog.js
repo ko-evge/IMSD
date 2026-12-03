@@ -22,9 +22,11 @@ import * as ui from './UIKit/index.js';
 import { apiCall } from './api.js';
 import { addHelpButton } from './helpSystem.js';
 import { trs } from './i18n.js';
+import { localToday } from './docUtils.js';
 
 export function showSpecialOpsDialog() {
     const dialog = new ui.Dialog(trs('[141] Special Operations'));
+    ui.Dialog.autoDestroy(dialog);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     const w = Math.min(Math.floor(window.innerWidth  * 0.80), 1000);
     const h = Math.min(Math.floor(window.innerHeight * 0.80), 640);
     dialog.setWidth(w + 'px');
@@ -47,7 +49,7 @@ export function showSpecialOpsDialog() {
     wrap.appendChild(note);
 
     // ── Filter bar ───────────────────────────────────────────────────────
-    const today   = new Date().toISOString().slice(0, 10);
+    const today   = localToday();
     const firstDM = today.slice(0, 8) + '01';
 
     const filterBar = document.createElement('div');
@@ -172,7 +174,7 @@ export function showSpecialOpsDialog() {
         }
 
         ui.Dialog.confirm(
-            trs(`Apply changes to document №${selectedDoc.kd_dk} ${selectedDoc.dt_dk}?`),
+            trs('Apply changes to document №{num} {date}?').replace('{num}', selectedDoc.kd_dk).replace('{date}', selectedDoc.dt_dk),
             async () => {
                 try {
                     const r = await apiCall('fix_document_header', {

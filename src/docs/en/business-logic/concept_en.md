@@ -206,9 +206,33 @@ processed" state.
 already changed stock balances. A rollback guarantees consistency: the old
 changes are undone first, then the new ones are applied.
 
+**A rollback is refused if it would break what happened later.** If goods
+from a received lot have already been sold or moved on, the receiving can't
+be rolled back until those later documents are rolled back first —
+otherwise stock would go negative or goods would appear out of nowhere. The
+same applies to a transfer whose goods were already taken from the
+destination warehouse, and to a stock correction after which more was
+issued than would have been possible without it. A rollback that would leave
+less on a lot than is reserved on it is refused too. Nor can a document be
+rolled back if its date is in a closed period.
+
+A rollback undoes everything processing did, not just the stock: debts to
+and from the partner, the automatic payment document, an order's shipped
+quantity, reservations that the shipment used up, serial numbers. One thing
+isn't undone: the "last purchase price from this supplier" stays as the
+receiving set it — the previous value isn't stored anywhere.
+
+**A single line can be rolled back separately** only while other processed
+lines remain in the document. The last processed line is rolled back only
+together with the whole document — the partner's balance, the payment and
+the taxes are tied to the document as a whole.
+
 A bulk rollback lets you "roll back" the whole warehouse to a specific
 date — undoing every document after that date in reverse chronological
-order.
+order. It's an administrator's operation: it can reach into a closed period
+and doesn't stop at a stock shortage, relying on the reverse order instead
+(later documents are undone before the ones they took goods from). Only one
+bulk rollback can run at a time.
 
 ---
 

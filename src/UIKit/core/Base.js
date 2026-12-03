@@ -61,7 +61,7 @@ export class Base {
 
   // setProperty/getProperty — единое хранилище состояния.
   // Не используем прямые поля класса, чтобы onPropertyChanged мог
-  // перехватывать любые изменения в одном месте (аналог ActiveWidgets).
+  // перехватывать любые изменения в одном месте.
   setProperty(name, value) {
     this.properties[name] = value;
     this.onPropertyChanged(name, value);
@@ -169,7 +169,6 @@ export class Base {
    *
    * Изоляция ошибок: каждый хендлер в try/catch → handle().
    * Один сломанный хендлер не останавливает остальных.
-   * Паттерн из ActiveWidgets, где каждый accessor оборачивался в try/catch.
    *
    * handlers.slice() — копия массива, чтобы off() внутри хендлера
    * не нарушал текущую итерацию.

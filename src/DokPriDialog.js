@@ -55,7 +55,7 @@ class LineEditDialog {
     const itemRow = document.createElement('div');
     itemRow.style.cssText = 'display:flex;gap:6px;align-items:center';
     this._itemLabel = new ui.Label(d.nm_im || '— select item —');
-    this._itemLabel.element.style.cssText = 'flex:1;padding:4px 8px;border:1px solid var(--border-color);border-radius:4px;background:var(--bg-field-choice,#eaf7ee);font-size:13px;min-height:28px';
+    this._itemLabel.element.style.cssText = 'flex:1;padding:4px 8px;border:1px solid var(--border-color);border-radius:var(--shape-field, 4px);background:var(--bg-field-choice,#eaf7ee);font-size:13px;min-height:28px';
     const pickBtn = new ui.Button(trs('…'), () => this._pickItem());
     pickBtn.element.style.cssText = 'width:32px;padding:0;flex-shrink:0';
     this._pickBtn = pickBtn.element;
@@ -140,7 +140,14 @@ class LineEditDialog {
       ed_iz:  this._inp_ed_iz.getValue(),
       bs_iz:  parseFloat(this._inp_bs_iz.getValue()) || 0,
       sm_op:  smo,
-      sm_op1: kol * smo,
+      // В приходе обе цены — ЗА ЕДИНИЦУ (docs/database/db_fields.md, «Смысл sm_op и sm_op1»):
+      // sm_op — себестоимость (process_receiving_doc делает из неё ms_skl.sm_tk партии,
+      // Calculate добавляет к ней долю доп. расходов); sm_op1 — цена поставщика по накладной
+      // (каталог ms_prs и итог документа kol_op * sm_op1). Раньше в sm_op1 писалась сумма
+      // строки kol*цена — итог документа выходил в kol раз больше (аудит 2026-10-03, I-05).
+      // До Calculate обе равны введённой цене; при правке уже рассчитанной строки без смены
+      // цены сохраняем цену поставщика, которую Calculate не трогал.
+      sm_op1: (d.nm_zp && d.sm_op1 && parseFloat(d.sm_op) === smo) ? parseFloat(d.sm_op1) : smo,
       dt_god: this._inp_dt_god.getValue() || '',
       textp:  this._inp_textp.getValue(),
     });
@@ -182,7 +189,7 @@ export class DokPriDialog {
     const nyi = (name) => () => ui.Dialog.alert(name, trs('Not yet implemented'));
 
     const toolbar = makeDocToolbar([
-      { label: trs('Processing'), onClick: () => processDocument(doc, () => { this.onSave?.(); this.dialog.hide(); }), title: trs('Process document (post to stock)') },
+      { label: trs('Processing'), onClick: () => processDocument(doc, () => { this.onRefresh?.(); this.dialog.hide(); }), title: trs('Process document (post to stock)') },
       { label: trs('Reports'),    onClick: () => this._onReports(), title: trs('Print / export document') },
     ]);
 
@@ -242,7 +249,7 @@ export class DokPriDialog {
       { key: 'ed_iz',  label: trs('Unit'),     width: '44px' },
       { key: 'bs_iz',  label: trs('Cost'),     width: '88px',  align: 'right', formatter: v => fmtNum(v, 2) },
       { key: 'sm_op',  label: trs('Price'),    width: '88px',  align: 'right', formatter: v => fmtNum(v, 2) },
-      { key: 'sm_op1', label: trs('Amount'),   width: '100px', align: 'right', formatter: v => fmtNum(v, 2) },
+      { key: 'amount', label: trs('Amount'),   width: '100px', align: 'right', formatter: v => fmtNum(v, 2) },
       { key: 'dt_god', label: trs('Expiry'),   width: '90px' },
       { key: 'textp',  label: trs('Note'),     width: '140px' },
     ]);
@@ -325,13 +332,14 @@ export class DokPriDialog {
       bs_iz:  l.bs_iz,
       sm_op:  l.sm_op,
       sm_op1: l.sm_op1,
+      amount: parseFloat(l.kol_op || 0) * parseFloat(l.sm_op1 || 0),
       dt_god: l.dt_god || '',
       textp:  l.textp || '',
     }));
     this.grid.setRows(rows);
 
     const totalQty = this.lines.reduce((s, l) => s + parseFloat(l.kol_op || 0), 0);
-    const totalAmt = this.lines.reduce((s, l) => s + parseFloat(l.sm_op1 || 0), 0);
+    const totalAmt = this.lines.reduce((s, l) => s + parseFloat(l.kol_op || 0) * parseFloat(l.sm_op1 || 0), 0);
     this._status.element.textContent =
       trs('Lines: {lines}   Total qty: {qty}   Total amount: {amt}')
         .replace('{lines}', this.lines.length).replace('{qty}', fmtNum(totalQty, 4)).replace('{amt}', fmtNum(totalAmt, 2));
@@ -352,7 +360,7 @@ export class DokPriDialog {
           kd_dk:  this.doc.document_code,
           kd_op:  this.doc.kd_op,
           dt_dk:  this.doc.document_date,
-          nm_sk:  this.doc.nm_sk_id || 0,
+          nm_sk:  this.doc.nm_sk || 0,
           ...vals,
         });
         if (!r.success) throw new Error(r.error);

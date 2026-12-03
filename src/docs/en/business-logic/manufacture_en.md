@@ -35,13 +35,29 @@ on manufacturing from components that aren't in stock).
   warning to the user, but without blocking processing.
 - **Component expenditure.** Every component is written off from whichever
   lot was picked when the line was added — the same mechanism as an
-  ordinary expenditure.
+  ordinary expenditure. "Shortage doesn't block" refers to components that
+  were missing when the recipe was unfolded (they're recorded as a
+  shortage and skipped); a component that *was* picked from a lot must
+  still be there on processing — if someone took it in the meantime,
+  processing is refused.
 - **The product's supplier is inherited from its components.** If all
   components were written off from a single supplier's lots, the produced
   item is attributed to that supplier; if components came from different
   suppliers, the item is considered owned by the main company. The user
   never specifies a "product's supplier" explicitly — it's a computed
   consequence of where the components actually came from.
+
+## Rolling back manufacture
+
+A rollback returns the components to their lots (with the reservations and
+serial numbers they used up) and removes the produced item from stock,
+also reducing the project's "made" quantity if the line was produced for a
+project. It's refused if the produced item has already been sold or used
+further — first roll back the documents that took it.
+
+A stock correction is formally the same document type as manufacture, but
+it is processed and rolled back by its own rules ("was/became" for a lot);
+the system won't process a correction as manufacture.
 
 ## The price mode is fixed for the whole document
 

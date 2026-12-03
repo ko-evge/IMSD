@@ -12,7 +12,7 @@
  */
 
 import * as ui from './UIKit/index.js';
-import { apiPost, fmtNum } from './docUtils.js';
+import { apiPost, fmtNum, esc } from './docUtils.js';
 import { trs } from './i18n.js';
 
 export class HistoryDialog {
@@ -34,7 +34,7 @@ export class HistoryDialog {
     // ── Info bar ──
     const info = document.createElement('div');
     info.style.cssText = 'padding:8px 10px;background:var(--bg-panel);border-bottom:1px solid var(--border-color);font-size:13px';
-    info.innerHTML = `<b>${line.nm_im || '—'}</b> &nbsp; Part#: ${line.kd_st || '—'}`;
+    info.innerHTML = `<b>${esc(line.nm_im || '—')}</b> &nbsp; Part#: ${esc(line.kd_st || '—')}`;
     wrap.appendChild(info);
 
     // ── Tabs ──

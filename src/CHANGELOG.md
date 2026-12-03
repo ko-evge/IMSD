@@ -123,7 +123,6 @@ Reliability release. Backward compatible — no breaking API changes.
 - **Theme System**
   - Modern Design theme (Ant Design 5.x style)
   - Tabulator theme (terminal/hacker style)
-  - Active Widgets theme
   - CSS variables for customization
   - Consistent color palette across themes
 

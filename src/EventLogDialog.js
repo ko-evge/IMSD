@@ -11,7 +11,7 @@
  */
 
 import * as ui from './UIKit/index.js';
-import { apiPost, fmtNum } from './docUtils.js';
+import { apiPost, fmtNum, localToday } from './docUtils.js';
 import { trs } from './i18n.js';
 
 export class EventLogDialog {
@@ -131,7 +131,7 @@ export class EventLogDialog {
 
   async _onCheck() {
     try {
-      const r = await apiPost('obr_event', { date: new Date().toISOString().slice(0, 10) });
+      const r = await apiPost('obr_event', { date: localToday() });
       if (r.success) {
         ui.Dialog.alert(trs('Check Events'), r.message);
         await this._loadEvents();
@@ -144,6 +144,7 @@ export class EventLogDialog {
 
   async _onAddRule() {
     const dlg = new ui.Dialog(trs('[581] New Event Rule'));
+    ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     dlg.setWidth('420px');
     dlg.setProperty('autoFocus', false);
 
@@ -185,7 +186,7 @@ export class EventLogDialog {
     body.appendChild(note);
 
     const inpPeriod = mkField(trs('Period'), 'text', 'W;2;6');
-    const inpDateSt = mkField(trs('Start Date'), 'date', new Date().toISOString().slice(0, 10));
+    const inpDateSt = mkField(trs('Start Date'), 'date', localToday());
     const inpDateEn = mkField(trs('End Date'), 'date', '2099-12-31');
 
     const comboCompany = mkCombo(trs('Company'), trs('Search company... (optional)'));

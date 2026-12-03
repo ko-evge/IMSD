@@ -16,6 +16,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../services/DBConnection.php';
 require_once __DIR__ . '/../_auth_guard.php';
+require_once __DIR__ . '/../_sql_helpers.php';
 require_once __DIR__ . '/../_report_errors.php';
 require_once __DIR__ . '/../report_branding.php';
 require_once __DIR__ . '/../_lang.php';
@@ -26,12 +27,14 @@ $date_from = $_REQUEST['date_from'] ?? date('Y-m-d', strtotime($date_to . ' -11 
 $conn = DBConnection::getInstance()->connect();
 $L = load_report_lang_for_user($conn, $auth['user_id'] ?? null);
 
+// (d.ou_sk IS NULL OR d.ou_sk = 0) — без перемещений между складами: это не выручка, и реестр продаж
+// (sale_register) их тоже исключает, иначе итоги графика и реестра расходятся (аудит A4-05)
 $stmt = $conn->prepare("
-    SELECT DATE_FORMAT(dt_dk, '%Y-%m') AS ym, SUM(kol_op * sm_op) AS revenue
-    FROM ms_opr
-    WHERE kd_op IN ('2','5') AND pr_op = '-' AND st_dk = '0'
-      AND dt_dk BETWEEN ? AND ?
-      AND (pr_dl IS NULL OR pr_dl != '1')
+    SELECT " . sql_ym($conn, 'o.dt_dk') . " AS ym, SUM(o.kol_op * o.sm_op) AS revenue
+    FROM ms_opr o JOIN ms_dok d ON d.nm_zp = o.nm_zpd
+    WHERE o.kd_op IN ('2','5') AND o.pr_op = '-' AND o.st_dk = '0'
+      AND o.dt_dk BETWEEN ? AND ?
+      AND (o.pr_dl IS NULL OR o.pr_dl != '1') AND (d.ou_sk IS NULL OR d.ou_sk = 0)
     GROUP BY ym
     ORDER BY ym
 ");

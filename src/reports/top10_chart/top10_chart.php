@@ -12,6 +12,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../services/DBConnection.php';
 require_once __DIR__ . '/../_auth_guard.php';
+require_once __DIR__ . '/../_sql_helpers.php';
 require_once __DIR__ . '/../_report_errors.php';
 require_once __DIR__ . '/../report_branding.php';
 require_once __DIR__ . '/../_lang.php';
@@ -23,22 +24,26 @@ $dimension = in_array($_REQUEST['dimension'] ?? 'company', ['company', 'item'], 
 $conn = DBConnection::getInstance()->connect();
 $L = load_report_lang_for_user($conn, $auth['user_id'] ?? null);
 
+// Группируем по коду, а не по подписи: два контрагента/товара с одинаковым названием раньше сливались
+// в одну строку. Перемещения между складами не выручка (аудит A4-05) — как в sale_register.
 if ($dimension === 'company') {
-    $sql = "SELECT COALESCE(ps.im_ps, ?) AS label, SUM(o.kol_op * o.sm_op) AS value
-            FROM ms_opr o LEFT JOIN sprps ps ON ps.kd_ps = o.kd_ps
+    $sql = "SELECT o.kd_ps AS id, MAX(ps.im_ps) AS label, SUM(o.kol_op * o.sm_op) AS value
+            FROM ms_opr o JOIN ms_dok d ON d.nm_zp = o.nm_zpd LEFT JOIN sprps ps ON ps.kd_ps = o.kd_ps
             WHERE o.kd_op IN ('2','5') AND o.pr_op = '-' AND o.st_dk = '0'
               AND o.dt_dk BETWEEN ? AND ? AND (o.pr_dl IS NULL OR o.pr_dl != '1')
-            GROUP BY label ORDER BY value DESC LIMIT 10";
+              AND (d.ou_sk IS NULL OR d.ou_sk = 0)
+            GROUP BY o.kd_ps ORDER BY value DESC LIMIT 10";
 } else {
-    $sql = "SELECT COALESCE(i.im_tb, CONCAT('Item #', o.kd_im)) AS label, SUM(o.kol_op * o.sm_op) AS value
-            FROM ms_opr o LEFT JOIN sprim i ON i.kd_im = o.kd_im
+    $sql = "SELECT o.kd_im AS id, MAX(i.im_tb) AS label, SUM(o.kol_op * o.sm_op) AS value
+            FROM ms_opr o JOIN ms_dok d ON d.nm_zp = o.nm_zpd LEFT JOIN sprim i ON i.kd_im = o.kd_im
             WHERE o.kd_op IN ('2','5') AND o.pr_op = '-' AND o.st_dk = '0'
               AND o.dt_dk BETWEEN ? AND ? AND (o.pr_dl IS NULL OR o.pr_dl != '1')
-            GROUP BY label ORDER BY value DESC LIMIT 10";
+              AND (d.ou_sk IS NULL OR d.ou_sk = 0)
+            GROUP BY o.kd_im ORDER BY value DESC LIMIT 10";
 }
 $stmt = $conn->prepare($sql);
-$stmt->execute($dimension === 'company' ? [tr($L, '(No company)'), $date_from, $date_to] : [$date_from, $date_to]);
-$rows = array_map(fn($r) => ['label' => trim(preg_replace('/\s+/', ' ', $r['label'])), 'value' => round((float)$r['value'], 2)], $stmt->fetchAll(PDO::FETCH_ASSOC));
+$stmt->execute([$date_from, $date_to]);
+$rows = array_map(fn($r) => ['label' => trim(preg_replace('/\s+/', ' ', (string)($r['label'] ?? '') !== '' ? $r['label'] : ($dimension === 'company' ? ($r['id'] ? 'Company #' . $r['id'] : tr($L, '(No company)')) : 'Item #' . $r['id']))), 'value' => round((float)$r['value'], 2)], $stmt->fetchAll(PDO::FETCH_ASSOC));
 
 $total = array_sum(array_column($rows, 'value'));
 $branding = get_report_branding($conn);

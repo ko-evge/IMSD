@@ -46,7 +46,7 @@ function get_projects($conn, $input) {
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
         error_log("get_projects error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -79,7 +79,7 @@ function add_project($conn, $input) {
         return ['success' => true, 'nm_zp' => $nm_zp, 'nm_prj' => $nm_prj];
     } catch (Exception $e) {
         error_log("add_project error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -103,7 +103,7 @@ function update_project($conn, $input) {
         return ['success' => true];
     } catch (Exception $e) {
         error_log("update_project error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -121,7 +121,7 @@ function close_project($conn, $input) {
         return ['success' => true];
     } catch (Exception $e) {
         error_log("close_project error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -137,7 +137,7 @@ function reopen_project($conn, $input) {
         return ['success' => true];
     } catch (Exception $e) {
         error_log("reopen_project error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -162,7 +162,7 @@ function delete_project($conn, $input) {
         return ['success' => true];
     } catch (Exception $e) {
         error_log("delete_project error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -186,7 +186,7 @@ function get_prj_lines($conn, $input) {
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
         error_log("get_prj_lines error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -216,7 +216,7 @@ function add_prj_line($conn, $input) {
         return ['success' => true, 'nm_zp' => $conn->lastInsertId()];
     } catch (Exception $e) {
         error_log("add_prj_line error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -247,7 +247,7 @@ function update_prj_line($conn, $input) {
         return ['success' => true];
     } catch (Exception $e) {
         error_log("update_prj_line error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -268,7 +268,7 @@ function delete_prj_line($conn, $input) {
         return ['success' => true];
     } catch (Exception $e) {
         error_log("delete_prj_line error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -299,7 +299,7 @@ function get_open_project_lines($conn, $input) {
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
         error_log("get_open_project_lines error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -366,7 +366,7 @@ function get_project_components($conn, $input) {
         return ['success' => true, 'data' => $result];
     } catch (Exception $e) {
         error_log("get_project_components error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 

@@ -317,9 +317,30 @@ processed" state.</p>
 <p><strong>Why not just edit it directly</strong>: because a processed document has<br />
 already changed stock balances. A rollback guarantees consistency: the old<br />
 changes are undone first, then the new ones are applied.</p>
+<p><strong>A rollback is refused if it would break what happened later.</strong> If goods<br />
+from a received lot have already been sold or moved on, the receiving can't<br />
+be rolled back until those later documents are rolled back first —<br />
+otherwise stock would go negative or goods would appear out of nowhere. The<br />
+same applies to a transfer whose goods were already taken from the<br />
+destination warehouse, and to a stock correction after which more was<br />
+issued than would have been possible without it. A rollback that would leave<br />
+less on a lot than is reserved on it is refused too. Nor can a document be<br />
+rolled back if its date is in a closed period.</p>
+<p>A rollback undoes everything processing did, not just the stock: debts to<br />
+and from the partner, the automatic payment document, an order's shipped<br />
+quantity, reservations that the shipment used up, serial numbers. One thing<br />
+isn't undone: the "last purchase price from this supplier" stays as the<br />
+receiving set it — the previous value isn't stored anywhere.</p>
+<p><strong>A single line can be rolled back separately</strong> only while other processed<br />
+lines remain in the document. The last processed line is rolled back only<br />
+together with the whole document — the partner's balance, the payment and<br />
+the taxes are tied to the document as a whole.</p>
 <p>A bulk rollback lets you "roll back" the whole warehouse to a specific<br />
 date — undoing every document after that date in reverse chronological<br />
-order.</p>
+order. It's an administrator's operation: it can reach into a closed period<br />
+and doesn't stop at a stock shortage, relying on the reverse order instead<br />
+(later documents are undone before the ones they took goods from). Only one<br />
+bulk rollback can run at a time.</p>
 <hr />
 <h2>Products — recipes (BOM)</h2>
 <p>A product is an item made up of other items. A TV made of parts. Borscht<br />
@@ -410,11 +431,13 @@ available in the rest.</p>
 goods and money is recorded as a document. A document has a header<br />
 (number, date, counterparty, warehouse) and lines (item, quantity,<br />
 price).</p>
+<h3>Document types</h3>
 <p>Document types are defined by the operations reference table. Each<br />
 operation has a direction — receiving, expenditure, cash, order — and its<br />
 own name. There can be several kinds of receiving alone: "Receiving from<br />
 Supplier," "Receiving Return," "Receiving Free of Charge." The system<br />
 distinguishes them and lets you build a report for each kind separately.</p>
+<h3>What you can do with a document</h3>
 <p><strong>What you can do:</strong><br />
 - Create documents of any type<br />
 - Add, edit, and delete lines<br />
@@ -424,6 +447,7 @@ distinguishes them and lets you build a report for each kind separately.</p>
 - View a document's change history<br />
 - Attach serial numbers to items<br />
 - Reserve an item for a specific customer</p>
+<h3>Document lifecycle</h3>
 <p>Before processing, a document is a draft and can be changed freely. After<br />
 processing — only through a rollback.</p>
 <p>When creating a document, the user picks an operation from the reference<br />
@@ -432,7 +456,9 @@ receiving — supplier and warehouse, for expenditure — warehouse and<br />
 customer, for a cash operation — bank account.</p>
 <p>If the operations reference table has auto-numbering configured, the<br />
 system assigns the document number itself and increments the counter for<br />
-the next one.</p>
+the next one. A number is unique within the document type and date: if two<br />
+users try to save the same number at the same moment, only one document is<br />
+created, the other gets a refusal.</p>
 <hr />
 <h2>Customer orders</h2>
 <p>When a customer orders from us, an order is created. An order by itself<br />
@@ -524,6 +550,8 @@ cashier: find the item, add it to the receipt, complete the sale.</p>
 - Apply discounts from price lists — the system automatically picks the<br />
   right discount for the customer and item<br />
 - Complete the sale — a sale document is created<br />
+- Sell to a known customer on credit — with no payment account the receipt<br />
+  amount is recorded as that customer's debt<br />
 - Print the receipt</p>
 <p>Discount price lists let you set different prices for different customers<br />
 or customer groups. On sale, the system finds the applicable price list<br />
@@ -560,10 +588,19 @@ data with arbitrary conditions and groupings.</p>
 <p><strong>Event log</strong> — a system log: which operations were performed, by whom,<br />
 and when.</p>
 <p><strong>Access management</strong> — assign user permissions: who can see which<br />
-sections, work with which warehouses.</p>
+sections, work with which warehouses and document types. The rights are<br />
+checked by the server, not only by hiding buttons.</p>
+<p><strong>Special operations</strong> (administrator only) — correct a typo in the number<br />
+or date of a document header without a rollback. A date change is refused<br />
+if it would break the order of events along the goods' path (goods can't be<br />
+issued before they arrived, all the way down the chain), if the new date is<br />
+in a closed period, or if the document is already processed and its<br />
+current date is in a closed period.</p>
 <p><strong>Employees</strong> — the company personnel reference.</p>
 <p><strong>Rollback</strong> — undo document processing. A single document can be rolled<br />
-back, or every document after a given date.</p>
+back, or every document after a given date (administrator only). A single<br />
+line can be rolled back on its own only while other processed lines remain<br />
+in the document; the last one goes only with the whole document.</p>
 <p><strong>Report manager</strong> — configure report templates: which reports are<br />
 available, which operation type they're tied to.</p>
 <hr />
@@ -590,11 +627,18 @@ not to break references from old documents.</p>
 <hr />
 <h2>Security and login</h2>
 <p><strong>Login.</strong> The user enters a username/password. The password is stored in<br />
-the database as a bcrypt hash (not plain text) — comparison is done via<br />
-<code>password_verify</code>, not a direct string match. On a successful login, the<br />
-server creates a session — a random token is actually written to the<br />
-database (sessions table: token → who logged in → expiry, 12 hours), not<br />
-just handed to the client on trust.</p>
+the database as a hash, not plain text. On a successful login the server<br />
+creates a session — a random token written to the database, not just<br />
+handed to the client on trust.</p>
+<p><strong>Protection against password guessing.</strong> After 8 failed attempts for one<br />
+username, or 30 from one address, within 15 minutes, login is temporarily<br />
+closed ("try again in 15 minutes"). A successful login resets the counter<br />
+for that username.</p>
+<p><strong>How long a session lasts.</strong> A session ends after 2 hours of inactivity and<br />
+in any case no later than 12 hours after login — then you log in again.<br />
+Logging out ends the session on the server immediately. Changing a user's<br />
+password or access level ends all of that user's sessions; a deleted user<br />
+loses access at once, not when the session expires.</p>
 <p><strong>Every request to the server.</strong> The app automatically attaches the<br />
 current session's token to every action — this is done in a single,<br />
 central place, not repeated per form, so every section of the app gets<br />
@@ -609,11 +653,21 @@ menu right away, without login. That's been removed — without login<br />
 there's no session, without a session the server refuses the very first<br />
 action, so login has become not just the first screen but effectively a<br />
 required condition for using the app.</p>
-<p><strong>What isn't checked yet.</strong> The server currently only checks "is the user<br />
-logged in at all," not "can this particular user perform this particular<br />
-action." Role-based permissions are currently only enforced in the UI<br />
-(hiding unavailable buttons) — the server doesn't re-verify them. This is<br />
-the next step in the system's development, not yet done.</p>
+<p><strong>Permissions are checked by the server.</strong> What a user may do is set in<br />
+the access-management window: which document types, which features<br />
+(reservation, placement, serial numbers, history, rollback, price lists,<br />
+queries…) and which sections (Point of Sale, Orders, Projects). The server<br />
+re-checks these rights on every request — a forbidden action is refused<br />
+even if someone bypasses the interface. A few actions are for<br />
+administrators only: assigning rights, system settings (including the<br />
+closed period), bulk rollback, the report registry, Special Operations,<br />
+viewing logs, bulk import of stock and BOMs, and editing the users and<br />
+other system reference tables.</p>
+<p><strong>Reports open with their own pass.</strong> A report opens in a new browser tab<br />
+via a link. That link doesn't carry your session but a separate pass valid<br />
+for 30 minutes — so a report address left in the browser history or copied<br />
+somewhere stops working on its own and doesn't give access to the rest of<br />
+the system.</p>
 <hr />
 <h2>How the subsystems connect</h2>
 <p>Everything converges on documents and reference tables:</p>
@@ -651,47 +705,14 @@ return to a supplier is an ordinary expenditure document with the operation<br /
 meaning is entirely defined by the operation chosen in its header, not by<br />
 which form created it.</p>
 <h2>Catalog of directions</h2>
-<table>
-<thead>
-<tr>
-<th>Direction</th>
-<th>What it records</th>
-<th>Page</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Receiving</strong></td>
-<td>Goods arrived into stock — from a supplier, a customer return, or free of charge</td>
-<td>Receiving</td>
-</tr>
-<tr>
-<td><strong>Expenditure / Transfer</strong></td>
-<td>Goods left stock with no sale involved — a transfer between warehouses, a shipment with no revenue, a return to a supplier</td>
-<td>Expenditure and transfer</td>
-</tr>
-<tr>
-<td><strong>Selling</strong></td>
-<td>Goods left stock to a customer, with revenue recorded</td>
-<td>Selling</td>
-</tr>
-<tr>
-<td><strong>Cash / Bank</strong></td>
-<td>Money movement — not goods</td>
-<td>Cash and bank</td>
-</tr>
-<tr>
-<td><strong>Manufacture</strong></td>
-<td>A product assembled from components by recipe — component expenditure and product receiving in one document</td>
-<td>Manufacture</td>
-</tr>
-<tr>
-<td><strong>Order</strong> (intention)</td>
-<td>A customer ordered from us / we're ordering from a supplier — moves neither goods nor money, just a checkpoint</td>
-<td>Customer orders, Supplier orders</td>
-</tr>
-</tbody>
-</table>
+<ul>
+<li><strong>Receiving</strong> — goods arrived into stock: from a supplier, a customer return, or free of charge. More: Receiving</li>
+<li><strong>Expenditure / Transfer</strong> — goods left stock with no sale involved: a transfer between warehouses, a shipment with no revenue, a return to a supplier. More: Expenditure and transfer</li>
+<li><strong>Selling</strong> — goods left stock to a customer, with revenue recorded. More: Selling</li>
+<li><strong>Cash / Bank</strong> — money movement, not goods. More: Cash and bank</li>
+<li><strong>Manufacture</strong> — a product assembled from components by recipe, component expenditure and product receiving in one document. More: Manufacture</li>
+<li><strong>Order</strong> (intention) — a customer ordered from us / we're ordering from a supplier, moves neither goods nor money, just a checkpoint. More: Customer orders, Supplier orders</li>
+</ul>
 <p>Discount and stock correction are also separate operations in the same<br />
 reference, but aren't covered by a dedicated page here (discount is a price<br />
 change with no goods movement; correction is a direct "was/became" edit of a<br />
@@ -700,7 +721,27 @@ a stocktake).</p>
 <h2>Common to every type</h2>
 <ul>
 <li><strong>A document's date can't fall inside a closed accounting period</strong> — if<br />
-  the period is closed, processing is rejected regardless of document type.</li>
+  the period is closed, processing is rejected regardless of document type.<br />
+  A warehouse can also be closed up to a given date on its own: then no<br />
+  document touching that warehouse (receiving, expenditure, selling,<br />
+  manufacture, discount, stock correction, a POS sale) can be processed with<br />
+  a date on or before it.</li>
+<li><strong>A document number is unique within its type and date.</strong> Two documents of<br />
+  the same type can't share a number on the same day — even if one of them<br />
+  was deleted (a deleted document keeps its number). The same number on a<br />
+  different date, or for a different type, is allowed.</li>
+<li><strong>Quantities can't be negative.</strong> A line with a negative quantity is<br />
+  rejected both when it's entered and on processing: a return is a separate<br />
+  document with its own operation (see above), not a "minus" line.</li>
+<li><strong>Access is set per document type.</strong> If a user's rights don't include a<br />
+  given document type, the server refuses to process, roll back or delete<br />
+  documents of that type for them — the restriction isn't just a hidden<br />
+  button.</li>
+<li><strong>Two users can work on the same goods at the same time.</strong> If two<br />
+  documents write off the same lot simultaneously, the second one waits for<br />
+  the first to finish and then sees the actual remaining quantity — it can't<br />
+  write off goods the first one has already taken. Creating documents and<br />
+  viewing data never wait.</li>
 <li><strong>Before processing, a document is a draft</strong>, lines are freely editable;<br />
   after processing — only through a rollback.</li>
 <li><strong>The header comment is only editable in the source document.</strong> For<br />
@@ -740,13 +781,26 @@ than is in stock).</p>
   considered taken on credit: the receiving amount is added to the debt<br />
   owed to that supplier.</li>
 <li>If an account is specified — payment to the supplier is processed as a<br />
-  separate cash document; the receiving itself doesn't adjust the<br />
-  supplier's balance.</li>
+  separate cash document, created automatically on processing (its own<br />
+  number <code>G-…</code>, the receiving's date; see Cash and bank);<br />
+  the receiving itself doesn't adjust the supplier's balance. That payment<br />
+  document can't be rolled back on its own — only together with the<br />
+  receiving.</li>
 </ul>
 <p><strong>Why not the other way around (always recording debt):</strong> because real<br />
 practice varies — sometimes goods are paid for on the spot, sometimes taken<br />
 on credit. Explicitly specifying an account in the header is the user's own<br />
 decision about which of the two scenarios actually happened.</p>
+<h2>Rolling back a receiving</h2>
+<p>A receiving can be rolled back only while its lots are still whole: if part<br />
+of the goods has already been sold, moved or used in manufacture, the<br />
+rollback is refused — first roll back the documents that took the goods. A<br />
+rollback is also refused if what would remain on the lot is less than is<br />
+reserved on it. On rollback a credit receiving's amount is taken back off<br />
+the supplier's debt (for a paid one, the automatic payment document<br />
+disappears together with it), and the accumulated received quantity on the<br />
+item card goes back down; the "last purchase price from this supplier" isn't reverted (the<br />
+previous price isn't stored) — the next receiving will set it again.</p>
 <h2>Two prices: Cost and Price</h2>
 <p>Every receiving line has a <strong>Cost</strong> (the cost basis at which the item<br />
 enters stock) and a <strong>Price</strong> (the supplier's invoice price). They usually<br />
@@ -786,7 +840,10 @@ lot price are fixed into the document line. You can't write off more than<br />
 is in stock — this check is mandatory both when the line is picked and<br />
 again during processing. If the lot changed between picking and processing<br />
 (someone else processed another document in between) — processing is<br />
-rejected, not carried out against stale data.</p>
+rejected, not carried out against stale data. If two documents are<br />
+processed against the same lot at the very same moment, they don't<br />
+interfere: the second waits for the first to finish and checks the<br />
+quantity that actually remains.</p>
 <p>If a single lot doesn't hold enough of an item, expenditure is<br />
 automatically split across several lots on a "oldest first" basis, with<br />
 user confirmation.</p>
@@ -828,6 +885,15 @@ balance, creating a debt ("shipped on credit"). If an account is specified,<br /
 a cash document twin is automatically created on processing for the<br />
 expenditure amount — money is considered received right away, the<br />
 partner's balance isn't adjusted.</p>
+<h2>Rolling back expenditure and transfers</h2>
+<p>A rollback returns the quantity to the source lot, puts back the<br />
+reservations the shipment used up, returns written-off serial numbers and<br />
+reduces the order's shipped quantity. For a credit shipment the amount is<br />
+added back to the partner's balance; for a paid one the automatic payment<br />
+document disappears with it. A transfer is rolled back together with its<br />
+receiving side at the destination — but only while the goods are still<br />
+there: if something has already been taken from the destination lot, the<br />
+rollback is refused until that later document is rolled back.</p>
 <h2>Reporting: transfers are counted separately</h2>
 <p>Ordinary receiving/expenditure registers deliberately exclude transfers —<br />
 the goods never left the company, so for a "how much left for good" report<br />
@@ -856,6 +922,14 @@ not just an asset moving around.</p>
   (the retail/customer price) — the difference between them is exactly the<br />
   line's gross margin.</li>
 </ul>
+<h2>Selling below cost is allowed</h2>
+<p>A selling price lower than the lot's cost isn't an error: clearance sales,<br />
+promotions and writing off slow-moving stock are normal business. That's<br />
+why the system doesn't block such a sale by default. For a business that<br />
+does want this rule, there's a ready-made control "No sale below cost"<br />
+(for expenditure and selling): it's switched on during setup of a specific<br />
+installation, and then processing is refused if any line is priced below<br />
+its lot's cost. Which controls are active is shown in Tools → Control.</p>
 <h2>An order closes automatically</h2>
 <p>If a selling line was picked against an open order position, the<br />
 corresponding order position closes automatically after processing (fully<br />
@@ -869,6 +943,14 @@ considered received right away, with no separate "record payment" step, and<br /
 the customer's balance isn't adjusted. If no account is specified but a<br />
 customer is, the sale amount is subtracted from their balance, creating a<br />
 debt ("sale on credit").</p>
+<p>The same applies at the point of sale: a receipt paid to an account goes<br />
+into an automatic payment document, while a receipt for a known customer<br />
+with no account is recorded as that customer's debt. Rolling back the<br />
+day's POS document returns those debts.</p>
+<p>On rollback of a sale the goods go back to their lots, the order's shipped<br />
+quantity and the reservations the sale used up are restored, and a debt is<br />
+taken back off the customer's balance (for a paid sale the automatic<br />
+payment document disappears with it).</p>
 <h2>A receipt isn't a separate entity</h2>
 <p>A receipt or invoice to the customer is a printed form of an already-saved<br />
 sale document, not an independent physical object with its own state. If a<br />
@@ -888,8 +970,17 @@ logic, not tied to warehouse lots.</p>
 <p>A cash document can be created by the user manually (on its own), or<br />
 automatically — as a "twin" of a receiving or expenditure/selling document,<br />
 if a payment account is specified in their header. In that case payment is<br />
-processed together with the goods document, same number and date, with no<br />
-separate step.</p>
+processed together with the goods document, on the same date, with no<br />
+separate step. The automatic document gets its own number of the form<br />
+<code>G-…</code>, derived from the type, number and date of the source document — so a<br />
+receiving and a sale that happen to share a number and date each get their<br />
+own payment document and never share one.</p>
+<p><strong>An automatic payment document lives and dies with its source.</strong> It can't<br />
+be rolled back on its own — the system refuses and asks you to roll back<br />
+the source document; when the source is rolled back, its payment document<br />
+disappears together with it. If an administrator corrects the number or<br />
+date of the source document (Special Operations), the payment document is<br />
+renamed along with it, so the link isn't lost.</p>
 <p><strong>Why this matters:</strong> without this link, every payment would require two<br />
 separate documents and two separate user actions, and it's easy to forget<br />
 to process the payment separately — goods shipped, but the money side of<br />
@@ -910,7 +1001,8 @@ specified, their balance is updated (the difference between debit and<br />
 credit is added to the balance: paying a supplier reduces the debt owed to<br />
 them, receiving from a customer increases what they owe, or reduces what's<br />
 owed to them). A cash document by itself never recalculates stock — it's a<br />
-purely monetary operation, fully separate from lot accounting.</p>
+purely monetary operation, fully separate from lot accounting. A rollback<br />
+of a cash document reverses exactly these balance changes line by line.</p>
 <h2>Services aren't a separate document type</h2>
 <p>Paying for a service (a consultation, delivery billed as its own line item,<br />
 etc.) is entered as an ordinary cash document line — its meaning is set not<br />
@@ -951,7 +1043,11 @@ on manufacturing from components that aren't in stock).</p>
   warning to the user, but without blocking processing.</li>
 <li><strong>Component expenditure.</strong> Every component is written off from whichever<br />
   lot was picked when the line was added — the same mechanism as an<br />
-  ordinary expenditure.</li>
+  ordinary expenditure. "Shortage doesn't block" refers to components that<br />
+  were missing when the recipe was unfolded (they're recorded as a<br />
+  shortage and skipped); a component that <em>was</em> picked from a lot must<br />
+  still be there on processing — if someone took it in the meantime,<br />
+  processing is refused.</li>
 <li><strong>The product's supplier is inherited from its components.</strong> If all<br />
   components were written off from a single supplier's lots, the produced<br />
   item is attributed to that supplier; if components came from different<br />
@@ -959,6 +1055,15 @@ on manufacturing from components that aren't in stock).</p>
   never specifies a "product's supplier" explicitly — it's a computed<br />
   consequence of where the components actually came from.</li>
 </ul>
+<h2>Rolling back manufacture</h2>
+<p>A rollback returns the components to their lots (with the reservations and<br />
+serial numbers they used up) and removes the produced item from stock,<br />
+also reducing the project's "made" quantity if the line was produced for a<br />
+project. It's refused if the produced item has already been sold or used<br />
+further — first roll back the documents that took it.</p>
+<p>A stock correction is formally the same document type as manufacture, but<br />
+it is processed and rolled back by its own rules ("was/became" for a lot);<br />
+the system won't process a correction as manufacture.</p>
 <h2>The price mode is fixed for the whole document</h2>
 <p>The first product added to a document determines the price mode for the<br />
 <strong>entire</strong> document, not for an individual line:</p>
@@ -1001,6 +1106,8 @@ order line, enter the quantity to ship, and process the document as usual.</p>
 - if the shipped total reaches what was ordered — the line <strong>closes automatically</strong>;<br />
 - if all lines of the order are closed — the <strong>order closes automatically</strong>.</p>
 <p>No separate "close" click is needed if shipping goes through in full.</p>
+<p>Rolling back a shipment works in reverse: the shipped quantity goes back<br />
+down, and a line (and the order) closed by that shipment reopens.</p>
 <h2>3. Manual close</h2>
 <p>The <strong>Close Order</strong> button forcibly closes an order even if something is<br />
 not yet fully shipped (e.g. the customer canceled the remainder). This is<br />
@@ -1056,6 +1163,8 @@ components per the recipe, receives the finished product).</p>
 - the made quantity is added to the line's made total;<br />
 - when the made total equals the target — the line closes automatically;<br />
 - when all lines are closed — the project closes automatically.</p>
+<p>Rolling back the manufacture document works in reverse: the made quantity<br />
+goes back down, and a line (and the project) closed by it reopens.</p>
 <h2>3. The "Components" tab — what's short for assembly</h2>
 <p>A separate tab inside a project computes <strong>on the fly</strong> (stores nothing)<br />
 how much of each component is needed to make everything still remaining<br />
@@ -1216,7 +1325,7 @@ automatically.</p>
 </tr>
 <tr>
 <td><strong>Expenditure / Sale</strong></td>
-<td>Calculated <strong>automatically</strong> when the document is processed. The operator enters nothing.</td>
+<td>Calculated <strong>automatically</strong> when the document is processed. The operator enters nothing. Rolling the document back removes the calculated tax; re-processing calculates it afresh (no doubling).</td>
 </tr>
 </tbody>
 </table>
@@ -1529,11 +1638,14 @@ structural risks worth checking with a dedicated load test before a real product
 <ol>
 <li>
 <p><strong>Real multi-user contention.</strong> The whole point of an external server is access for several<br />
-   operators at once. The local test was strictly sequential (a single "user") — row locking on<br />
-   the stock-balance table / documents table when multiple documents are processed against the<br />
-   same lots at the same time <strong>wasn't tested at all</strong>. This is the main unknown factor — without<br />
-   a dedicated test with parallel requests, there's no way to promise that 5-10 concurrent<br />
-   operators will perform as fast as the sequential test showed.</p>
+   operators at once. The local test was strictly sequential (a single "user"). Correctness<br />
+   under concurrency is now handled: processing and rollback lock the document header and the<br />
+   stock lots they touch, so two documents against the same lot are serialized (the second<br />
+   waits for the first) — this was checked with simultaneous processes. What <strong>wasn't measured</strong><br />
+   is speed: how long operators wait for each other when 5-10 of them process documents against<br />
+   the same lots. This is the main unknown factor — without a dedicated load test with parallel<br />
+   requests, there's no way to promise that 5-10 concurrent operators will perform as fast as the<br />
+   sequential test showed.</p>
 </li>
 <li>
 <p><strong>Network latency.</strong> Every UI action is an HTTP request. Reports in full mode return heavy<br />
@@ -1549,9 +1661,10 @@ structural risks worth checking with a dedicated load test before a real product
 </li>
 <li>
 <p><strong>Security when exposed to the internet.</strong> Locally, risk is confined to one machine. An<br />
-   external server requires: HTTPS/TLS mandatory (the report auth token is currently passed as<br />
-   a URL query parameter — acceptable only under TLS, otherwise it's visible in proxy logs and<br />
-   browser history), a firewall, and blocked external access to local config files and logs.</p>
+   external server requires: HTTPS/TLS mandatory (a report is opened by a URL that carries a<br />
+   pass — a separate 30-minute pass rather than the session token, but still visible in proxy<br />
+   logs and browser history without TLS), a firewall, and blocked external access to local<br />
+   config files and logs.</p>
 </li>
 <li>
 <p><strong>Memory under concurrency.</strong> Every PHP-FPM worker and every MySQL connection holds its own<br />

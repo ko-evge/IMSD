@@ -32,11 +32,13 @@ $qf = get_query_filter($conn, 'o');
 $imStmt = $conn->prepare("SELECT im_tb FROM sprim WHERE kd_im = ?");
 $imStmt->execute([$kd_im]);
 $item_name = $imStmt->fetchColumn() ?: "Item #$kd_im";
+$imStmt->closeCursor();   // недочитанная выборка блокирует DROP/DELETE временной таблицы в SQLite (A4-07)
 
 $whName = '';
 if ($nm_sk) {
     $s = $conn->prepare("SELECT im_sk FROM sprsk WHERE nm_sk = ?"); $s->execute([$nm_sk]);
     $whName = (string)($s->fetchColumn() ?: "#$nm_sk");
+    $s->closeCursor();
 }
 
 // Остаток на начало (кол-во + средняя складская себестоимость AVG(sm_tk),

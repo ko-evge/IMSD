@@ -47,6 +47,7 @@ class ItemPickDialog {
 
     show() {
         const dlg = new ui.Dialog(trs('[503] Select Item'));
+        ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
         dlg.setWidth('680px');
         dlg.setHeight('480px');
 
@@ -263,8 +264,8 @@ export class DokChDialog {
 
         const col2 = document.createElement('div');
         col2.className = 'dpri-hcol';
-        col2.appendChild(headerRow(trs('Company'),  this._doc.supplier || this._doc.kd_ps || ''));
-        col2.appendChild(headerRow(trs('Comment'),  this._doc.comment || ''));
+        col2.appendChild(headerRow(trs('Company'),  this._doc.partner_code || this._doc.kd_ps || ''));
+        col2.appendChild(headerRow(trs('Comment'),  this._doc.text || ''));
         col2.appendChild(headerRow(trs('Shipping'), this._doc.sm3 ? parseFloat(this._doc.sm3).toFixed(2) : '—'));
         col2.appendChild(headerRow(trs('Handling'), this._doc.sm4 ? parseFloat(this._doc.sm4).toFixed(2) : '—'));
 
@@ -361,7 +362,7 @@ export class DokChDialog {
         spacer.style.flex = '1';
         footer.appendChild(spacer);
 
-        mkBtn(trs('Close (Esc)'), () => dlg.close());
+        mkBtn(trs('Close (Esc)'), () => { dlg.close(); this._onRefresh?.(); });   // список документов обновляем при закрытии, как в остальных Dok*
 
         // Регистрируем F-клавиши в глобальной системе
         dlg.setFKeys({
@@ -369,7 +370,7 @@ export class DokChDialog {
             'Delete': () => this._onDelete(),
             'F4': () => this._onEdit(),
             'F2': () => this._onSave(),
-            'Escape': () => dlg.close(),
+            'Escape': () => { dlg.close(); this._onRefresh?.(); },
         });
 
         dlg.show();
@@ -408,6 +409,7 @@ export class DokChDialog {
             if (!r.success || !r.data.length) { ui.Dialog.alert(trs('Variants'), trs('No saved variants')); return; }
 
             const dlg = new ui.Dialog(trs('[455] Load Variant'));
+            ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
             dlg.setWidth('500px');
             dlg.setHeight('350px');
             const grid = new ui.Grid();
@@ -478,7 +480,7 @@ export class DokChDialog {
                     if (r.success) {
                         ui.Dialog.alert(trs('Processing'), trs('Order №{num} processed.').replace('{num}', docNum));
                         if (typeof this._onRefresh === 'function') this._onRefresh();
-                        this._dialog.hide();
+                        this._dlg.close();
                     } else {
                         ui.Dialog.alert(trs('Error'), r.error || trs('Processing failed'));
                     }
@@ -556,11 +558,17 @@ export class DokChDialog {
     async _onDelete() {
         const line = this._currentLine();
         if (!line) { ui.Dialog.alert(trs('Delete'), trs('Select a line first')); return; }
-        try {
-            const r = await apiPost('delete_opr_line', { nm_zp: line.nm_zp });
-            if (!r.success) throw new Error(r.error);
-            await this._loadData();
-        } catch (e) { ui.Dialog.alert(trs('Error'), e.message); }
+        // Подтверждение, как в DokPri/DokRas: Del на денежной строке — слишком легко промахнуться
+        ui.Dialog.confirm(
+            trs('Delete line: {name}?').replace('{name}', line.nm_im || '#' + line.nm_zp),
+            async () => {
+                try {
+                    const r = await apiPost('delete_opr_line', { nm_zp: line.nm_zp });
+                    if (!r.success) throw new Error(r.error);
+                    await this._loadData();
+                } catch (e) { ui.Dialog.alert(trs('Error'), e.message); }
+            }
+        );
     }
 
     _onClear() {
@@ -591,6 +599,9 @@ export class DokChDialog {
     }
 
     async _onSave() {
+        // Строки пишутся на сервер сразу при добавлении/правке; Save перечитывает их с сервера,
+        // чтобы сообщение «сохранено» опиралось на реальное состояние, а не было пустым (F-20)
+        await this._loadData();
         ui.Dialog.alert(trs('Saved'), trs('Order lines saved'));
     }
 
@@ -614,7 +625,7 @@ export class DokChDialog {
                 const r = await apiPost('create_components', {
                     nm_zak: this._doc.work_order || this._doc.nm_zak,
                     nm_zpz: this._doc.nm_zp,
-                    kd_ps:  this._doc.kd_ps_id || 0,
+                    kd_ps:  this._doc.kd_ps || 0,
                 });
                 if (!r.success) throw new Error(r.error);
                 await this._loadComponents();
@@ -641,7 +652,7 @@ export class DokChDialog {
                 const r = await apiPost('add_component', {
                     nm_zak: this._doc.work_order || this._doc.nm_zak,
                     nm_zpz: this._doc.nm_zp,
-                    kd_ps:  this._doc.kd_ps_id || 0,
+                    kd_ps:  this._doc.kd_ps || 0,
                     kd_im:  item.kd_im,
                     kd_st:  item.kd_st || '',
                     kl_zk:  parseFloat(qty) || 1,
@@ -656,11 +667,16 @@ export class DokChDialog {
         const idx = this._gridComps.currentRow;
         if (idx < 0) { ui.Dialog.alert(trs('Delete'), trs('Select a component first')); return; }
         const comp = this._components[idx];
-        try {
-            const r = await apiPost('delete_component', { nm_zp: comp.nm_zp });
-            if (!r.success) throw new Error(r.error);
-            await this._loadComponents();
-        } catch (e) { ui.Dialog.alert(trs('Error'), e.message); }
+        ui.Dialog.confirm(
+            trs('Delete line: {name}?').replace('{name}', comp.nm_im || '#' + comp.nm_zp),
+            async () => {
+                try {
+                    const r = await apiPost('delete_component', { nm_zp: comp.nm_zp });
+                    if (!r.success) throw new Error(r.error);
+                    await this._loadComponents();
+                } catch (e) { ui.Dialog.alert(trs('Error'), e.message); }
+            }
+        );
     }
 
     // Create Purchase Order — портировано из FmDokOrd.pas::BtPOrderClick.
@@ -672,6 +688,7 @@ export class DokChDialog {
         if (!this._components.length) { ui.Dialog.alert(trs('Create Purchase Order'), trs('No components — use Create Components first')); return; }
 
         const dlg = new ui.Dialog(trs('[458] Create Purchase Order — Select Supplier'));
+        ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
         dlg.setWidth('420px');
         const body = document.createElement('div');
         body.style.cssText = 'display:flex;flex-direction:column;gap:10px;padding:14px';

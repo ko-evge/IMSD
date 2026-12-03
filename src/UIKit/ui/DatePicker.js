@@ -17,9 +17,27 @@
  */
 
 import { Base } from '../core/Base.js';
+import { t } from '../core/i18n.js';
 
 export class DatePicker extends Base {
-  constructor(placeholder = 'Select date') {
+  /**
+   * Приводит введённую дату к ISO ГГГГ-ММ-ДД. '' → '' (очистка). Неверная дата → null.
+   * Принимает ГГГГ-ММ-ДД и ДД.ММ.ГГГГ (также через «/»). Реальность даты проверяется
+   * обратным преобразованием (30 февраля не проходит).
+   */
+  static normalizeDate(text) {
+    const t = String(text ?? '').trim();
+    if (t === '') return '';
+    let y, m, d, mt;
+    if ((mt = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) { y = +mt[1]; m = +mt[2]; d = +mt[3]; }
+    else if ((mt = t.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/))) { d = +mt[1]; m = +mt[2]; y = +mt[3]; }
+    else return null;
+    const dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+    return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
+
+  constructor(placeholder = t('Select date')) {
     super();
     this.createElement('div', 'ui-datepicker-wrapper');
 
@@ -50,7 +68,11 @@ export class DatePicker extends Base {
 
   // Читаем из DOM input — синхронизирован с нативным вводом с клавиатуры
   getValue() {
-    return this.input ? this.input.value : this.getProperty('value', '');
+    if (!this.input) return this.getProperty('value', '');
+    // Поле могут прочитать до blur (F2/Enter сразу после ввода) — тогда 'change' ещё не было.
+    // Нормализуем здесь же; мусор не отдаём, возвращаем последнее верное значение (A3-07).
+    const iso = DatePicker.normalizeDate(this.input.value);
+    return iso === null ? this.getProperty('value', '') : iso;
   }
 
   setMinDate(date) {
@@ -132,7 +154,9 @@ export class DatePicker extends Base {
       // снаружи закрывает календарь" e.target уже отсоединён от дерева,
       // calendar.contains(e.target) вернёт false и закроет календарь сам на себя.
       e.stopPropagation();
-      this.currentDate.setMonth(this.currentDate.getMonth() - 1);
+      // new Date(y, m-1, 1), а не setMonth: на 29–31 числе setMonth перескакивал месяц
+      // (31 января → «февраль 31» = март; аудит 2026-10-03, U-13)
+      this.currentDate = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth() - 1, 1);
       this.renderCalendar();
     });
 
@@ -146,7 +170,7 @@ export class DatePicker extends Base {
     nextBtn.type = 'button';
     nextBtn.addEventListener('click', (e) => {
       e.stopPropagation(); // см. комментарий в prevBtn выше
-      this.currentDate.setMonth(this.currentDate.getMonth() + 1);
+      this.currentDate = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth() + 1, 1);
       this.renderCalendar();
     });
 
@@ -235,8 +259,18 @@ export class DatePicker extends Base {
 
     this.input.addEventListener('click', () => this.showCalendar());
     this.input.addEventListener('change', (e) => {
-      this.setProperty('value', e.target.value);
-      this.emit('change', { value: e.target.value });
+      // Ручной ввод проверяем: раньше любой текст («03.10.2026», «2026-13-45») уходил в value
+      // и дальше на сервер (U-14). Допустимы ISO ГГГГ-ММ-ДД, ДД.ММ.ГГГГ и пусто (очистка);
+      // всё остальное возвращает прежнее значение.
+      const iso = DatePicker.normalizeDate(e.target.value);
+      if (iso === null) {
+        // getValue() читает само поле — там сейчас мусор; прежнее значение в свойстве 'value'
+        e.target.value = this.getProperty('value', '');
+        return;
+      }
+      e.target.value = iso;
+      this.setProperty('value', iso);
+      this.emit('change', { value: iso });
     });
 
     this.element.appendChild(this.input);

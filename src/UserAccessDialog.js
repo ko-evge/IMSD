@@ -9,7 +9,6 @@
 
 import * as ui from './UIKit/index.js';
 import { apiPost } from './docUtils.js';
-import { getConfig } from './access.js';
 import { trs } from './i18n.js';
 
 export class UserAccessDialog {
@@ -92,7 +91,7 @@ export class UserAccessDialog {
 
     // Загрузить текущие права пользователя
     try {
-      const r = await apiPost('get_user_access', { user_id: userId });
+      const r = await apiPost('get_user_access', { target_user_id: userId });
       this._userRules = r.success ? (r.access || {}) : {};
     } catch { this._userRules = {}; }
 
@@ -186,8 +185,7 @@ export class UserAccessDialog {
     });
 
     try {
-      const { userId: adminId } = getConfig();
-      const r = await apiPost('save_user_access', { user_id: this._currentUser, admin_id: adminId, rules });
+      const r = await apiPost('save_user_access', { target_user_id: this._currentUser, rules });
       if (r.success) {
         ui.Dialog.alert(trs('Saved'), `Access rules saved. ${r.rules_saved ?? rules.length} restriction(s).`);
       } else {

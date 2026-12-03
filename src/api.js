@@ -16,7 +16,7 @@ import { appState } from './state.js';
 const API_CONFIG = {
     endpoint: 'server.php',
     method: 'POST',  // POST with JSON body for complex data
-    timeout: 10000   // ms
+    timeout: 120000  // ms — после этого запрос обрывается (раньше значение никуда не передавалось)
 };
 
 /**
@@ -46,6 +46,10 @@ export async function apiCall(action, data = {}) {
     try {
         // Build request based on configured method
         let response;
+        // fetch не знает опции timeout (раньше она передавалась и молча игнорировалась):
+        // зависший запрос держал курсор «wait» бесконечно (аудит 2026-10-03, U-05).
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), API_CONFIG.timeout);
         const token = appState.user?.token;
         const payload = token ? { action, token, ...data } : { action, ...data };
 
@@ -54,7 +58,7 @@ export async function apiCall(action, data = {}) {
             const params = new URLSearchParams(payload);
             response = await fetch(`${API_CONFIG.endpoint}?${params}`, {
                 method: 'GET',
-                timeout: API_CONFIG.timeout
+                signal: ctrl.signal
             });
         } else if (API_CONFIG.method === 'POST') {
             // JSON body (alternative)
@@ -62,12 +66,22 @@ export async function apiCall(action, data = {}) {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),
-                timeout: API_CONFIG.timeout
+                signal: ctrl.signal
             });
         }
+        clearTimeout(timer);
 
         if (!response.ok) {
-            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            // Истёкшая сессия: сообщаем приложению — оно вернёт на экран входа. Без этого
+            // каждое действие молча отвечало «HTTP 401», и пользователь «работал», ничего
+            // не сохраняя.
+            if (response.status === 401 && appState.user) {
+                window.dispatchEvent(new CustomEvent('ims-session-expired'));
+            }
+            // Сервер обычно кладёт причину в JSON-тело — показываем её, а не «HTTP 403»
+            let serverMsg = null;
+            try { serverMsg = (await response.json())?.error; } catch { /* тело не JSON */ }
+            throw new Error(serverMsg || `HTTP ${response.status}: ${response.statusText}`);
         }
 
         const result = await response.json();
@@ -76,7 +90,9 @@ export async function apiCall(action, data = {}) {
         console.error(`API error [${action}]:`, error);
         return {
             success: false,
-            error: error.message || 'Server communication failed'
+            error: error.name === 'AbortError'
+                ? 'Server did not respond in time'
+                : (error.message || 'Server communication failed')
         };
     } finally {
         hideBusyCursor();
@@ -110,34 +126,6 @@ export async function getAllDocuments(userId) {
  */
 export async function searchReference(table, query) {
     return apiCall('search_ref', { table, query });
-}
-
-/**
- * Create/update document
- * @param {object} docData - Document fields
- * @returns {Promise<object>}
- */
-export async function saveDocument(docData) {
-    return apiCall('save_doc', docData);
-}
-
-/**
- * Get warehouse balances
- * @param {object} filters - { warehouse, product, partner, etc. }
- * @returns {Promise<object>}
- */
-export async function getBalances(filters = {}) {
-    return apiCall('get_balances', filters);
-}
-
-/**
- * Get report data
- * @param {string} reportType - Report identifier
- * @param {object} params - Report parameters
- * @returns {Promise<object>}
- */
-export async function getReport(reportType, params = {}) {
-    return apiCall('get_report', { type: reportType, ...params });
 }
 
 //==================================================================================================
@@ -262,10 +250,17 @@ export async function deleteReferenceRecord(table, keyField, keyValue) {
  *   печатает вручную из открытой вкладки отчёта.
  */
 export function openReport(pathAndQuery) {
-    const token = appState.user?.token;
-    const sep = pathAndQuery.includes('?') ? '&' : '?';
-    const url = token ? `${pathAndQuery}${sep}token=${encodeURIComponent(token)}` : pathAndQuery;
-    return window.open(url, '_blank');
+    // Вкладку открываем сразу (жест пользователя — иначе блокировщик всплывающих окон), а адрес
+    // выставляем, когда сервер выдал одноразовый «билет» вместо основного токена сессии (A2-08).
+    const win = window.open('', '_blank');
+    if (!appState.user?.token) { if (win) win.location.href = pathAndQuery; return win; }
+    apiCall('get_report_ticket').then(r => {
+        if (!win) return;
+        if (!r.success) { win.close(); return; }
+        const sep = pathAndQuery.includes('?') ? '&' : '?';
+        win.location.href = `${pathAndQuery}${sep}token=${encodeURIComponent(r.data.ticket)}`;
+    });
+    return win;
 }
 
 export default {
@@ -274,9 +269,6 @@ export default {
     login,
     getAllDocuments,
     searchReference,
-    saveDocument,
-    getBalances,
-    getReport,
     getReferences,
     getReferenceStructure,
     getReferenceData,

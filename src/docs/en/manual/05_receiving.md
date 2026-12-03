@@ -24,7 +24,9 @@ Item, catalog number, quantity, unit of measure, cost (a reference value,
 doesn't move money), purchase price (the price the item enters stock at),
 the lot's expiry date (if applicable), note. A line is added by searching
 for the item in the reference list; quantity and price are entered
-manually.
+manually. The quantity can't be negative ("Quantity must not be
+negative") — a return to the supplier is a separate Expenditure document
+with a return operation, not a minus line here.
 
 ## Logic
 
@@ -51,11 +53,10 @@ After every line is processed:
 - If a supplier is specified and a cash/bank account is NOT — the goods
   are considered taken on credit: the receipt amount is added to the
   balance owed to this supplier.
-- If an account is specified — payment to the supplier must be recorded
-  as a separate money document (Cash/Bank); the receipt itself doesn't
-  touch the supplier's balance and (currently) doesn't automatically
-  create a cash entry — see "Differences from the reference
-  implementation" below.
+- If an account is specified — the goods are considered paid right away:
+  the receipt doesn't touch the supplier's balance, and a cash document
+  for the receipt amount (money paid out) is created automatically, with
+  its own number starting with `G-` (see [Cash/Bank](06_cash_bank.md)).
 - The document is marked processed (status, processing date, document
   total).
 
@@ -76,7 +77,9 @@ received, there's no limit.
 
 Before processing, lines are edited freely. After processing — only via
 rollback (the document is undone, the stock lots are voided, the status
-returns to unprocessed).
+returns to unprocessed). A receipt can't be rolled back once its goods
+have been partly shipped/used or are reserved — see
+[Rollback](16_tools_document_fixes.md).
 
 ## Calculate — distributing expenses into cost
 
@@ -125,16 +128,10 @@ already-modified price from the previous step — so re-running doesn't
 
 ## Differences from the reference implementation
 
-- **No automatic cash-entry creation.** On expenditure documents
-  (Sale/Shipping), when an account is specified the system now
-  automatically creates a twin Cash/Bank document with the payment entry —
-  this is already implemented. For Receiving, an equivalent link existed
-  in the original system too (the receiving processing has a "if a cash
-  account is specified — record the payment" block that creates a cash
-  operation for the receipt amount), but the current port doesn't
-  implement it yet: if an account is specified on a receipt, no cash entry
-  is created automatically, and payment needs to be recorded manually via
-  a separate Cash/Bank document.
+- **Automatic cash entry.** As in the original system ("if a cash account
+  is specified — record the payment"), processing a receipt with an
+  account specified automatically creates a twin Cash/Bank document for
+  the receipt amount — the same as on Expenditure/Sale documents.
 - The original system could create a missing supplier price-list card on
   the fly during receiving processing — the current port preserves
   equivalent behavior.

@@ -33,13 +33,28 @@ than is in stock).
   considered taken on credit: the receiving amount is added to the debt
   owed to that supplier.
 - If an account is specified — payment to the supplier is processed as a
-  separate cash document; the receiving itself doesn't adjust the
-  supplier's balance.
+  separate cash document, created automatically on processing (its own
+  number `G-…`, the receiving's date; see [Cash and bank](cash_en.html));
+  the receiving itself doesn't adjust the supplier's balance. That payment
+  document can't be rolled back on its own — only together with the
+  receiving.
 
 **Why not the other way around (always recording debt):** because real
 practice varies — sometimes goods are paid for on the spot, sometimes taken
 on credit. Explicitly specifying an account in the header is the user's own
 decision about which of the two scenarios actually happened.
+
+## Rolling back a receiving
+
+A receiving can be rolled back only while its lots are still whole: if part
+of the goods has already been sold, moved or used in manufacture, the
+rollback is refused — first roll back the documents that took the goods. A
+rollback is also refused if what would remain on the lot is less than is
+reserved on it. On rollback a credit receiving's amount is taken back off
+the supplier's debt (for a paid one, the automatic payment document
+disappears together with it), and the accumulated received quantity on the
+item card goes back down; the "last purchase price from this supplier" isn't reverted (the
+previous price isn't stored) — the next receiving will set it again.
 
 ## Two prices: Cost and Price
 

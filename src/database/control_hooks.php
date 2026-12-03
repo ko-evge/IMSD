@@ -35,7 +35,9 @@ function get_all_control_hooks($conn) {
 function run_control_hooks($conn, $kd_op, $doc, $lines) {
     foreach (get_control_hooks($conn, $kd_op) as $hook) {
         $fn = $hook['fn_name'];
-        if (!function_exists($fn)) continue;
+        // Только функции-хуки с префиксом ctl_: function_exists() сам по себе принимал и встроенные
+        // функции PHP, а sprctl доступна на запись (аудит 2026-10-03, L-01)
+        if (strncmp((string)$fn, 'ctl_', 4) !== 0 || !function_exists($fn)) continue;
         $result = $fn($conn, $doc, $lines);
         if ($result !== true) {
             return ['ok' => false, 'error' => is_string($result) ? $result : ($hook['im_ctl'] . ': blocked')];

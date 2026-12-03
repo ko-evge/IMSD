@@ -31,7 +31,7 @@ function log_safe_url($uri) {
     return preg_replace('/([?&]token=)[^&]+/', '$1***', (string)$uri);
 }
 
-function log_write($file, array $row) {
+function log_write($file, array $row, int $maxBytes = 20971520) {
     if (!is_dir(LOG_DIR)) @mkdir(LOG_DIR, 0700, true); // только владелец процесса
     $row['dt_tm'] = date('Y-m-d H:i:s');
     $slot = (int)date('j'); // число месяца, 1..31 — файл называется по сегодняшней дате
@@ -39,7 +39,14 @@ function log_write($file, array $row) {
     if (file_exists($path) && date('Y-m-d', filemtime($path)) !== date('Y-m-d')) {
         @file_put_contents($path, ''); // это число месяца уже встречалось (прошлый месяц) — затираем
     }
-    @file_put_contents($path, json_encode($row, JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
+    // Потолок размера файла за день: поток запросов (в т.ч. без входа) не должен заполнить диск (A2-05)
+    if (is_file($path) && filesize($path) > $maxBytes) return;
+    $json = json_encode($row, JSON_UNESCAPED_UNICODE);
+    if (strlen($json) > 16384) {   // огромные параметры (импорт) режем, а не пишем целиком
+        $row['params'] = '[truncated ' . strlen($json) . ' bytes]';
+        $json = json_encode($row, JSON_UNESCAPED_UNICODE);
+    }
+    @file_put_contents($path, $json . "\n", FILE_APPEND | LOCK_EX);
 }
 
 /**

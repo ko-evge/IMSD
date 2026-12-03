@@ -35,7 +35,7 @@ function get_locations($conn, $input) {
         $stmt->execute($params);
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -73,7 +73,7 @@ function place_location($conn, $input) {
 
         return ['success' => true, 'message' => 'Item placed'];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -92,7 +92,7 @@ function clear_location($conn, $input) {
 
         return ['success' => true, 'message' => 'Cell cleared'];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -132,7 +132,7 @@ function create_location_cell($conn, $kd_lc, $nm_sk) {
 
         return ['success' => true, 'message' => 'Cell created'];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -157,7 +157,7 @@ function delete_location_cell($conn, $nm_zp) {
         $conn->prepare("UPDATE ms_loc SET pr_dl = '1' WHERE nm_zp = ?")->execute([$nm_zp]);
         return ['success' => true, 'message' => 'Cell deleted'];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -175,7 +175,7 @@ function set_location_item($conn, $nm_zp, $kd_im, $kd_st) {
              ->execute([$kd_im, $kd_st ?? '', $nm_zp]);
         return ['success' => true, 'message' => 'Item assigned'];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -208,7 +208,7 @@ function get_item_operations($conn, $input) {
         $stmt->execute([$kd_im]);
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -234,7 +234,7 @@ function get_item_stock($conn, $input) {
         $stmt->execute([$kd_im]);
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -259,7 +259,7 @@ function get_item_reservations($conn, $input) {
         $stmt->execute([$kd_im]);
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -298,7 +298,7 @@ function get_event_rules($conn, $input) {
         $stmt->execute();
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -319,7 +319,7 @@ function add_event_rule($conn, $input) {
         ]);
         return ['success' => true, 'nm_zp' => $conn->lastInsertId()];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -344,7 +344,7 @@ function close_event_rule($conn, $input) {
         return ['success' => true];
     } catch (Exception $e) {
         $conn->rollBack();
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -355,7 +355,7 @@ function delete_event_rule($conn, $input) {
         $conn->prepare("DELETE FROM sprev WHERE nm_zp = ?")->execute([$nm_zp]);
         return ['success' => true];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -543,7 +543,7 @@ function obr_event($conn, $input) {
         return ['success' => true, 'checked' => $checked, 'triggered' => $triggered,
                 'message' => "Checked $checked rules, $triggered triggered"];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -579,7 +579,7 @@ function get_event_log($conn, $input) {
         $stmt->execute($params);
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -615,7 +615,7 @@ function get_warehouse_stock_all($conn, $input) {
         $stmt->execute($params);
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -683,7 +683,7 @@ function rassumd($conn, $input) {
 
         return ['success' => true, 'data' => $row];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -777,7 +777,7 @@ function rassumrel($conn, $input) {
 
         return ['success' => true, 'message' => 'Product values distributed into line prices'];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -922,7 +922,7 @@ function rasprod($conn, $input) {
         return ['success' => true, 'lines' => $totalLines, 'message' => "Created $totalLines lines from products"];
     } catch (Exception $e) {
         $conn->rollBack();
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -992,7 +992,7 @@ function process_service_doc($conn, $nm_zpd, $user_id) {
         return ['success' => true, 'message' => 'Service document processed'];
     } catch (Exception $e) {
         $conn->rollBack();
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 

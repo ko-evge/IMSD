@@ -132,7 +132,7 @@ foreach ($lines as $line) {
     $qty   = (float)($line['kol_op']      ?? 0);
     $price = (float)($line['sm_op']       ?? 0);
     $cost  = (float)($line['bs_iz']       ?? 0);
-    $total = (float)($line['total_price'] ?? 0);
+    $total = round((float)($line['total_price'] ?? 0), 2);   // строка выводится округлённой — итог копим от того же значения (A4-09)
     $totalQty += $qty;
     $totalSum += $total;
 

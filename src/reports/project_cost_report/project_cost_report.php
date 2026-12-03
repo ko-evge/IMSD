@@ -30,6 +30,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../services/DBConnection.php';
 require_once __DIR__ . '/../_auth_guard.php';
+require_once __DIR__ . '/../_sql_helpers.php';
 require_once __DIR__ . '/../_report_errors.php';
 require_once __DIR__ . '/../_report_engine.php';
 require_once __DIR__ . '/../report_branding.php';
@@ -54,7 +55,7 @@ if (!$allProjects) {
     // как в get_project_components (уже сделанное новых компонентов не требует).
     $stmt = $conn->prepare("
         SELECT l.nm_zp, l.kd_im, l.kl_zk, l.kl_sk, ROUND(l.kl_zk - l.kl_sk, 4) AS remaining,
-               COALESCE(i.im_tb, CONCAT('Item #', l.kd_im)) AS nm_im
+               COALESCE(i.im_tb, " . sql_cat($conn, "'Item #'", "l.kd_im") . ") AS nm_im
         FROM ms_prjp l
         LEFT JOIN sprim i ON i.kd_im = l.kd_im
         WHERE l.nm_prj = ? AND (l.pr_dl IS NULL OR l.pr_dl != '1') AND (l.kl_zk - l.kl_sk) > 0.0001
@@ -67,7 +68,7 @@ if (!$allProjects) {
     // Все открытые позиции всех незакрытых проектов сразу.
     $stmt = $conn->query("
         SELECT l.nm_zp, l.nm_prj, l.kd_im, l.kl_zk, l.kl_sk, ROUND(l.kl_zk - l.kl_sk, 4) AS remaining,
-               CONCAT(COALESCE(i.im_tb, CONCAT('Item #', l.kd_im)), ' (Prj #', l.nm_prj, ')') AS nm_im
+               " . sql_cat($conn, "COALESCE(i.im_tb, " . sql_cat($conn, "'Item #'", "l.kd_im") . ")", "' (Prj #'", "l.nm_prj", "')'") . " AS nm_im
         FROM ms_prjp l
         JOIN ms_prj p ON p.nm_prj = l.nm_prj
         LEFT JOIN sprim i ON i.kd_im = l.kd_im
@@ -109,7 +110,7 @@ foreach ($products as $p) {
     if ($nmZpi === null) continue; // без BOM — пропускаем целиком
 
     $comps = $conn->prepare("
-        SELECT c.kd_im, c.kl_iz, COALESCE(i.im_tb, CONCAT('Item #', c.kd_im)) AS nm_im
+        SELECT c.kd_im, c.kl_iz, COALESCE(i.im_tb, " . sql_cat($conn, "'Item #'", "c.kd_im") . ") AS nm_im
         FROM ms_izd c LEFT JOIN sprim i ON i.kd_im = c.kd_im
         WHERE c.nm_zpi = ? AND (c.pr_dl IS NULL OR c.pr_dl != '1')
     ");

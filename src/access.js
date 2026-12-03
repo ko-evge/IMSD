@@ -15,9 +15,11 @@ import { apiCall } from './api.js';
 
 let _config = null;    // Система 1 — config.json
 let _access = null;    // Система 2 — sprset правила для пользователя
-let _userLevel = 9;    // st_p из sprus (9=admin по умолчанию)
+let _userLevel = 1;    // st_p из sprus; до загрузки прав — минимальный (fail-closed, A3-11)
 let _userId = 0;
 let _loaded = false;
+// Уровень при неизвестных правах: минимальный (fail-closed), см. loadAccess()
+const MIN_LEVEL = 1;
 
 /**
  * Загрузить всё при логине. Один раз.
@@ -35,18 +37,21 @@ export async function loadAccess(userId) {
         const data = await apiCall('get_user_access', { user_id: _userId });
         if (data.success) {
           _access = data.access || {};
-          _userLevel = data.level ?? 9;
+          _userLevel = data.level ?? MIN_LEVEL;
         } else {
+          // Сервер не отдал права (сеть, истёкшая сессия) — НЕ открываем интерфейс «как админу»
+          // (раньше уровень по умолчанию был 9, аудит 2026-10-03, U-04). Сами действия сервер
+          // всё равно проверяет, но меню админских пунктов без прав показывать не должно.
           _access = {};
-          _userLevel = 9;
+          _userLevel = MIN_LEVEL;
         }
       } catch {
         _access = {};
-        _userLevel = 9;
+        _userLevel = MIN_LEVEL;
       }
     } else {
       _access = {};
-      _userLevel = 9;
+      _userLevel = MIN_LEVEL;
     }
 
     _loaded = true;
@@ -54,8 +59,18 @@ export async function loadAccess(userId) {
     console.warn('Access config load failed:', e.message);
     _config = {};
     _access = {};
+    _userLevel = MIN_LEVEL;
     _loaded = true;
   }
+}
+
+/** Сброс при выходе: следующий пользователь не наследует права и уровень предыдущего (A3-11). */
+export function resetAccess() {
+  _config = null;
+  _access = null;
+  _userLevel = MIN_LEVEL;
+  _userId = 0;
+  _loaded = false;
 }
 
 /**
@@ -104,13 +119,6 @@ export function acsDocType(kdOp) {
 }
 
 /**
- * Проверить доступ к модулю.
- */
-export function acsModule(name) {
-  return acs('modules.' + name);
-}
-
-/**
  * Проверить доступ к фиче.
  */
 export function acsFeature(name) {
@@ -122,16 +130,6 @@ export function acsFeature(name) {
  */
 export function acsTool(name) {
   return acs('tools.' + name);
-}
-
-/**
- * Получить значение (не boolean).
- */
-export function acsValue(path, defaultValue = null) {
-  if (!_loaded) return defaultValue;
-  const parts = path.split('.');
-  const v = _resolve(_config, parts);
-  return v !== undefined ? v : defaultValue;
 }
 
 /**

@@ -12,6 +12,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../services/DBConnection.php';
 require_once __DIR__ . '/../_auth_guard.php';
+require_once __DIR__ . '/../_sql_helpers.php';
 require_once __DIR__ . '/../_report_errors.php';
 require_once __DIR__ . '/../report_branding.php';
 require_once __DIR__ . '/../_lang.php';
@@ -23,7 +24,7 @@ $conn = DBConnection::getInstance()->connect();
 $L = load_report_lang_for_user($conn, $auth['user_id'] ?? null);
 
 $stmt = $conn->prepare("
-    SELECT DATE_FORMAT(o.dt_dk, '%Y-%m') AS ym,
+    SELECT " . sql_ym($conn, 'o.dt_dk') . " AS ym,
            SUM(COALESCE(o.sm_op1, 0)) AS in_sum, SUM(COALESCE(o.sm_op, 0)) AS out_sum
     FROM ms_opr o JOIN ms_dok d ON d.nm_zp = o.nm_zpd
     WHERE d.kd_op = '3' AND o.st_dk = '0' AND (o.pr_dl IS NULL OR o.pr_dl != '1')

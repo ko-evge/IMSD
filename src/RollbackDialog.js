@@ -26,9 +26,11 @@ import { apiCall } from './api.js';
 import { appState } from './state.js';
 import { addHelpButton } from './helpSystem.js';
 import { trs } from './i18n.js';
+import { localToday } from './docUtils.js';
 
 export function showRollbackDialog() {
     const dialog = new ui.Dialog(trs('[140] Rollback Document'));
+    ui.Dialog.autoDestroy(dialog);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     const w = Math.min(Math.floor(window.innerWidth  * 0.90), 1200);
     const h = Math.min(Math.floor(window.innerHeight * 0.85), 700);
     dialog.setWidth(w + 'px');
@@ -45,7 +47,7 @@ export function showRollbackDialog() {
     wrap.style.cssText = 'display:flex;flex-direction:column;height:100%;gap:0';
 
     // ── Filter bar ────────────────────────────────────────────────────────────
-    const today   = new Date().toISOString().slice(0,10);
+    const today   = localToday();
     const firstDM = today.slice(0,8) + '01';
 
     const filterBar = document.createElement('div');

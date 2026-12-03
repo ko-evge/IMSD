@@ -97,7 +97,7 @@ The line model (an "after" version follows the document field convention):
 
 | Field | Meaning |
 |---|---|
-| Quantity BEFORE | A snapshot of stock at the moment the line was added |
+| Quantity BEFORE | A snapshot of stock — taken when the line is added and refreshed at the moment of processing |
 | Quantity AFTER | Entered by the user, the target state |
 | Price BEFORE | A snapshot |
 | Price AFTER | Entered by the user, **cannot be zero** |
@@ -142,21 +142,21 @@ new state:
 - If the line didn't exist before, a new lot is created with the "after"
   quantity/price, owned by the main company. The reference to the created
   lot is stored on the document line — needed for a later rollback.
-- Processing is unavailable if the accounting period is closed.
+- Processing is unavailable if the accounting period is closed, or if the
+  warehouse is closed for work up to the document date ("WAREHOUSE IS
+  CLOSED FOR JOB").
+- At the moment of processing, the "before" quantity and price are
+  re-read from the lot — if the lot was shipped from after the line was
+  added, the document records the actual state it corrected.
 
-The "before/after" history isn't rewritten: the "before" values on the
-document line remain as a historical snapshot at the moment of the
-correction.
+The "before/after" history isn't rewritten afterwards: the "before"
+values on the document line remain as a historical snapshot at the moment
+the correction was processed. A rollback is refused if, after the
+correction, more was shipped from the lot than it would have had without
+the correction ("NOT ENOUGH STOCK TO ROLLBACK").
 
-## Differences from earlier documentation
+## Manufacture and Correction in lists
 
-- An earlier description of this section incorrectly described
-  Correction as a "revaluation/reclassification with no goods movement"
-  document with "current price / new price / reason" fields. The actual
-  implementation is a direct quantity-and-price correction of a specific
-  stock lot ("before/after"), with no concept of reason/category and no
-  separate audit log entry; the description above is the accurate one.
-- Manufacture and Correction share the same underlying document type,
-  distinguished only by an operation subtype and separate processing
-  functions — this isn't always obvious in the docs at first glance, worth
-  keeping in mind when searching the code.
+In the document list and reports, Manufacture and Correction appear as the
+same document type; the operation name tells them apart.
+

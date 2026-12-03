@@ -36,6 +36,9 @@ When the document is processed:
 - when the made total equals the target — the line closes automatically;
 - when all lines are closed — the project closes automatically.
 
+Rolling back the manufacture document works in reverse: the made quantity
+goes back down, and a line (and the project) closed by it reopens.
+
 ## 3. The "Components" tab — what's short for assembly
 
 A separate tab inside a project computes **on the fly** (stores nothing)

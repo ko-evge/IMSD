@@ -37,6 +37,7 @@ function import_reference_row(PDO $conn, string $table, array $input): array {
         'sprka'  => ['im_ka'],
         'sprsm'  => ['im_sm'],
     ];
+    $input = ref_hash_password_field($table, $input);   // пароль пользователя — только хешем (A2-11)
     $cols = []; $vals = []; $params = [];
     foreach ($fieldMap[$table] ?? [] as $f) {
         if (isset($input[$f]) && $input[$f] !== '') {
@@ -55,7 +56,7 @@ function import_reference_row(PDO $conn, string $table, array $input): array {
         $conn->prepare("INSERT INTO $table (" . implode(',', $cols) . ") VALUES (" . implode(',', $vals) . ")")->execute($params);
         return ['success' => true, 'id' => $conn->lastInsertId()];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -75,12 +76,20 @@ function import_stock(PDO $conn, array $input): array {
 
         $pr_us = (int)($input['user_id'] ?? 1);
         $dt_us = date('Y-m-d H:i:s');
+        // Номер документа уникален в паре (тип, дата): раньше все импорты назывались 'IMPORT', и два
+        // импорта за день давали одинаковые номера (аудит A6-05). kd_dk — varchar(10): IMP1, IMP2…
+        $numChk = $conn->prepare("SELECT COUNT(*) FROM ms_dok WHERE kd_op = '1' AND dt_dk = ? AND kd_dk = ?");
+        for ($n = 1; ; $n++) {
+            $kd_dk_imp = 'IMP' . $n;
+            $numChk->execute([$dt_dk, $kd_dk_imp]);
+            if ((int)$numChk->fetchColumn() === 0) break;
+        }
         $nm_zpd = create_document_header($conn, [
-            'kd_dk' => 'IMPORT', 'dt_dk' => $dt_dk, 'kd_op' => '1', 'st_dk' => '1',
+            'kd_dk' => $kd_dk_imp, 'dt_dk' => $dt_dk, 'kd_op' => '1', 'st_dk' => '1',
             'nm_sk' => $nm_sk, 'kd_ps' => $kd_ps, 'pr_us' => $pr_us, 'pr_ch' => 10, 'dt_us' => $dt_us,
         ]);
 
-        $ins = $conn->prepare("INSERT INTO ms_opr (nm_zpd, kd_dk, kd_op, dt_dk, nm_sk, kd_im, kd_st, kol_op, sm_op, sm_op1, ed_iz, kd_tg, pr_op, st_dk, pr_us, dt_us) VALUES (?,'IMPORT','1',?,?,?,?,?,?,?,?,?,'+','1',?,?)");
+        $ins = $conn->prepare("INSERT INTO ms_opr (nm_zpd, kd_dk, kd_op, dt_dk, nm_sk, kd_im, kd_st, kol_op, sm_op, sm_op1, ed_iz, kd_tg, pr_op, st_dk, pr_us, dt_us) VALUES (?,?,'1',?,?,?,?,?,?,?,?,?,'+','1',?,?)");
         $lineCount = 0;
 
         // Предзагрузка справочников в PHP-массив — раньше каждая строка импорта
@@ -138,7 +147,7 @@ function import_stock(PDO $conn, array $input): array {
             }
             if (!$kd_im || $kol <= 0) continue;
 
-            $ins->execute([$nm_zpd, $dt_dk, $nm_sk, $kd_im, $kd_st, $kol, $price, $price, $ed, $kd_tg, $pr_us, $dt_us]);
+            $ins->execute([$nm_zpd, $kd_dk_imp, $dt_dk, $nm_sk, $kd_im, $kd_st, $kol, $price, $price, $ed, $kd_tg, $pr_us, $dt_us]);
             $lineCount++;
         }
         $conn->commit();
@@ -156,7 +165,7 @@ function import_stock(PDO $conn, array $input): array {
         ];
     } catch (Exception $e) {
         $conn->rollBack();
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -231,6 +240,6 @@ function import_bom(PDO $conn, array $input): array {
         return ['success' => true, 'assemblies_created' => $asm_created, 'components_added' => $comp_added];
     } catch (Exception $e) {
         $conn->rollBack();
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }

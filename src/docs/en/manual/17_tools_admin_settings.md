@@ -9,7 +9,9 @@ admin-only.
 ![Change Currency](../images/tools_change_currency.png)
 
 A single field — the local currency's rate against USD, used when
-converting amounts.
+converting amounts. The button is visible to everyone, but only an
+administrator can save a new rate — for other users saving is refused
+with "Admin access required".
 
 ## Change Date — Closing a Period
 
@@ -38,10 +40,11 @@ date. Used once a period has been reconciled and closed for changes
 ![Control](../images/tools_control.png)
 
 A view-only (read-only) list of rules checked **before** a document is
-processed, which can block it (e.g. "can't sell below cost"). This is an
-extension point for customer-specific business rules — new rules are
-added in code (`database/control_hooks.php`), this screen only shows
-which are currently active.
+processed, which can block it (e.g. "can't sell below cost" — available,
+but switched off by default: selling below cost is a normal operation).
+This is an extension point for customer-specific business rules — new
+rules are added by the developer for a particular customer; this screen
+only shows which are currently active.
 
 | Column | Meaning |
 |---|---|

@@ -30,6 +30,7 @@ import * as ui from './UIKit/index.js';
 import { apiCall } from './api.js';
 import { appState } from './state.js';
 import { trs } from './i18n.js';
+import { localToday } from './docUtils.js';
 
 // Справочники для From/To/Ship To/Seller/Account/Payment/Contract — общие
 // для _loadRefOptions() (заполнение Combo) и _onRefPick() (какой this.vals.*
@@ -119,7 +120,7 @@ export class NewDocumentDialog {
     let inp;
     if (key === 'dt_dk') {
       inp = new ui.DatePicker();
-      inp.setValue(new Date().toISOString().slice(0, 10));
+      inp.setValue(localToday());
     } else {
       inp = new ui.Input();
     }
@@ -267,7 +268,7 @@ export class NewDocumentDialog {
     ['from','to','shipto','seller','account','payment','contract'].forEach(k => {
       if (this.els[k]) this.els[k].inp.setValue('');
     });
-    if (this.els.dt_dk) this.els.dt_dk.inp.setValue(new Date().toISOString().slice(0, 10));
+    if (this.els.dt_dk) this.els.dt_dk.inp.setValue(localToday());
     if (this.els.text)  this.els.text.inp.setValue('');
     if (this.els.nm_zak) this.els.nm_zak.inp.setValue('');
   }

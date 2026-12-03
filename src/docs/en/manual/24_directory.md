@@ -4,9 +4,9 @@
 
 The single access point to every reference table in the system — items,
 partners, warehouses, operations, categories, etc. Clicking **Directory
-[F9]** opens a dropdown list of 51+ reference tables (the system uses one
-shared registry table, `sysfl`, that the list is loaded from once at
-login). Picking a reference table opens it in the universal editor — the
+[F9]** opens a dropdown list of 51+ reference tables (the list comes
+from the system's registry of reference tables and is loaded once at
+login; only tables in that registry can be opened). Picking a reference table opens it in the universal editor — the
 interface is identical for absolutely every reference table, no matter
 what it actually stores.
 
@@ -28,6 +28,11 @@ Any reference table opens as a searchable table:
 | **Edit** | Edit the selected record |
 | **Delete** | Flag the record as deleted (or restore it, if already deleted) — see below |
 | **Close** | Close the window |
+
+A few service tables — users, system settings, the report list,
+document-numbering counters, interface translations and internal data
+tables — can be changed only by an administrator; for other users
+saving is refused with "Admin access required".
 
 ### The record form (New / Edit)
 

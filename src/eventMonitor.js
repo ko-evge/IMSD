@@ -13,6 +13,7 @@
 
 import { apiCall } from './api.js';
 import { trs } from './i18n.js';
+import { localToday, esc } from './docUtils.js';
 
 let _panel = null;
 let _alerts = [];
@@ -36,7 +37,7 @@ export function createEventPanel() {
 export async function checkEvents() {
   try {
     // Запустить проверку правил
-    await apiCall('obr_event', { date: new Date().toISOString().slice(0, 10) });
+    await apiCall('obr_event', { date: localToday() });
 
     // Загрузить открытые события — только "остаток ниже нормы" (kd_im+kl_op
     // заданы у правила, см. obr_event в database/locations_events.php). Прочие
@@ -88,7 +89,7 @@ function _render() {
     if (alert.ps_name) detail.push(alert.ps_name);
     if (alert.dt_ev) detail.push(alert.dt_ev);
 
-    text.innerHTML = `<b>${title}</b><br><span style="color:#888">${detail.join(' · ')}</span>`;
+    text.innerHTML = `<b>${esc(title)}</b><br><span style="color:#888">${esc(detail.join(' · '))}</span>`;
 
     item.appendChild(text);
     _panel.appendChild(item);

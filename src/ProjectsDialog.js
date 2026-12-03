@@ -16,7 +16,7 @@
  */
 
 import * as ui from './UIKit/index.js';
-import { apiPost, fmtNum } from './docUtils.js';
+import { apiPost, fmtNum, localToday } from './docUtils.js';
 import { openReport } from './api.js';
 import { ReportParamsDialog } from './reports.js';
 import { trs } from './i18n.js';
@@ -183,7 +183,7 @@ class NewProjectDialog {
     const startLbl = new ui.Label(trs('Start'));
     startLbl.element.style.cssText = LBL;
     this._dtStart = new ui.DatePicker();
-    this._dtStart.setValue(new Date().toISOString().slice(0, 10));
+    this._dtStart.setValue(localToday());
     startRow.append(startLbl.element, this._dtStart.element);
     body.appendChild(startRow);
 

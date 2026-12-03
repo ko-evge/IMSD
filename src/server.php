@@ -22,13 +22,20 @@ require_once 'database.php';
 
 // Headers
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
+header('X-Content-Type-Options: nosniff');
+// CORS-заголовков нет намеренно: приложение и API на одном origin. Раньше стояло «*» — любой сайт мог
+// слать запросы от имени браузера пользователя (аудит A2-04).
 
-// Handle preflight
+// API принимает только POST: GET исполнял бы любое действие по ссылке, токен оседал бы в истории
+// браузера и логах (аудит A2-08)
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
+    http_response_code(204);
+    exit;
+}
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    header('Allow: POST');
+    echo json_encode(['success' => false, 'error' => 'POST required']);
     exit;
 }
 
@@ -40,7 +47,8 @@ try {
     $db_service = DBConnection::getInstance();
     $conn = $db_service->connect();
 } catch (Exception $e) {
-    tc_return(['success' => false, 'error' => 'Database connection failed: ' . $e->getMessage()]);
+    error_log('Database connection failed: ' . $e->getMessage());
+    tc_return(['success' => false, 'error' => 'Database connection failed']);
 }
 
 //==================================================================================================
@@ -83,6 +91,10 @@ function log_action_end($data) {
     $duration = (int)round((microtime(true) - ($GLOBALS['__req_start'] ?? microtime(true))) * 1000);
     $params = $input;
     unset($params['password'], $params['token'], $params['action']);
+    // Пароль/хеш, пришедший данными справочника (Tools → Users), в журнал не пишем
+    if (isset($params['data']) && is_array($params['data']) && isset($params['data']['pr_p'])) {
+        $params['data']['pr_p'] = '***';
+    }
     log_write('action', [
         'user_id'     => $input['user_id'] ?? null,
         'action'      => substr((string)$action, 0, 64),
@@ -113,6 +125,9 @@ set_exception_handler(function($e) {
 });
 
 set_error_handler(function($errno, $errstr, $errfile, $errline) {
+    // Подавленные уровни (@, error_reporting без E_DEPRECATED и т.п.) в журнал не пишем — раньше
+    // обработчик вызывался без этой проверки и засорял Log Viewer (L-08)
+    if (!(error_reporting() & $errno)) return false;
     // E_WARNING/E_NOTICE и т.п. — записать (это и есть "выход за рамки массива,
     // обращение к несуществующему элементу"), но не прерывать выполнение.
     log_code_error($errstr, "$errfile:$errline");
@@ -161,6 +176,13 @@ function get_all_documents($conn, $user_id, $lg = 1) {
                 'pr_prd' => $doc['pr_prd'] ?? 0,
                 'kd_ps'  => $doc['kd_ps'] ?? null,   // raw company code for filtering
                 'nm_sk'  => $doc['nm_sk'] ?? null,   // raw warehouse code for filtering
+                // Сырые поля, которые читают диалоги заказа поставщику (DokCh) и кассы (DokKas):
+                // раньше их не было в ответе, и Work Order/Company/Shipping/Handling/счёт были
+                // пустыми (аудит 2026-10-03, F-06/F-07)
+                'nm_zak' => $doc['nm_zak'] ?? null,
+                'nm_ka'  => $doc['nm_ka'] ?? null,
+                'sm3'    => $doc['sm3'] ?? null,
+                'sm4'    => $doc['sm4'] ?? null,
                 'pr_ch'  => $doc['pr_ch'] ?? null,   // raw operation code for filtering
             ];
         }, $documents);
@@ -170,7 +192,7 @@ function get_all_documents($conn, $user_id, $lg = 1) {
         return ['success' => true, 'data' => $mapped, 'total' => (int)$total, 'shown' => count($mapped)];
     } catch (Exception $e) {
         error_log("get_all_documents error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -191,7 +213,7 @@ function update_document_color($conn, $doc_id, $color) {
         }
     } catch (Exception $e) {
         error_log("update_document_color error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -209,6 +231,7 @@ function search_reference($conn, $table, $query) {
             'sprsk' => 'im_sk',     // Warehouses
             'sprzp' => 'im_zp',     // Employees
             'sprus' => 'im_p',      // Users
+            'sprchk' => 'im_ch',    // Operations (EventLogDialog)
         ];
 
         if (empty($table) || !isset($display_fields[$table])) {
@@ -224,12 +247,17 @@ function search_reference($conn, $table, $query) {
         $stmt = $conn->prepare($sql);
         $stmt->execute([$seek]);
 
+        $rows = $stmt->fetchAll();
+        // sprus: SELECT * тянет и пароль (pr_p) — для выпадающих списков он не нужен никому
+        if ($table === 'sprus') {
+            foreach ($rows as $i => $r) unset($rows[$i]['pr_p']);
+        }
         return [
             'success' => true,
-            'data' => $stmt->fetchAll()
+            'data' => $rows
         ];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -240,9 +268,9 @@ function search_reference($conn, $table, $query) {
 // Get input from JSON body or URL parameters
 $input = json_decode(file_get_contents('php://input'), true);
 
-// If no JSON, try URL parameters (GET/POST)
+// Не JSON — обычная форма (application/x-www-form-urlencoded); параметры из URL не принимаем
 if (!isset($input) || !is_array($input)) {
-    $input = $_REQUEST;  // GET or POST parameters
+    $input = $_POST;
 }
 
 if (!isset($input) || !isset($input['action'])) {
@@ -258,6 +286,9 @@ $action = $input['action'];
 // а не 177 отдельных проверок в каждом case. login/verify_token — публичные
 // (иначе войти будет нечем). Остальное — требует валидного токена.
 $PUBLIC_ACTIONS = ['login', 'verify_token', 'get_db_info', 'get_full_dictionary', 'log_client_error'];
+if (in_array($action, $PUBLIC_ACTIONS, true)) {
+    unset($input['user_id']);   // без входа user_id из запроса не доверяем — иначе запись в журнал можно приписать кому угодно (A2-05)
+}
 if (!in_array($action, $PUBLIC_ACTIONS, true)) {
     $token = $input['token'] ?? '';
     $authResult = get_user_by_token($conn, $token);
@@ -291,9 +322,10 @@ if (!in_array($action, $PUBLIC_ACTIONS, true)) {
         'save_user_access',   // назначение прав — сам вектор эскалации привилегий
         'update_sprarm',      // системные настройки: закрытый период, счётчик чеков и т.п.
         'mass_rollback',      // откат сразу многих документов, не одного своего
-        'insert_report', 'update_report', 'delete_report', // реестр отчётов (sysprn)
+        'insert_report', 'update_report', 'delete_report', 'save_report_params', // реестр отчётов (sysprn) и их параметры
         'fix_document_header', // прямая правка шапки документа в обход процессинга
         'get_logs',            // журнал действий/ошибок — username, ID документов, параметры
+        'import_stock', 'import_bom', // массовая запись остатков/состава мимо process_*, без проверки закрытого периода (A2-03)
     ];
     if (in_array($action, $ADMIN_ONLY_ACTIONS, true)) {
         $levelStmt = $conn->prepare("SELECT st_p FROM sprus WHERE kd_p = ?");
@@ -302,6 +334,42 @@ if (!in_array($action, $PUBLIC_ACTIONS, true)) {
         if ($userLevel < 9) {
             http_response_code(403);
             tc_return(['success' => false, 'error' => 'Admin access required']);
+        }
+    }
+
+    // Запрет типа документа из окна User Access (sprset: doc_types.<kd_op> = false) раньше проверял
+    // только браузер — прямым запросом можно было провести или откатить запрещённый тип (аудит A2-01).
+    $accessPath = action_access_path($action);
+    if ($accessPath !== null) {
+        [$accForm, $accElem] = explode('.', $accessPath, 2);
+        if (access_denied($conn, $authResult['user_id'], $accForm, $accElem)) {
+            http_response_code(403);
+            tc_return(['success' => false, 'error' => 'Access denied']);
+        }
+    }
+    $DOC_TYPE_ACTIONS = ['insert_dok', 'delete_dok', 'rollback_doc', 'process_dok', 'process_sto_dok',
+        'process_correction_doc', 'process_ras_dok', 'process_kas_dok', 'process_ord_dok', 'process_dis_dok'];
+    if (in_array($action, $DOC_TYPE_ACTIONS, true)) {
+        $dtOp = trim((string)($input['kd_op'] ?? ''));
+        // insert_dok не передаёт kd_op — тип задаёт операция (sprchk.tp_opr по pr_ch). Без этого запрет
+        // типа при СОЗДАНИИ документа не проверялся вовсе. Берём тип из справочника, а не из tp_opr
+        // запроса: его прислал клиент, и подставить «разрешённый» тип было бы тривиально.
+        if ($action === 'insert_dok' && $dtOp === '') {
+            $q = $conn->prepare("SELECT tp_opr FROM sprchk WHERE pr_ch = ?");
+            $q->execute([(int)($input['pr_ch'] ?? 0)]);
+            $dtOp = trim((string)$q->fetchColumn());
+        }
+        $dtDoc = (int)($input['nm_zpd'] ?? ($input['nm_zp'] ?? 0));
+        if ($dtOp === '' && $dtDoc) {
+            $q = $conn->prepare("SELECT kd_op FROM ms_dok WHERE nm_zp = ?");
+            $q->execute([$dtDoc]);
+            $dtOp = (string)$q->fetchColumn();
+        }
+        if ($dtOp !== '') {
+            if (access_denied($conn, $authResult['user_id'], 'doc_types', $dtOp)) {
+                http_response_code(403);
+                tc_return(['success' => false, 'error' => 'Access to this document type is denied']);
+            }
         }
     }
 }
@@ -316,7 +384,8 @@ switch ($action) {
      * подключения.
      */
     case 'get_db_info':
-        tc_return(['success' => true, 'data' => DBConnection::getInstance()->getInfo()]);
+        // Публичное действие (экран входа): отдаём только подпись базы — драйвер и путь к файлу наружу не нужны (A2-09)
+        tc_return(['success' => true, 'data' => ['label' => DBConnection::getInstance()->getInfo()['label'] ?? '']]);
         break;
 
     /**
@@ -333,6 +402,21 @@ switch ($action) {
     // (см. database/dictionary.php).
     case 'get_full_dictionary':
         tc_return(get_full_dictionary($conn));
+        break;
+
+    /**
+     * Выход: сессия удаляется на сервере (раньше «выход» только очищал состояние в браузере,
+     * а токен оставался рабочим до истечения 12 часов).
+     */
+    // Одноразовая ссылка на отчёт: отчёты открываются в новой вкладке через URL, и основной токен сессии
+    // в адресной строке/истории/логах — утечка. Вместо него выдаётся отдельная короткая сессия (A2-08).
+    case 'get_report_ticket':
+        tc_return(['success' => true, 'data' => ['ticket' => create_session($conn, (int)$input['user_id'], '+30 minutes')]]);
+        break;
+
+    case 'logout':
+        $conn->prepare("DELETE FROM ms_sessions WHERE token = ?")->execute([hash('sha256', $input['token'] ?? '')]);
+        tc_return(['success' => true]);
         break;
 
     /**
@@ -484,9 +568,12 @@ switch ($action) {
      * Update document color (importance)
      */
     case 'update_doc_color':
-        $doc_id = $input['doc_id'] ?? '';
+        // Документ определяется nm_zp: kd_dk не уникален (ключ составной kd_dk+kd_op+dt_dk), и
+        // прежний WHERE kd_dk=? перекрашивал все документы с этим номером — любого типа и даты (I-01)
+        $nm_zp = (int)($input['nm_zp'] ?? 0);
         $color = $input['color'] ?? '';
-        tc_return(update_document_color($conn, $doc_id, $color));
+        if ($nm_zp <= 0) tc_return(['success' => false, 'error' => 'nm_zp required']);
+        tc_return(update_document_color($conn, $nm_zp, $color));
         break;
 
     /**
@@ -503,36 +590,11 @@ switch ($action) {
     //==================================================================================================
 
     /**
-     * Get reference configuration
-     * Used to dynamically build the reference dialog UI
-     */
-    case 'get_reference_config':
-        $ref_id = $input['ref_id'] ?? '';
-        if (empty($ref_id)) {
-            tc_return(['success' => false, 'error' => 'Reference ID not specified']);
-        }
-        $config = get_reference_config($conn, $ref_id);
-        if ($config) {
-            tc_return(['success' => true, 'data' => $config]);
-        } else {
-            tc_return(['success' => false, 'error' => 'Reference not found']);
-        }
-        break;
-
-    /**
-     * Get all reference configurations
-     * Used to build Directory menu
-     */
-    case 'get_all_reference_configs':
-        $configs = get_all_reference_configs($conn);
-        tc_return(['success' => true, 'data' => $configs]);
-        break;
-
-    /**
      * Get reference data (records)
      * Supports search
      */
     case 'get_reference_data':
+        ref_guard_or_fail($conn, $input, false);
         $table = $input['table'] ?? '';
         $search = $input['search'] ?? '';
         $limit = $input['limit'] ?? 50;
@@ -542,7 +604,7 @@ switch ($action) {
         }
 
         $data = get_reference_data($conn, $table, $search, $limit);
-        tc_return(['success' => true, 'data' => $data]);
+        tc_return(['success' => true, 'data' => ref_strip_secrets($conn, $table, $data, $input['user_id'] ?? 0)]);
         break;
 
     /**
@@ -586,51 +648,6 @@ switch ($action) {
         $kd_ps = (int)($input['kd_ps'] ?? 0);
         $lg = $input['lg'] ?? 1;
         tc_return(get_company_history($conn, $kd_ps, $lg));
-        break;
-
-    /**
-     * Add new reference record
-     */
-    case 'add_reference_record':
-        $table = $input['table'] ?? '';
-        $data = $input['data'] ?? [];
-
-        if (empty($table) || empty($data)) {
-            tc_return(['success' => false, 'error' => 'Table or data not specified']);
-        }
-
-        tc_return(add_reference_record($conn, $table, $data));
-        break;
-
-    /**
-     * Update reference record
-     */
-    case 'update_reference_record':
-        $table = $input['table'] ?? '';
-        $key_field = $input['key_field'] ?? '';
-        $key_value = $input['key_value'] ?? '';
-        $data = $input['data'] ?? [];
-
-        if (empty($table) || empty($key_field) || empty($key_value) || empty($data)) {
-            tc_return(['success' => false, 'error' => 'Table, key field, key value or data not specified']);
-        }
-
-        tc_return(update_reference_record($conn, $table, $key_field, $key_value, $data));
-        break;
-
-    /**
-     * Delete reference record
-     */
-    case 'delete_reference_record':
-        $table = $input['table'] ?? '';
-        $key_field = $input['key_field'] ?? '';
-        $key_value = $input['key_value'] ?? '';
-
-        if (empty($table) || empty($key_field) || empty($key_value)) {
-            tc_return(['success' => false, 'error' => 'Table, key field or key value not specified']);
-        }
-
-        tc_return(delete_reference_record($conn, $table, $key_field, $key_value));
         break;
 
     //==================================================================================================
@@ -681,6 +698,7 @@ switch ($action) {
      * Get reference data dynamically
      */
     case 'get_reference_data_dynamic':
+        ref_guard_or_fail($conn, $input, false);
         $ref_code = $input['ref_code'] ?? '';
         $table = $input['table'] ?? '';
         $search = $input['search'] ?? '';
@@ -692,13 +710,16 @@ switch ($action) {
             tc_return(['success' => false, 'error' => 'Reference code or table name not specified']);
         }
 
-        tc_return(get_reference_data_dynamic($conn, $ref_code, $table, $search, $limit, $offset, $include_deleted));
+        $res = get_reference_data_dynamic($conn, $ref_code, $table, $search, $limit, $offset, $include_deleted);
+        if (isset($res['data'])) $res['data'] = ref_strip_secrets($conn, $table, $res['data'], $input['user_id'] ?? 0);
+        tc_return($res);
         break;
 
     /**
      * Add reference record dynamically
      */
     case 'add_reference_record_dynamic':
+        ref_guard_or_fail($conn, $input, true);
         $ref_code = $input['ref_code'] ?? '';
         $table = $input['table'] ?? '';
         $data = $input['data'] ?? [];
@@ -714,6 +735,7 @@ switch ($action) {
      * Update reference record dynamically
      */
     case 'update_reference_record_dynamic':
+        ref_guard_or_fail($conn, $input, true);
         $ref_code = $input['ref_code'] ?? '';
         $table = $input['table'] ?? '';
         $key_field = $input['key_field'] ?? '';
@@ -731,6 +753,7 @@ switch ($action) {
      * Delete reference record dynamically
      */
     case 'delete_reference_record_dynamic':
+        ref_guard_or_fail($conn, $input, true);
         $table = $input['table'] ?? '';
         $key_field = $input['key_field'] ?? '';
         $key_value = $input['key_value'] ?? '';
@@ -783,10 +806,28 @@ switch ($action) {
             tc_return(['success' => false, 'error' => 'Date is closed for use (≤ ' . $arm['dt_zk'] . ')']);
         }
 
-        // Проверка уникальности документа
-        $dup = $conn->prepare("SELECT 1 FROM ms_dok WHERE kd_dk=? AND kd_op=? AND dt_dk=? AND (pr_dl IS NULL OR pr_dl!='1') LIMIT 1");
+        // Проверка уникальности + вставка + счётчик — под блокировкой строки sprchk этой операции:
+        // иначе два оператора с одним предложенным номером оба проходили проверку до вставки
+        // (UNIQUE-индекса нет) и создавали два документа с одним номером; счётчик nm_dok
+        // увеличивался отдельным запросом вне транзакции (аудит 2026-10-03, I-07).
+        $conn->beginTransaction();
+        $lockChk = $conn->prepare("SELECT tp_opr FROM sprchk WHERE pr_ch = ?" . sql_for_update($conn));
+        $lockChk->execute([$pr_ch]);
+        // Тип документа задаёт операция, а не присланный tp_opr: иначе можно создать документ одного
+        // типа под операцией другого, мимо запрета типа (проверка прав выше берёт тип так же).
+        $opType = $lockChk->fetchColumn();
+        if ($opType === false) {
+            $conn->rollBack();
+            tc_return(['success' => false, 'error' => 'Operation not found']);
+        }
+        $tp_opr = trim((string)$opType);
+
+        // Удалённые (pr_dl='1') тоже считаем: UNIQUE-индекс ms_dok_num_uq (миграция add_document_number_uniqueness)
+        // их не различает, и повтор номера иначе дал бы «Database error» вместо понятного отказа
+        $dup = $conn->prepare("SELECT 1 FROM ms_dok WHERE kd_dk=? AND kd_op=? AND dt_dk=? LIMIT 1");
         $dup->execute([$kd_dk, $tp_opr, $dt_dk]);
         if ($dup->fetch()) {
+            $conn->rollBack();
             tc_return(['success' => false, 'error' => 'Document already exists']);
         }
 
@@ -806,7 +847,9 @@ switch ($action) {
         $pr_zpp = (int)($d['pr_zpp'] ?? 0);
         $nm_zak = trim($d['nm_zak']  ?? '');
         $text   = trim($d['text']    ?? '');
-        $pr_us  = (int)($d['pr_us']  ?? 0);
+        // Автор — вошедший пользователь из токена (гейт подменяет user_id), а не значение из
+        // тела запроса (L-04)
+        $pr_us  = (int)($d['user_id'] ?? 0);
 
         // Валидация по типу операции — точное соответствие FmINSDok.SAVE1Click
         $err = null;
@@ -836,6 +879,7 @@ switch ($action) {
                 break;
         }
         if ($err) {
+            $conn->rollBack();
             tc_return(['success' => false, 'error' => $err]);
         }
 
@@ -851,6 +895,7 @@ switch ($action) {
                      :kd_ps, :kd_re, :ou_sk, :ou_ps, :kd_opl, :kd_dg, :kd_kl,
                      :nm_zak, :text, :pr_us, :pr_prd, :pr_prz, :pr_zp)";
 
+        try {
         $stmt = $conn->prepare($sql);
         $stmt->execute([
             ':dt_dk'  => $dt_dk,
@@ -884,6 +929,12 @@ switch ($action) {
             )->execute([$pr_ch]);
         }
 
+        $conn->commit();
+        } catch (Exception $e) {
+            if ($conn->inTransaction()) $conn->rollBack();
+            throw $e;
+        }
+
         tc_return(['success' => $nm_zp > 0, 'nm_zp' => $nm_zp]);
         break;
 
@@ -911,6 +962,18 @@ switch ($action) {
         // перемещения (см. память reports_transfer_receiving_shipping).
         $conn->beginTransaction();
         try {
+            // Тройка (номер, тип, дата) берётся из САМОЙ шапки по nm_zp, а не из запроса:
+            // каскад ниже ищет по тройке, а шапка удаляется по nm_zp — при несогласованном
+            // запросе удалялись строки одного документа и шапка другого (аудит 2026-10-03, I-06).
+            $hdrStmt = $conn->prepare("SELECT kd_dk, kd_op, dt_dk FROM ms_dok WHERE nm_zp = ?" . sql_for_update($conn));
+            $hdrStmt->execute([$nm_zp]);
+            $hdr = $hdrStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$hdr) {
+                $conn->rollBack();
+                tc_return(['success' => false, 'error' => 'Document not found']);
+            }
+            [$kd_dk, $kd_op, $dt_dk] = [(string)$hdr['kd_dk'], (string)$hdr['kd_op'], (string)$hdr['dt_dk']];
+
             // Проверка активных строк — только для не-заказов
             if ($kd_op !== '4') {
                 $blocking = $conn->prepare(
@@ -1142,13 +1205,6 @@ switch ($action) {
         tc_return(update_kas_line($conn, $input));
         break;
 
-    /**
-     * Test connection
-     */
-    case 'test':
-        tc_return(['success' => true, 'message' => 'Server connected']);
-        break;
-
     case 'get_rollback_docs':
         $dt1 = $input['dt1'] ?? date('Y-m-01');
         $dt2 = $input['dt2'] ?? date('Y-m-d');
@@ -1282,9 +1338,24 @@ switch ($action) {
         $dup = $conn->prepare("SELECT nm_zp FROM sprser WHERE nm_zpo = ? AND nm_ser = ? LIMIT 1");
         $dup->execute([$nm_zpo, $nm_ser]);
         if ($dup->fetch()) { tc_return(['success' => false, 'error' => 'Serial number already exists: ' . $nm_ser]); break; }
-        // Добавить в SPRSER (st_dk='0' = занят) и MS_SER
-        $conn->prepare("INSERT INTO sprser (nm_zpo, nm_zpr, kd_im, nm_ser, st_dk) VALUES (?,?,?,?,'0')")->execute([$nm_zpo, $nm_zpr, $kd_im, $nm_ser]);
-        $conn->prepare("INSERT INTO ms_ser  (nm_zpo, nm_zpr, kd_im, nm_ser, st_dk) VALUES (?,?,?,?,'1')")->execute([$nm_zpo, $nm_zpr, $kd_im, $nm_ser]);
+        // Один и тот же серийный номер товара нельзя оприходовать второй раз в другой строке,
+        // пока первый ещё на складе (проверка раньше была только в пределах одной строки; L-09)
+        if ($kd_im) {
+            $dupItem = $conn->prepare("SELECT 1 FROM ms_ser WHERE kd_im = ? AND nm_ser = ? LIMIT 1");
+            $dupItem->execute([$kd_im, $nm_ser]);
+            if ($dupItem->fetch()) { tc_return(['success' => false, 'error' => 'Serial number already in stock: ' . $nm_ser]); break; }
+        }
+        // Добавить в SPRSER (st_dk='0' = занят) и MS_SER — одной транзакцией: раньше при ошибке
+        // второго INSERT оставалась запись только в sprser
+        $conn->beginTransaction();
+        try {
+            $conn->prepare("INSERT INTO sprser (nm_zpo, nm_zpr, kd_im, nm_ser, st_dk) VALUES (?,?,?,?,'0')")->execute([$nm_zpo, $nm_zpr, $kd_im, $nm_ser]);
+            $conn->prepare("INSERT INTO ms_ser  (nm_zpo, nm_zpr, kd_im, nm_ser, st_dk) VALUES (?,?,?,?,'1')")->execute([$nm_zpo, $nm_zpr, $kd_im, $nm_ser]);
+            $conn->commit();
+        } catch (Exception $e) {
+            if ($conn->inTransaction()) $conn->rollBack();
+            throw $e;
+        }
         tc_return(['success' => true]);
         break;
 
@@ -1523,15 +1594,29 @@ switch ($action) {
 
     // ── User Access (Level 2) ──
     case 'get_user_access':
+        // $input['user_id'] — ВСЕГДА вошедший пользователь (подменяется токеном в
+        // гейте выше). Права ДРУГОГО пользователя (окно User Access) приходят в
+        // target_user_id — иначе окно показывало права самого админа, а не выбранного.
         $user_id = (int)($input['user_id'] ?? 0);
+        $target_id = (int)($input['target_user_id'] ?? 0);
+        if ($target_id && $target_id !== $user_id) {
+            $meStmt = $conn->prepare("SELECT st_p FROM sprus WHERE kd_p = ?");
+            $meStmt->execute([$user_id]);
+            if ((int)($meStmt->fetchColumn() ?: 0) < 9) {
+                http_response_code(403);
+                tc_return(['success' => false, 'error' => 'Admin access required']);
+                break;
+            }
+            $user_id = $target_id;
+        }
         $access = [];
-        $level = 9;
+        $level = 1;   // неизвестный пользователь — минимальный уровень, не админ (L-03)
         if ($user_id) {
             // Уровень пользователя из sprus
             $uStmt = $conn->prepare("SELECT st_p FROM sprus WHERE kd_p = ?");
             $uStmt->execute([$user_id]);
             $uRow = $uStmt->fetch(PDO::FETCH_ASSOC);
-            $level = (int)($uRow['st_p'] ?? 9);
+            $level = (int)($uRow['st_p'] ?? 1);
             if ($level === 0) $level = 1;
 
             // Правила из sprset — все правила для этого пользователя,
@@ -1557,29 +1642,30 @@ switch ($action) {
         break;
 
     case 'save_user_access':
-        $user_id   = (int)($input['user_id'] ?? 0);
-        $admin_id  = (int)($input['admin_id'] ?? 0);
+        // Кому назначаем — target_user_id; кто назначает — вошедший админ из токена
+        // ($input['user_id'] подменён гейтом). Раньше целевой id приходил в user_id и
+        // затирался токеном: правила записывались самому админу, а admin_id брался из
+        // тела запроса и мог быть любым.
+        $user_id   = (int)($input['target_user_id'] ?? 0);
+        $admin_id  = (int)($input['user_id'] ?? 0);
         $rules     = $input['rules'] ?? [];
-        if (!$user_id) { tc_return(['success' => false, 'error' => 'user_id required']); break; }
+        if (!$user_id) { tc_return(['success' => false, 'error' => 'target_user_id required']); break; }
 
-        // Уровень админа который назначает правила
-        $admin_level = 9;
-        if ($admin_id) {
-            $aStmt = $conn->prepare("SELECT st_p FROM sprus WHERE kd_p = ?");
-            $aStmt->execute([$admin_id]);
-            $admin_level = (int)($aStmt->fetchColumn() ?: 9);
+        // Уровень админа, который назначает правила. Действие admin-only (гейт выше), но уровень не
+        // додумываем: неизвестный автор — отказ, а не «уровень 9 по умолчанию» (аудит A2-12)
+        $aStmt = $conn->prepare("SELECT st_p FROM sprus WHERE kd_p = ?");
+        $aStmt->execute([$admin_id]);
+        $admin_level = (int)($aStmt->fetchColumn() ?: 0);
+        if ($admin_level < 9) {
+            http_response_code(403);
+            tc_return(['success' => false, 'error' => 'Admin access required']);
+            break;
         }
 
-        // Уровень целевого пользователя
+        // Уровень целевого пользователя (admin-only действие: админ может назначать правила любому)
         $tStmt = $conn->prepare("SELECT st_p FROM sprus WHERE kd_p = ?");
         $tStmt->execute([$user_id]);
         $target_level = (int)($tStmt->fetchColumn() ?: 1);
-
-        // Нельзя назначать правила пользователю с уровнем >= своего
-        if ($target_level <= $admin_level && $admin_level < 9) {
-            tc_return(['success' => false, 'error' => 'Cannot set rules for user at same or higher level']);
-            break;
-        }
 
         // Удалить только правила которые создал этот уровень или ниже
         // (не трогать правила от более высокого уровня)
@@ -1602,13 +1688,6 @@ switch ($action) {
         tc_return(['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
         break;
 
-    case 'get_query':
-        $kd_zp = (int)($input['kd_zp'] ?? 0);
-        $stmt = $conn->prepare("SELECT * FROM sprzp WHERE kd_zp = ?");
-        $stmt->execute([$kd_zp]);
-        tc_return(['success' => true, 'data' => $stmt->fetch(PDO::FETCH_ASSOC)]);
-        break;
-
     // tx_zp хранит СТРУКТУРУ (JSON: {field: [codes...]}), не SQL-текст —
     // см. reports/report_query_helper.php docblock (QUERY_FILTER_FIELDS —
     // тот же белый список полей, держать в синхроне). Раньше QueryBuilderDialog.js
@@ -1616,6 +1695,7 @@ switch ($action) {
     // параметризации — SQL-инъекция и здесь, и в отчётах (аудит 2026-07-23).
     case 'save_query':
         $tx_zp_raw = $input['tx_zp'] ?? '';
+        if (!is_string($tx_zp_raw)) { tc_return(['success' => false, 'error' => 'tx_zp must be a JSON string']); break; }
         json_decode($tx_zp_raw); // валидируем, что это действительно JSON, не сырой SQL/мусор
         if ($tx_zp_raw !== '' && json_last_error() !== JSON_ERROR_NONE) {
             tc_return(['success' => false, 'error' => 'tx_zp must be JSON (field -> [codes])']);
@@ -1648,7 +1728,7 @@ switch ($action) {
             $count = (int)$stmt->fetchColumn();
             tc_return(['success' => true, 'count' => $count]);
         } catch (Exception $e) {
-            tc_return(['success' => false, 'count' => 0, 'error' => $e->getMessage()]);
+            tc_return(['success' => false, 'count' => 0, 'error' => client_error($e)]);
         }
         break;
 
@@ -1659,6 +1739,7 @@ switch ($action) {
 
     // ── Import ── (logic in database/import.php — text-in, code-out resolver)
     case 'import_reference_row':
+        ref_guard_or_fail($conn, $input, true);
         tc_return(import_reference_row($conn, $input['table'] ?? '', $input));
         break;
 
@@ -1727,12 +1808,27 @@ switch ($action) {
         break;
 
     case 'update_sprarm':
+        // Значения проверяются по типу поля. Раньше шло как есть (мусорная дата закрытого периода
+        // или нечисловой курс), а «LIMIT 1» в UPDATE не переносим на SQLite (L-02). sprarm — одна
+        // строка системных настроек, LIMIT не нужен.
         $sets = []; $params = [];
         foreach (['kr_dol','dt_zk','kd_ps','kd_pos'] as $f) {
-            if (isset($input[$f])) { $sets[] = "$f = ?"; $params[] = $input[$f]; }
+            if (!isset($input[$f])) continue;
+            $v = $input[$f];
+            if ($f === 'kr_dol') {
+                if (!is_numeric($v) || (float)$v <= 0) tc_return(['success' => false, 'error' => 'kr_dol must be a positive number']);
+                $v = (float)$v;
+            } elseif ($f === 'dt_zk') {
+                $iso = ($v === '' || $v === null) ? '' : (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$v) && strtotime((string)$v) !== false ? (string)$v : null);
+                if ($iso === null) tc_return(['success' => false, 'error' => 'dt_zk must be YYYY-MM-DD']);
+                $v = ($iso === '') ? null : $iso;
+            } else {
+                $v = (int)$v;
+            }
+            $sets[] = "$f = ?"; $params[] = $v;
         }
         if ($sets) {
-            $conn->prepare("UPDATE sprarm SET " . implode(', ', $sets) . " LIMIT 1")->execute($params);
+            $conn->prepare("UPDATE sprarm SET " . implode(', ', $sets))->execute($params);
         }
         tc_return(['success' => true]);
         break;
@@ -1781,23 +1877,36 @@ switch ($action) {
         if (!$verRow) { tc_return(['success' => false, 'error' => 'Variant not found']); break; }
         $nm_zpd = (int)$verRow['nm_zpd'];
         $lines = json_decode($verRow['ver_data'], true);
-        // Удалить текущие строки
-        $conn->prepare("DELETE FROM ms_opr WHERE nm_zpd = ?")->execute([$nm_zpd]);
-        // Восстановить из снимка
-        $dok = $conn->prepare("SELECT kd_dk, kd_op, dt_dk, nm_sk FROM ms_dok WHERE nm_zp = ?");
+        // Проверки ДО удаления: битый снимок раньше приводил к DELETE всех строк и последующему
+        // падению цикла — строки терялись (I-02). И только для непроведённого заказа (kd_op=4).
+        if (!is_array($lines)) { tc_return(['success' => false, 'error' => 'Variant data is corrupted']); break; }
+        $dok = $conn->prepare("SELECT kd_dk, kd_op, dt_dk, nm_sk, st_dk FROM ms_dok WHERE nm_zp = ?");
         $dok->execute([$nm_zpd]);
         $d = $dok->fetch(PDO::FETCH_ASSOC);
-        $ins = $conn->prepare("
-            INSERT INTO ms_opr (nm_zpd, kd_dk, kd_op, dt_dk, nm_sk, kd_im, kd_st, kol_op, sm_op, sm_op1, ed_iz, pr_op, st_dk)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'1')
-        ");
-        foreach ($lines as $ln) {
-            $ins->execute([
-                $nm_zpd, $d['kd_dk'], $d['kd_op'], $d['dt_dk'], $d['nm_sk'],
-                (int)$ln['kd_im'], $ln['kd_st'] ?? '', (float)$ln['kol_op'],
-                (float)$ln['sm_op'], (float)($ln['sm_op1'] ?? 0),
-                $ln['ed_iz'] ?? '', $ln['pr_op'] ?? '+',
-            ]);
+        if (!$d) { tc_return(['success' => false, 'error' => 'Document not found']); break; }
+        if ((string)$d['kd_op'] !== '4' || $d['st_dk'] !== '1') {
+            tc_return(['success' => false, 'error' => 'Variant can be loaded only into an unprocessed order']); break;
+        }
+        try {
+            $conn->beginTransaction();
+            // Удалить текущие НЕпроведённые строки и восстановить из снимка — одной транзакцией
+            $conn->prepare("DELETE FROM ms_opr WHERE nm_zpd = ? AND st_dk = '1'")->execute([$nm_zpd]);
+            $ins = $conn->prepare("
+                INSERT INTO ms_opr (nm_zpd, kd_dk, kd_op, dt_dk, nm_sk, kd_im, kd_st, kol_op, sm_op, sm_op1, ed_iz, pr_op, st_dk)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'1')
+            ");
+            foreach ($lines as $ln) {
+                $ins->execute([
+                    $nm_zpd, $d['kd_dk'], $d['kd_op'], $d['dt_dk'], $d['nm_sk'],
+                    (int)$ln['kd_im'], $ln['kd_st'] ?? '', (float)$ln['kol_op'],
+                    (float)$ln['sm_op'], (float)($ln['sm_op1'] ?? 0),
+                    $ln['ed_iz'] ?? '', $ln['pr_op'] ?? '+',
+                ]);
+            }
+            $conn->commit();
+        } catch (Exception $e) {
+            if ($conn->inTransaction()) $conn->rollBack();
+            tc_return(['success' => false, 'error' => 'Could not load variant']); break;
         }
         tc_return(['success' => true, 'lines' => count($lines), 'ver_name' => $verRow['ver_name']]);
         break;
@@ -1884,8 +1993,8 @@ switch ($action) {
             'action'  => substr((string)($input['context'] ?? ''), 0, 64),
             'message' => substr((string)($input['message'] ?? ''), 0, 2000),
             'trace'   => substr((string)($input['stack'] ?? ''), 0, 4000),
-            'url'     => substr((string)($input['url'] ?? ''), 0, 255),
-        ]);
+            'url'     => substr((string)log_safe_url($input['url'] ?? ''), 0, 255),
+        ], $clientUserId ? 20971520 : 1048576);   // без входа — не больше 1 МБ в день (A2-05)
         tc_return(['success' => true]);
         break;
 
@@ -1904,7 +2013,7 @@ switch ($action) {
      * Unknown action
      */
     default:
-        tc_return(['success' => false, 'error' => 'Unknown action: ' . $action]);
+        tc_return(['success' => false, 'error' => 'Unknown action']);
         break;
 }
 

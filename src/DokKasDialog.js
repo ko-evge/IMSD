@@ -260,7 +260,7 @@ export class DokKasDialog {
         const bankRow = headerRow(trs('Bank'), '—');
         this._bankNameEl = bankRow.querySelector('.dpri-hvalue');
         col2.appendChild(bankRow);
-        col2.appendChild(headerRow(trs('Comment'), this._doc.comment || ''));
+        col2.appendChild(headerRow(trs('Comment'), this._doc.text || ''));
 
         hdr.appendChild(col1);
         hdr.appendChild(col2);
@@ -315,14 +315,14 @@ export class DokKasDialog {
         mkBtn(trs('Delete (Del)'), () => this._onDelete());
         mkBtn(trs('Edit (F4)'), () => this._onEdit());
         mkBtn(trs('Clear'), () => this._onClear()).element.title = trs('Delete all lines in this document');
-        mkBtn(trs('Close (Esc)'), () => dlg.close());
+        mkBtn(trs('Close (Esc)'), () => { dlg.close(); this._onRefresh?.(); });   // список документов обновляем при закрытии, как в остальных Dok*
 
         // Регистрируем F-клавиши в глобальной системе
         dlg.setFKeys({
             'Insert': () => this._onNew(),
             'Delete': () => this._onDelete(),
             'F4': () => this._onEdit(),
-            'Escape': () => dlg.close(),
+            'Escape': () => { dlg.close(); this._onRefresh?.(); },
         });
 
         dlg.show();
@@ -390,11 +390,17 @@ export class DokKasDialog {
     async _onDelete() {
         const line = this._currentLine();
         if (!line) { ui.Dialog.alert(trs('Delete'), trs('Select a line first')); return; }
-        try {
-            const r = await apiPost('delete_opr_line', { nm_zp: line.nm_zp });
-            if (!r.success) throw new Error(r.error);
-            await this._loadData();
-        } catch (e) { ui.Dialog.alert(trs('Error'), e.message); }
+        // Подтверждение, как в DokPri/DokRas: Del на денежной строке — слишком легко промахнуться
+        ui.Dialog.confirm(
+            trs('Delete line: {name}?').replace('{name}', line.nm_im || '#' + line.nm_zp),
+            async () => {
+                try {
+                    const r = await apiPost('delete_opr_line', { nm_zp: line.nm_zp });
+                    if (!r.success) throw new Error(r.error);
+                    await this._loadData();
+                } catch (e) { ui.Dialog.alert(trs('Error'), e.message); }
+            }
+        );
     }
 
     _onClear() {

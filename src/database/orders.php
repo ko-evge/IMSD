@@ -47,7 +47,7 @@ function get_orders($conn, $input) {
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
         error_log("get_orders error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -82,7 +82,7 @@ function add_order($conn, $input) {
         return ['success' => true, 'nm_zp' => $nm_zp, 'nm_zak' => $nm_zak];
     } catch (Exception $e) {
         error_log("add_order error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -106,7 +106,7 @@ function update_order($conn, $input) {
         return ['success' => true];
     } catch (Exception $e) {
         error_log("update_order error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -124,7 +124,7 @@ function close_order($conn, $input) {
         return ['success' => true];
     } catch (Exception $e) {
         error_log("close_order error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -140,7 +140,7 @@ function reopen_order($conn, $input) {
         return ['success' => true];
     } catch (Exception $e) {
         error_log("reopen_order error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -165,7 +165,7 @@ function delete_order($conn, $input) {
         return ['success' => true];
     } catch (Exception $e) {
         error_log("delete_order error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -188,7 +188,7 @@ function get_zak_lines($conn, $input) {
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
         error_log("get_zak_lines error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -213,7 +213,7 @@ function add_zak_line($conn, $input) {
         return ['success' => true, 'nm_zp' => $conn->lastInsertId()];
     } catch (Exception $e) {
         error_log("add_zak_line error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -244,7 +244,7 @@ function update_zak_line($conn, $input) {
         return ['success' => true];
     } catch (Exception $e) {
         error_log("update_zak_line error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -265,7 +265,7 @@ function delete_zak_line($conn, $input) {
         return ['success' => true];
     } catch (Exception $e) {
         error_log("delete_zak_line error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -303,7 +303,7 @@ function get_open_order_lines($conn, $input) {
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
         error_log("get_open_order_lines error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 

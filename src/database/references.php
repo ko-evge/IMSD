@@ -5,49 +5,96 @@
 //==================================================================================================
 
 //==================================================================================================
+// ДОСТУП К ТАБЛИЦАМ ЧЕРЕЗ УНИВЕРСАЛЬНЫЕ СПРАВОЧНИКИ (аудит 2026-10-03, C-02)
+//==================================================================================================
+// db_table() проверяет только что таблица СУЩЕСТВУЕТ — этого мало: через get_reference_data /
+// *_reference_record* любой вошедший мог читать ms_sessions (токены) и sprus.pr_p, а писать
+// sprus.st_p (стать админом) или стирать ms_dok. Поэтому каждое действие со справочником
+// сначала проходит ref_table_guard():
+//   1. таблица должна быть ЗАРЕГИСТРИРОВАНА как справочник в sysfl (im_fe) — это тот же список,
+//      что показывает меню Directory, так что легитимный UI ничего не теряет;
+//   2. ЗАПИСЬ в служебные/учётные таблицы (sprus, sprarm, sysprn и все ms_*) — только admin
+//      (уровень 9, как $ADMIN_ONLY_ACTIONS в server.php): прямая правка ms_* в обход process_*
+//      ломает склад, а sprus/sprarm — права и закрытый период.
+
+/** Уровень доступа пользователя (sprus.st_p); 0 — пользователь не найден. */
+function ref_user_level($conn, $user_id) {
+    $stmt = $conn->prepare("SELECT st_p FROM sprus WHERE kd_p = ?");
+    $stmt->execute([(int)$user_id]);
+    return (int)($stmt->fetchColumn() ?: 0);
+}
+
+/**
+ * Проверка доступа к таблице через универсальные справочники.
+ * Возвращает null (можно) или текст ошибки.
+ */
+function ref_table_guard($conn, $table, $user_id, $write = false) {
+    static $registered = null;
+    if ($registered === null) {
+        $registered = [];
+        foreach ($conn->query("SELECT im_fe FROM sysfl WHERE pr_dl IS NULL")->fetchAll(PDO::FETCH_COLUMN) as $code) {
+            $registered[strtolower((string)$code)] = true;
+        }
+    }
+    $t = strtolower((string)$table);
+    if (!isset($registered[$t])) {
+        return 'Table is not a registered reference';
+    }
+    // sysnom — счётчики нумерации документов, sprtr — переводы интерфейса (текст попадает во все окна
+    // всех пользователей, т.е. вектор XSS; аудит A2-02/A2-07)
+    $adminOnlyWrite = ($t === 'sprus' || $t === 'sprarm' || $t === 'sysprn' || $t === 'sysnom' || $t === 'sprtr' || strncmp($t, 'ms_', 3) === 0);
+    if ($write && $adminOnlyWrite && ref_user_level($conn, $user_id) < 9) {
+        return 'Admin access required';
+    }
+    return null;
+}
+
+/**
+ * Пароль пользователя, введённый через универсальный справочник sprus (Tools → Users), хешируем
+ * на сервере. Раньше значение писалось как есть, открытым текстом: authenticate_user_db()
+ * проверяет password_verify(), и пользователь после такой правки не мог войти (аудит
+ * 2026-10-03, I-09). Уже готовый хеш (форма редактирования возвращает прежний pr_p
+ * неизменным) и пустой пароль (аккаунт без пароля — допустим) не трогаем.
+ */
+function ref_hash_password_field($table, array $data) {
+    if (strtolower((string)$table) !== 'sprus' || !isset($data['pr_p'])) return $data;
+    $v = (string)$data['pr_p'];
+    if ($v !== '' && !preg_match('/^\$(2[aby]|argon2)/', $v)) {
+        $data['pr_p'] = password_hash($v, PASSWORD_DEFAULT);
+    }
+    return $data;
+}
+
+/** Охранник для case в server.php: при отказе отвечает 403 и завершает запрос. */
+function ref_guard_or_fail($conn, $input, $write) {
+    $err = ref_table_guard($conn, $input['table'] ?? '', $input['user_id'] ?? 0, $write);
+    if ($err !== null) {
+        http_response_code(403);
+        tc_return(['success' => false, 'error' => $err]);
+    }
+}
+
+/**
+ * Убирает пароль из строк sprus для не-админов (pr_p — хеш; админу он нужен, чтобы
+ * редактировать пользователей в справочнике). $rows — список строк или одна строка.
+ */
+function ref_strip_secrets($conn, $table, $rows, $user_id) {
+    if (strtolower((string)$table) !== 'sprus' || !is_array($rows)) return $rows;
+    if (ref_user_level($conn, $user_id) >= 9) return $rows;
+    if (isset($rows['data']) && is_array($rows['data'])) {   // обёртка {success, data:[...]}
+        $rows['data'] = ref_strip_secrets($conn, $table, $rows['data'], $user_id);
+        return $rows;
+    }
+    if (isset($rows['pr_p'])) { unset($rows['pr_p']); return $rows; }
+    foreach ($rows as $i => $r) {
+        if (is_array($r)) unset($rows[$i]['pr_p']);
+    }
+    return $rows;
+}
+
+//==================================================================================================
 // UNIVERSAL REFERENCE SYSTEM (справочники)
 //==================================================================================================
-
-/**
- * Get reference configuration by ID
- * Returns config JSON with list columns, record fields, validation rules
- */
-function get_reference_config($conn, $ref_id) {
-    try {
-        $stmt = $conn->prepare('SELECT * FROM reference_config WHERE ref_id = ? LIMIT 1');
-        $stmt->execute([$ref_id]);
-        $config = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$config) {
-            error_log("Reference config not found: $ref_id");
-            return null;
-        }
-
-        // Parse JSON config if it's a string
-        if (is_string($config['config'])) {
-            $config['config'] = json_decode($config['config'], true);
-        }
-
-        return $config;
-    } catch (Exception $e) {
-        error_log("get_reference_config error: " . $e->getMessage());
-        return null;
-    }
-}
-
-/**
- * Get all reference configurations
- * Used to build Directory menu
- */
-function get_all_reference_configs($conn) {
-    try {
-        $stmt = $conn->query('SELECT ref_id, ref_title, ref_table FROM reference_config ORDER BY ref_title');
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    } catch (Exception $e) {
-        error_log("get_all_reference_configs error: " . $e->getMessage());
-        return [];
-    }
-}
 
 /**
  * Get reference data (records from reference table)
@@ -55,6 +102,8 @@ function get_all_reference_configs($conn) {
  */
 function get_reference_data($conn, $table, $search = '', $limit = 50) {
     try {
+        // LIMIT подставляется в SQL текстом — только целое в разумных пределах (C-03)
+        $limit = max(1, min(5000, (int)$limit));
         if (empty($table)) {
             return [];
         }
@@ -162,67 +211,7 @@ function add_reference_record($conn, $table, $data) {
         ];
     } catch (Exception $e) {
         error_log("add_reference_record error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
-    }
-}
-
-/**
- * Update reference record
- */
-function update_reference_record($conn, $table, $key_field, $key_value, $data) {
-    try {
-        if (empty($table) || empty($key_field) || empty($key_value)) {
-            return ['success' => false, 'error' => 'Table, key field or key value not specified'];
-        }
-        $qtable = db_table($conn, $table);
-        $qkey   = db_ident($key_field);
-
-        // Build UPDATE query — column / key names validated via db_ident (injection guard)
-        $set_clauses = [];
-        $values = [];
-
-        foreach ($data as $column => $value) {
-            $set_clauses[] = db_ident($column) . " = ?";
-            $values[] = $value;
-        }
-
-        $values[] = $key_value;
-
-        $sql = "UPDATE $qtable SET " . implode(', ', $set_clauses) . " WHERE $qkey = ?";
-
-        $stmt = $conn->prepare($sql);
-        $stmt->execute($values);
-
-        return [
-            'success' => true,
-            'message' => 'Record updated successfully'
-        ];
-    } catch (Exception $e) {
-        error_log("update_reference_record error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
-    }
-}
-
-/**
- * Delete reference record
- */
-function delete_reference_record($conn, $table, $key_field, $key_value) {
-    try {
-        if (empty($table) || empty($key_field) || empty($key_value)) {
-            return ['success' => false, 'error' => 'Table, key field or key value not specified'];
-        }
-
-        $sql = "DELETE FROM " . db_table($conn, $table) . " WHERE " . db_ident($key_field) . " = ?";
-        $stmt = $conn->prepare($sql);
-        $stmt->execute([$key_value]);
-
-        return [
-            'success' => true,
-            'message' => 'Record deleted successfully'
-        ];
-    } catch (Exception $e) {
-        error_log("delete_reference_record error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -267,7 +256,7 @@ function get_field_ref_map($conn) {
         }
         return ['success' => true, 'data' => $map];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -388,7 +377,8 @@ function get_reference_data_dynamic($conn, $ref_code, $table, $search = '', $lim
         }
 
         // In management mode show all records; in select mode hide soft-deleted
-        if (!$include_deleted) {
+        // pr_dl есть не у каждой таблицы справочников — без проверки запрос падал «Unknown column» (L-06)
+        if (!$include_deleted && in_array('pr_dl', db_table_columns($conn, $qtable), true)) {
             $where .= " AND (COALESCE(pr_dl, 0) != 1)";
         }
 
@@ -412,8 +402,19 @@ function get_reference_data_dynamic($conn, $ref_code, $table, $search = '', $lim
         ];
     } catch (Exception $e) {
         error_log("get_reference_data_dynamic error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
+}
+
+/**
+ * Оставляет в данных только поля, описанные в syspl для этого справочника. Раньше пускали любые
+ * колонки таблицы: не-админ мог записать служебные поля или подменить key_field так, чтобы
+ * UPDATE затронул сразу все строки (аудит A2-07). Лишние ключи отбрасываем молча.
+ */
+function ref_filter_fields(array $fields, array $data): array {
+    $allowed = [];
+    foreach ($fields as $f) $allowed[strtolower((string)$f['field_code'])] = true;
+    return array_filter($data, fn($k) => isset($allowed[strtolower((string)$k)]), ARRAY_FILTER_USE_KEY);
 }
 
 /**
@@ -425,6 +426,7 @@ function add_reference_record_dynamic($conn, $ref_code, $table, $data) {
         if (empty($table) || empty($data)) {
             return ['success' => false, 'error' => 'Table or data not specified'];
         }
+        $data = ref_hash_password_field($table, $data);
         $qtable = db_table($conn, $table);
 
         // Get field structure for validation
@@ -432,6 +434,9 @@ function add_reference_record_dynamic($conn, $ref_code, $table, $data) {
         if (empty($fields)) {
             return ['success' => false, 'error' => 'Reference structure not found'];
         }
+
+        $data = ref_filter_fields($fields, $data);
+        if (!$data) return ['success' => false, 'error' => 'No valid fields'];
 
         // Validate required fields
         foreach ($fields as $field) {
@@ -451,7 +456,7 @@ function add_reference_record_dynamic($conn, $ref_code, $table, $data) {
         return ['success' => true, 'message' => 'Record added successfully', 'id' => $conn->lastInsertId()];
     } catch (Exception $e) {
         error_log("add_reference_record_dynamic error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -463,6 +468,7 @@ function update_reference_record_dynamic($conn, $ref_code, $table, $key_field, $
         if (empty($table) || empty($data) || empty($key_field) || empty($key_value)) {
             return ['success' => false, 'error' => 'Required parameters not specified'];
         }
+        $data = ref_hash_password_field($table, $data);
         $qtable = db_table($conn, $table);
         $qkey   = db_ident($key_field);
 
@@ -471,6 +477,12 @@ function update_reference_record_dynamic($conn, $ref_code, $table, $key_field, $
         if (empty($fields)) {
             return ['success' => false, 'error' => 'Reference structure not found'];
         }
+
+        if (!ref_filter_fields($fields, [$key_field => 1])) {
+            return ['success' => false, 'error' => 'Invalid key field'];
+        }
+        $data = ref_filter_fields($fields, $data);
+        if (!$data) return ['success' => false, 'error' => 'No valid fields'];
 
         // Validate required fields
         foreach ($fields as $field) {
@@ -483,14 +495,30 @@ function update_reference_record_dynamic($conn, $ref_code, $table, $key_field, $
         $set_clause = implode(', ', array_map(function($k) { return db_ident($k) . " = ?"; }, array_keys($data)));
         $sql = "UPDATE $qtable SET $set_clause WHERE $qkey = ?";
 
+        // Пользователь: смена пароля или уровня доступа завершает его открытые сессии (A2-06) —
+        // иначе старый токен работал бы дальше со старыми правами. Форма редактирования возвращает
+        // прежний pr_p неизменным, поэтому сравниваем со старым значением, а не по факту наличия поля.
+        $dropSessions = false;
+        if (strtolower((string)$table) === 'sprus' && strtolower((string)$key_field) === 'kd_p') {
+            $old = $conn->prepare("SELECT pr_p, st_p FROM sprus WHERE kd_p = ?");
+            $old->execute([$key_value]);
+            if ($o = $old->fetch(PDO::FETCH_ASSOC)) {
+                $dropSessions = (array_key_exists('pr_p', $data) && (string)$data['pr_p'] !== (string)$o['pr_p'])
+                             || (array_key_exists('st_p', $data) && (string)$data['st_p'] !== (string)$o['st_p']);
+            }
+        }
+
         $stmt = $conn->prepare($sql);
         $params = array_merge(array_values($data), [$key_value]);
         $stmt->execute($params);
+        if ($dropSessions) {
+            $conn->prepare("DELETE FROM ms_sessions WHERE user_id = ?")->execute([$key_value]);
+        }
 
         return ['success' => true, 'message' => 'Record updated successfully'];
     } catch (Exception $e) {
         error_log("update_reference_record_dynamic error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -512,6 +540,6 @@ function delete_reference_record_dynamic($conn, $table, $key_field, $key_value) 
         return ['success' => true, 'message' => 'Record marked as deleted successfully'];
     } catch (Exception $e) {
         error_log("delete_reference_record_dynamic error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }

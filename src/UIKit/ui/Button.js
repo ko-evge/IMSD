@@ -40,7 +40,12 @@ export class Button extends Base {
 
   setFKey(fKey) {
     this.setProperty('fKey', fKey);
-    if (this.element) this.element.textContent = this.getText();
+    if (this.element) {
+      this.element.textContent = this.getText();
+      // Dialog находит кнопку по этому атрибуту, если диалог не зарегистрировал
+      // клавишу через setFKeys() — иначе подпись «[Esc]» обещала бы то, чего нет.
+      if (fKey) this.element.dataset.fkey = fKey; else delete this.element.dataset.fkey;
+    }
     return this;
   }
 

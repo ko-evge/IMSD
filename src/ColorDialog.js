@@ -17,6 +17,7 @@ import { trs } from './i18n.js';
 
 export function showColorDialog(rowElement, docData, onRefresh) {
   const dialog = new ui.Dialog(trs('[602] Document Importance'));
+  ui.Dialog.autoDestroy(dialog);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
   dialog.setSize('small');
   dialog.setWidth('350px');
 
@@ -26,9 +27,9 @@ export function showColorDialog(rowElement, docData, onRefresh) {
   Object.keys(colorImportance).forEach(key => {
     const imp = colorImportance[key];
     const btn = new ui.Button(imp.label, async () => {
-      if (!docData?.document_id) { ui.Dialog.alert(trs('Error'), trs('Document ID not found')); return; }
+      if (!docData?.nm_zp) { ui.Dialog.alert(trs('Error'), trs('Document ID not found')); return; }
       try {
-        const result = await apiCall('update_doc_color', { doc_id: docData.document_id, color: imp.color });
+        const result = await apiCall('update_doc_color', { nm_zp: docData.nm_zp, color: imp.color });
         if (result.success) {
           dialog.hide();
           // Перезагружаем грид чтобы новый цвет отразился немедленно
@@ -39,7 +40,7 @@ export function showColorDialog(rowElement, docData, onRefresh) {
       } catch (e) { ui.Dialog.alert(trs('Error'), e.message); }
     });
 
-    btn.element.style.cssText = 'padding:12px;display:flex;align-items:center;justify-content:flex-start;gap:10px;border:1px solid var(--border-color);border-radius:4px;background:var(--bg-panel);width:100%';
+    btn.element.style.cssText = 'padding:12px;display:flex;align-items:center;justify-content:flex-start;gap:10px;border:1px solid var(--border-color);border-radius:var(--btn-radius);background:var(--bg-panel);width:100%';
 
     // Цветной квадрат перед текстом кнопки
     const square = document.createElement('div');

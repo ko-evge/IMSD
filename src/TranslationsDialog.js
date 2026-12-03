@@ -17,6 +17,7 @@ import { trs } from './i18n.js';
 
 export function showTranslationsDialog() {
     const dialog = new ui.Dialog(trs('[542] Translations'));
+    ui.Dialog.autoDestroy(dialog);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     const w = Math.min(Math.floor(window.innerWidth  * 0.75), 950);
     const h = Math.min(Math.floor(window.innerHeight * 0.80), 640);
     dialog.setWidth(w + 'px');

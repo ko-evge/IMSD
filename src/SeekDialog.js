@@ -33,11 +33,9 @@ export class SeekDialog {
     // Поле поиска
     const searchWrap = document.createElement('div');
     searchWrap.style.cssText = 'padding:8px 10px 6px;';
-    const searchInput = document.createElement('input');
-    searchInput.type = 'text';
-    searchInput.placeholder = trs('Search…');
-    searchInput.style.cssText = 'width:100%;box-sizing:border-box;padding:5px 8px;border:1px solid var(--border-color);border-radius:4px;font-size:13px;outline:none;';
-    searchWrap.appendChild(searchInput);
+    const searchInput = new ui.Input('text', trs('Search…'));
+    searchInput.element.style.cssText = 'width:100%;box-sizing:border-box;padding:5px 8px;border:1px solid var(--border-color);border-radius:var(--shape-field, 4px);font-size:13px;outline:none;';
+    searchWrap.appendChild(searchInput.element);
 
     // Grid
     const grid = new ui.Grid();
@@ -78,7 +76,7 @@ export class SeekDialog {
     footer.appendChild(cancelBtn.element);
 
     // Клавиатура
-    dialog.element.addEventListener('keydown', e => {
+    dialog.on('keydown', e => {
       if (e.key === 'Enter')  { e.preventDefault(); doSelect(); }
       if (e.key === 'Escape') { dialog.hide(); }
     });
@@ -88,7 +86,7 @@ export class SeekDialog {
     // Поиск всегда по this._allRows — слушатель добавляется один раз здесь,
     // не внутри _loadData, чтобы не зависеть от момента завершения запроса
     const applySearch = () => {
-      const q = searchInput.value.toLowerCase();
+      const q = searchInput.getValue().toLowerCase();
       this._filtered = q
         ? this._allRows.filter(row =>
             String(row[this._nameField] || '').toLowerCase().includes(q) ||
@@ -97,7 +95,7 @@ export class SeekDialog {
         : [...this._allRows];
       grid.setRows(this._filtered);
     };
-    searchInput.addEventListener('input', applySearch);
+    searchInput.on('change', applySearch);
 
     // Загрузка данных
     this._loadData(grid, applySearch);

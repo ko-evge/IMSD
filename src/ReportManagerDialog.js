@@ -100,6 +100,7 @@ export class ReportManagerDialog {
 
   _showForm(rep, onSave) {
     const dlg = new ui.Dialog(rep ? trs('Edit Report') : trs('New Report'));
+    ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     dlg.setWidth('400px');
 
     const wrap = document.createElement('div');
@@ -181,6 +182,7 @@ export class ReportManagerDialog {
     } catch {}
 
     const dlg = new ui.Dialog(`${trs('Params')}: ${rep.im_prn}`);
+    ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     dlg.setWidth('980px');
     dlg.setHeight('560px');
 
@@ -224,7 +226,7 @@ export class ReportManagerDialog {
       };
       const mkSel = (options, val) => {
         const sel = document.createElement('select');
-        sel.style.cssText = 'width:100%;padding:2px;font-size:12px;border:1px solid var(--border-color);border-radius:3px';
+        sel.style.cssText = 'width:100%;padding:2px;font-size:12px;border:1px solid var(--border-color);border-radius:var(--shape-field, 3px)';
         options.forEach(t => {
           const o = document.createElement('option'); o.value = t; o.textContent = t;
           if (t === val) o.selected = true;
@@ -254,7 +256,7 @@ export class ReportManagerDialog {
       const delBtn = document.createElement('button');
       delBtn.textContent = '✕';
       delBtn.type = 'button';
-      delBtn.style.cssText = 'padding:2px 6px;cursor:pointer;border:1px solid var(--border-color);border-radius:3px;background:var(--bg-panel);color:var(--error-color)';
+      delBtn.style.cssText = 'padding:2px 6px;cursor:pointer;border:1px solid var(--border-color);border-radius:var(--btn-radius);background:var(--bg-panel);color:var(--error-color)';
       delBtn.onclick = () => { row.remove(); const idx = rows.indexOf(entry); if (idx >= 0) rows.splice(idx, 1); };
 
       row.append(key.element, label.element, type, group, refTable.element, refCode.element, refName.element, defOpt.element, required, delBtn);
@@ -269,7 +271,7 @@ export class ReportManagerDialog {
     const addBtn = document.createElement('button');
     addBtn.type = 'button';
     addBtn.textContent = trs('+ Add Parameter');
-    addBtn.style.cssText = 'padding:4px 10px;cursor:pointer;border:1px solid var(--primary-color);border-radius:3px;background:var(--bg-info-subtle);color:var(--primary-color);font-size:12px;align-self:flex-start;margin-top:8px';
+    addBtn.style.cssText = 'padding:4px 10px;cursor:pointer;border:1px solid var(--primary-color);border-radius:var(--btn-radius);background:var(--bg-info-subtle);color:var(--primary-color);font-size:12px;align-self:flex-start;margin-top:8px';
     addBtn.onclick = () => addParamRow(null);
     wrap.appendChild(addBtn);
 

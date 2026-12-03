@@ -55,11 +55,14 @@ structural risks worth checking with a dedicated load test before a real product
 ### What changes compared to a local install
 
 1. **Real multi-user contention.** The whole point of an external server is access for several
-   operators at once. The local test was strictly sequential (a single "user") — row locking on
-   the stock-balance table / documents table when multiple documents are processed against the
-   same lots at the same time **wasn't tested at all**. This is the main unknown factor — without
-   a dedicated test with parallel requests, there's no way to promise that 5-10 concurrent
-   operators will perform as fast as the sequential test showed.
+   operators at once. The local test was strictly sequential (a single "user"). Correctness
+   under concurrency is now handled: processing and rollback lock the document header and the
+   stock lots they touch, so two documents against the same lot are serialized (the second
+   waits for the first) — this was checked with simultaneous processes. What **wasn't measured**
+   is speed: how long operators wait for each other when 5-10 of them process documents against
+   the same lots. This is the main unknown factor — without a dedicated load test with parallel
+   requests, there's no way to promise that 5-10 concurrent operators will perform as fast as the
+   sequential test showed.
 
 2. **Network latency.** Every UI action is an HTTP request. Reports in full mode return heavy
    payloads (up to ~1.5MB of HTML for a year of Stock Turnover) — on a slow or distant
@@ -72,9 +75,10 @@ structural risks worth checking with a dedicated load test before a real product
    concurrent requests will queue up.
 
 4. **Security when exposed to the internet.** Locally, risk is confined to one machine. An
-   external server requires: HTTPS/TLS mandatory (the report auth token is currently passed as
-   a URL query parameter — acceptable only under TLS, otherwise it's visible in proxy logs and
-   browser history), a firewall, and blocked external access to local config files and logs.
+   external server requires: HTTPS/TLS mandatory (a report is opened by a URL that carries a
+   pass — a separate 30-minute pass rather than the session token, but still visible in proxy
+   logs and browser history without TLS), a firewall, and blocked external access to local
+   config files and logs.
 
 5. **Memory under concurrency.** Every PHP-FPM worker and every MySQL connection holds its own
    memory — with N concurrent users, the RAM requirement grows with N, instead of staying flat

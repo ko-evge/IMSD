@@ -36,8 +36,18 @@ function create_historical_stock($conn, $date_to, $nm_sk = 0) {
     // DROP TABLE (без TEMPORARY) — портируемо: MySQL разрешает дропать временную
     // таблицу обычным DROP TABLE (сессионная temp-таблица маскирует постоянную
     // с тем же именем), а SQLite вообще не знает синтаксиса DROP TEMPORARY TABLE.
-    $conn->exec("DROP TABLE IF EXISTS tmp_skl");
-    $conn->exec("CREATE TEMPORARY TABLE tmp_skl AS SELECT * FROM ms_skl");
+    // Повторный вызов в одном запросе (отчёт «остаток на начало» и «на конец») раньше делал DROP TABLE:
+    // в SQLite он падает «database table is locked», пока на соединении есть недочитанная выборка
+    // (аудит A4-07). Если таблица уже есть — просто перезаполняем её; DROP остаётся только для первого
+    // раза и для случая, когда в сессии осталась таблица со старой структурой.
+    $exists = true;
+    try { $conn->query("SELECT 1 FROM tmp_skl LIMIT 0")->closeCursor(); } catch (Exception $e) { $exists = false; }
+    if ($exists) {
+        $conn->exec("DELETE FROM tmp_skl");
+        $conn->exec("INSERT INTO tmp_skl SELECT * FROM ms_skl");
+    } else {
+        $conn->exec("CREATE TEMPORARY TABLE tmp_skl AS SELECT * FROM ms_skl");
+    }
 
     // 2. Все обработанные операции ПОСЛЕ date_to — ОДНИМ запросом (было: без
     // ограничения по nm_zps>0, из-за чего в цикл попадали и нерелевантные

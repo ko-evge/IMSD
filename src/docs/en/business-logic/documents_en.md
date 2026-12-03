@@ -42,6 +42,26 @@ a stocktake).
 
 - **A document's date can't fall inside a closed accounting period** — if
   the period is closed, processing is rejected regardless of document type.
+  A warehouse can also be closed up to a given date on its own: then no
+  document touching that warehouse (receiving, expenditure, selling,
+  manufacture, discount, stock correction, a POS sale) can be processed with
+  a date on or before it.
+- **A document number is unique within its type and date.** Two documents of
+  the same type can't share a number on the same day — even if one of them
+  was deleted (a deleted document keeps its number). The same number on a
+  different date, or for a different type, is allowed.
+- **Quantities can't be negative.** A line with a negative quantity is
+  rejected both when it's entered and on processing: a return is a separate
+  document with its own operation (see above), not a "minus" line.
+- **Access is set per document type.** If a user's rights don't include a
+  given document type, the server refuses to process, roll back or delete
+  documents of that type for them — the restriction isn't just a hidden
+  button.
+- **Two users can work on the same goods at the same time.** If two
+  documents write off the same lot simultaneously, the second one waits for
+  the first to finish and then sees the actual remaining quantity — it can't
+  write off goods the first one has already taken. Creating documents and
+  viewing data never wait.
 - **Before processing, a document is a draft**, lines are freely editable;
   after processing — only through a rollback.
 - **The header comment is only editable in the source document.** For

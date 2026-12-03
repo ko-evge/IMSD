@@ -1,7 +1,8 @@
 <?php
 /**
  * Income Report — отчёт о доходах за период.
- * Прибыль = цена продажи (sm_op1) - себестоимость (sm_op) по каждому товару.
+ * Прибыль = цена продажи (sm_op) - себестоимость партии (sm_op1) по каждому товару
+ * (для kd_op=2/5 sm_op — цена продажи, sm_op1 — себестоимость; см. docs/database/db_fields.md).
  * Только расходные документы (kd_op=2/5), обработанные (st_dk=0).
  */
 declare(strict_types=1);
@@ -21,13 +22,15 @@ $L = load_report_lang_for_user($conn, $auth['user_id'] ?? null);
 $stmt = $conn->prepare("
     SELECT o.kd_im,
            COALESCE(i.im_tb, '') AS nm_im,
-           SUM(o.kol_op * o.sm_op) AS cost,
-           SUM(o.kol_op * o.sm_op1) AS revenue
+           SUM(o.kol_op * o.sm_op1) AS cost,
+           SUM(o.kol_op * o.sm_op) AS revenue
     FROM ms_opr o
+    JOIN ms_dok d ON d.nm_zp = o.nm_zpd
     LEFT JOIN sprim i ON i.kd_im = o.kd_im
     WHERE o.kd_op IN ('2','5') AND o.pr_op = '-' AND o.st_dk = '0'
       AND o.dt_dk BETWEEN ? AND ?
       AND (o.pr_dl IS NULL OR o.pr_dl != '1')
+      AND (d.ou_sk IS NULL OR d.ou_sk = 0)   -- без перемещений между складами (A4-05)
       AND o.kd_st NOT IN ('Delete','Not found')
     GROUP BY o.kd_im, i.im_tb
     HAVING cost > 0 OR revenue > 0

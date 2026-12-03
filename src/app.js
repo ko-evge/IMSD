@@ -5,7 +5,7 @@
  *
  *   state.js            appState, uiElements — единый источник истины
  *   auth.js             login/logout, диалог авторизации
- *   shell.js            главный и рабочий экраны, меню, breadcrumb
+ *   shell.js            главный и рабочий экраны, меню
  *   documents.js        список документов, загрузка, диспетчер форм
  *   directory.js        меню справочников (F9), кэш ReferenceMenu
  *   orders.js           окно заказов (F3)
@@ -25,7 +25,7 @@
  * Business logic lives in dedicated modules:
  *   state.js        — appState, uiElements
  *   auth.js         — login, logout, createAuthDialog
- *   shell.js        — main screen, menu, breadcrumb, sections
+ *   shell.js        — main screen, menu, sections
  *   documents.js    — all-documents window, load, open, dispatch
  *   directory.js    — F9 reference directory menu
  *   orders.js       — F3 orders window
@@ -58,10 +58,10 @@ window.addEventListener('unhandledrejection', (e) => {
   const reason = e.reason;
   reportClientError(reason?.message || String(reason), reason?.stack, 'unhandledrejection');
 });
-import { createAuthDialog, login, logout }                           from './auth.js';
+import { createAuthDialog, login, logout, handleSessionExpired }          from './auth.js';
 import { createMainScreen, createMenuScreen, showMainScreen,
          hideMainScreen, showMenuScreen, hideMenuScreen,
-         showSection }                                                from './shell.js';
+         showSection, refreshMenuAccess }                                                from './shell.js';
 import { createAllDocumentsWindow, createDocumentWindow,
          showDocumentsWindow }                                        from './documents.js';
 import { showDirectoryMenu, initReferenceMenu }                       from './directory.js';
@@ -73,7 +73,8 @@ import { PosDialog }                                                  from './Po
 import { ReportsDialog }                                              from './reports.js';
 import { HistorySection }                                             from './HistorySection.js';
 import { getVersion, getVersionSync }                                 from './version.js';
-import { loadDictionary, setLanguage, getLanguage }                   from './i18n.js';
+import { loadDictionary, setLanguage, getLanguage, trs }                   from './i18n.js';
+import { setTranslator }                                                 from './UIKit/core/i18n.js';
 import './helpSystem.js'; // F1 contextual help — side-effect only
 
 // alert() — единственный способ узнать версию по скриншоту ошибки, когда
@@ -82,6 +83,16 @@ import './helpSystem.js'; // F1 contextual help — side-effect only
 getVersion();
 const nativeAlert = window.alert;
 window.alert = (msg) => nativeAlert(`${msg}\n\n(build ${getVersionSync()})`);
+
+// Окна, которые кешируются на всю страницу (POS, отчёты, проекты, история), хранят корзину, фильтры
+// и данные предыдущего пользователя — при выходе/истечении сессии уничтожаем (аудит A3-09).
+function resetSessionWindows() {
+  for (const key of ['posDialog', 'reportsDialog', 'projectsDialog', 'historySection']) {
+    const w = uiElements[key];
+    (w?._dialog || w?.dialog || w?._dlg)?.destroy?.();
+    uiElements[key] = null;
+  }
+}
 
 async function init() {
   const app = document.getElementById('app');
@@ -95,11 +106,13 @@ async function init() {
   // через reload, а не через пересборку уже созданных диалогов).
   setLanguage(getLanguage());
   await loadDictionary();
+  setTranslator(trs);   // строки самого UIKit (Apply, No results, Page N of M…) идут через тот же словарь
 
   // Auth dialog wires login callback
   uiElements.authDialog = createAuthDialog(
     (username, password) => login(username, password, async () => {
       await initReferenceMenu();
+      await refreshMenuAccess();   // права загружены в login() — прячем запрещённые пункты меню
       showMenuScreen();
       // Панель нехватки остатков (eventMonitor) — иначе видна только после
       // первой обработки документа в этой сессии, а не сразу при входе.
@@ -108,12 +121,16 @@ async function init() {
     })
   );
 
+  // Сервер ответил 401 вошедшему пользователю (сессия истекла) — назад на экран входа
+  window.addEventListener('ims-session-expired',
+    () => handleSessionExpired(() => { resetSessionWindows(); hideMenuScreen(); showMainScreen(); }));
+
   // Main (pre-login) screen
   uiElements.mainScreen = createMainScreen(() => uiElements.authDialog.show());
 
   // Menu screen wires all top-level actions
   uiElements.menuScreen = await createMenuScreen({
-    logout:        () => logout(() => { hideMenuScreen(); showMainScreen(); }),
+    logout:        () => logout(() => { resetSessionWindows(); hideMenuScreen(); showMainScreen(); }),
     showDocuments: showDocumentsWindow,
     showOrders:    showOrdersList,
     showDirectory: showDirectoryMenu,

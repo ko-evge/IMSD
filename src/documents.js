@@ -21,7 +21,7 @@ import * as ui from './UIKit/index.js';
 import { apiCall, openReport } from './api.js';
 import { appState, uiElements } from './state.js';
 import { showColorDialog } from './ColorDialog.js';
-import { setBreadcrumb, showHome, showMenuScreen } from './shell.js';
+import { showMenuScreen } from './shell.js';
 import { acsDocType } from './access.js';
 import { addHelpButton } from './helpSystem.js';
 import { SeekDialog } from './SeekDialog.js';
@@ -100,6 +100,7 @@ function _getFilteredDocs() {
 
 export function createAllDocumentsWindow() {
   const dialog = new ui.Dialog(trs('[110] All Documents'));
+  ui.Dialog.autoDestroy(dialog);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
   dialog.setWidth(Math.floor(window.innerWidth * 0.8) + 'px');
   dialog.setHeight(Math.floor(window.innerHeight * 0.8) + 'px');
   dialog.setFillSpace(true);
@@ -278,10 +279,6 @@ export function createDocumentWindow() {
 
 export async function showDocumentsWindow() {
   showMenuScreen();
-  setBreadcrumb([
-    { label: trs('Home'),      action: showHome },
-    { label: trs('Documents'), action: showDocumentsWindow },
-  ]);
   if (!uiElements.allDocsWindow) return;
 
   // Загружаем свежий список каждый раз — документы могут меняться в других окнах

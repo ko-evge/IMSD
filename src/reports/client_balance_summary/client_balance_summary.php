@@ -17,6 +17,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../services/DBConnection.php';
 require_once __DIR__ . '/../_auth_guard.php';
+require_once __DIR__ . '/../_sql_helpers.php';
 require_once __DIR__ . '/../_report_errors.php';
 require_once __DIR__ . '/../_report_engine.php';
 require_once __DIR__ . '/../report_branding.php';
@@ -34,7 +35,7 @@ $qf = get_query_filter($conn, 'o');
 $psWhere = $kd_ps ? " AND o.kd_ps = ?" : '';
 $stmt = $conn->prepare("
     SELECT o.kd_ps,
-           COALESCE(ps.im_ps, CONCAT('Company #', o.kd_ps)) AS ps_name,
+           COALESCE(ps.im_ps, " . sql_cat($conn, "'Company #'", "o.kd_ps") . ") AS ps_name,
            SUM(CASE WHEN o.kd_op IN ('2','5') AND o.pr_op='-' THEN o.kol_op * o.sm_op1 ELSE 0 END) AS invoiced,
            SUM(CASE WHEN o.kd_op='3' THEN o.sm_op1 ELSE 0 END) AS received
     FROM ms_opr o

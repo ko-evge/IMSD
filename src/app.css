@@ -57,7 +57,7 @@
   --btn-color:       #000;
   --btn-padding:     2px 10px;
   --btn-font:        12px;
-  --btn-radius:      4px;
+  --btn-radius:      4px;   /* перебивается html.shape-* — см. «ФОРМА КОНТРОЛОВ» */
   --btn-text-shadow: -0.5px -0.5px 0 #fff, 0.5px -0.5px 0 #fff,
                      -0.5px  0.5px 0 #fff, 0.5px  0.5px 0 #fff;
 
@@ -135,6 +135,97 @@ html.density-comfortable {
   --padding-xs: clamp(0.24rem, 0.6vw, 0.36rem);
   --padding-sm: clamp(0.48rem, 1.2vw, 0.6rem);
   --padding-lg: clamp(1.2rem,  2.4vw, 1.38rem);
+}
+
+/* ===== ФОРМА КОНТРОЛОВ (shape.js, переключатель на экране входа) =====
+ * Отдельная ось от темы и плотности: Square — без класса (скругления самой
+ * темы, табы-«папки»), Rounded — html.shape-rounded, Round — html.shape-pill
+ * (по умолчанию). Кнопки идут через --btn-radius (им пользуются все правила
+ * кнопок выше и ниже); поля, всплывающие меню, окна и табы — через --shape-*,
+ * которые объявлены ТОЛЬКО здесь: в режиме Square их нет, и inline-стили
+ * в JS (var(--shape-field, 4px) и т.п.) берут исходное значение из fallback.
+ * Пилюля = 999px: браузер сам ограничивает радиус половиной высоты.
+ * Многострочное (textarea, рамки-группы, панели) пилюлей не делаем — у
+ * высокого блока 999px дал бы «капсулу», поэтому там умеренный --shape-area/box. */
+html.shape-rounded {
+  --btn-radius:   10px;
+  --shape-field:  8px;
+  --shape-area:   8px;
+  --shape-pop:    10px;
+  --shape-box:    12px;
+}
+
+html.shape-pill {
+  --btn-radius:   999px;
+  --shape-field:  999px;
+  --shape-area:   14px;
+  --shape-pop:    12px;
+  --shape-box:    14px;
+}
+
+/* Кнопки, которые темы рисуют своим --radius-md, а не --btn-radius */
+:is(html.shape-rounded, html.shape-pill) :is(.ui-dropdown, .ui-dropdown-button, .ui-dropdown-trigger,
+  .ui-grid-pagination button, .ui-grid-page-btn, .ui-grid-filter-btn, .ref-dialog-buttons button) {
+  border-radius: var(--btn-radius);
+}
+
+/* Однострочные поля */
+:is(html.shape-rounded, html.shape-pill) :is(.ui-input, .ui-combo-input, .ui-select, .ui-datepicker-input,
+  .nd-input, .dpri-comment-input, .ui-grid-search, .ui-grid-filter-popup input) {
+  border-radius: var(--shape-field);
+}
+
+/* У овального поля текст упирался бы в закругление — отодвигаем от края */
+html.shape-pill :is(.ui-input, .ui-combo-input, .ui-select, .ui-datepicker-input, .nd-input, .ui-grid-search) {
+  padding-left: 12px;
+}
+
+:is(html.shape-rounded, html.shape-pill) .ui-textarea { border-radius: var(--shape-area); }
+
+/* Всплывающие меню/календарь. overflow не трогаем: у combo/dropdown меню свой
+   overflow-y:auto для прокрутки — hidden его бы убил. */
+:is(html.shape-rounded, html.shape-pill) :is(.ui-combo-menu, .ui-dropdown-menu, .ui-dropdown-panel,
+  .ui-calendar, .ui-grid-filter-popup) {
+  border-radius: var(--shape-pop);
+}
+
+:is(html.shape-rounded, html.shape-pill) :is(.ui-calendar-day, .ui-calendar-nav) { border-radius: 999px; }
+
+/* Окна и контейнеры */
+:is(html.shape-rounded, html.shape-pill) :is(.ui-dialog, .ui-grid, .ui-list, .ui-toast, .ui-inline-alert) {
+  border-radius: var(--shape-box);
+}
+:is(html.shape-rounded, html.shape-pill) .ui-dialog-header {
+  border-radius: var(--shape-box) var(--shape-box) 0 0;
+}
+
+/* Табы: вместо «папок» — ряд кнопок той же формы, что и обычные кнопки;
+   активная залита акцентом темы, контент — отдельная скруглённая рамка. */
+:is(html.shape-rounded, html.shape-pill) .ui-tabs-header {
+  background: transparent;
+  border-bottom: none;
+  gap: 4px;
+  padding: 4px 2px 6px;
+}
+:is(html.shape-rounded, html.shape-pill) .ui-tabs-button {
+  border: 1px solid var(--border-color);
+  border-radius: var(--btn-radius);
+  background: var(--bg-white);
+  margin: 0;
+}
+:is(html.shape-rounded, html.shape-pill) .ui-tabs-button:hover:not(.active) {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+:is(html.shape-rounded, html.shape-pill) .ui-tabs-button.active {
+  background: var(--primary-color);
+  border: 1px solid var(--primary-color);
+  margin-bottom: 0;
+  color: #fff;
+}
+:is(html.shape-rounded, html.shape-pill) .ui-tabs-content {
+  border: 1px solid var(--border-color);
+  border-radius: var(--shape-box);
 }
 
 /* ===== GLOBAL ===== */
@@ -417,54 +508,79 @@ body {
   background: white;
   color: var(--primary-color);
   border: none;
-  border-radius: 4px;
+  border-radius: var(--btn-radius);
   font-weight: bold;
   cursor: pointer;
 }
 
-/* Переключатель темы на экране входа */
-.theme-switcher {
+/* Кнопка «Settings» на экране входа (правый верхний угол) — единственная кнопка
+   настроек на шапке: язык/тема/плотность/форма открываются окном (2026-12-03). */
+.ui-button.main-screen-settings-btn {
   position: absolute;
   top: 12px;
   right: 12px;
-  display: flex;
-  gap: 4px;
-}
-
-.theme-switcher-btn {
-  padding: 4px 10px;
-  font-size: 11px;
-  border-radius: 4px;
+  height: auto;
+  padding: 4px 12px;
+  font-size: 13px;
+  border-radius: var(--btn-radius);
   border: 1px solid var(--app-header-overlay-border, rgba(255, 255, 255, 0.4));
   background: var(--app-header-overlay-bg, rgba(255, 255, 255, 0.15));
   color: var(--app-header-text, white);
-  cursor: pointer;
+  font-weight: 500;
+  box-shadow: none;
+  transform: none;
+  /* Темы рисуют кнопкам белый контур текста (для тёмного текста на сером);
+     здесь текст сам светлый на цветной шапке — контур размазывал буквы. */
+  text-shadow: none;
 }
 
-.theme-switcher-btn:hover {
+.ui-button.main-screen-settings-btn:hover {
   background: var(--app-header-overlay-bg-hover, rgba(255, 255, 255, 0.3));
+  box-shadow: none;
+  transform: none;
 }
 
-.theme-switcher-btn.active {
-  background: white;
-  color: var(--primary-color);
+/* Окно настроек: строка = подпись слева + варианты справа */
+.settings-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 20px;
+  min-width: 440px;
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-row-label {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.settings-row-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ui-button.settings-option {
+  height: var(--btn-height);
+  padding: var(--btn-padding);
+  font-size: var(--btn-font);
+  font-weight: normal;
+}
+
+/* Выбранный вариант — залит акцентом темы */
+.ui-button.settings-option.active {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: #fff;
+  text-shadow: none;
   font-weight: bold;
-  border-color: white;
-}
-
-/* Переключатель языка на экране входа — отдельно от темы (top-right),
-   чтобы кнопки не сливались в одну строку; выровнен влево. */
-.lang-switcher {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  right: auto;
-}
-
-/* Переключатель плотности интерфейса — под переключателем темы (тот же
-   правый верхний угол), чтобы не сливаться с ним в одну строку. */
-.density-switcher {
-  top: 44px;
 }
 
 /* Menu Screen Container */
@@ -509,9 +625,11 @@ body {
   background: var(--app-header-overlay-bg, rgba(255, 255, 255, 0.2)) !important;
   color: var(--app-header-text, white) !important;
   border: 1px solid var(--app-header-overlay-border, rgba(255, 255, 255, 0.4)) !important;
-  border-radius: 4px !important;
+  border-radius: var(--btn-radius) !important;
   font-size: clamp(0.7rem, 0.8vw + 0.3rem, 0.9rem) !important;
   font-weight: bold !important;
+  text-shadow: none !important; /* светлый текст на шапке — белый контур темы его размазывал */
+  margin-left: 10px;
 }
 
 .menu-logout-btn:hover:not(:disabled) {
@@ -566,7 +684,7 @@ body {
   font-size: clamp(0.7rem, 0.8vw + 0.3rem, 0.9rem) !important;
   background: #d0d0d0 !important;
   border: 1px solid #999 !important;
-  border-radius: 4px !important;
+  border-radius: var(--btn-radius) !important;
   color: #333 !important;
   font-weight: bold !important;
   cursor: pointer !important;
@@ -601,7 +719,7 @@ body {
   padding: clamp(0.4rem, 1vw, 0.8rem) clamp(0.8rem, 2vw, 1.2rem);
   background: var(--button-bg);
   border: 1px solid var(--button-border);
-  border-radius: 4px;
+  border-radius: var(--btn-radius);
   color: #000;
   font-weight: bold;
   font-size: clamp(0.75rem, 1vw + 0.2rem, 0.9rem);
@@ -1130,7 +1248,7 @@ body {
   font-size: 13px;
   background: var(--bg-lighter);
   border: 1px solid var(--border-color);
-  border-radius: 4px;
+  border-radius: var(--btn-radius);
   cursor: pointer;
   color: var(--text-primary);
   text-align: left;

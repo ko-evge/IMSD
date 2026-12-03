@@ -74,6 +74,12 @@ One document = one row. The type is set by `kd_op`.
 | `sm1..sm4` | extra document amounts (charges/taxes/total, see [ms_sum]) |
 | `dt_ob` | processing date |
 
+> **Document number is unique per (`kd_op`, `kd_dk`, `dt_dk`)** — the unique
+> index `ms_dok_num_uq` (migration `add_document_number_uniqueness`). Deleted
+> documents (`pr_dl='1'`) count too: their number can't be reused for the same
+> type and date. Automatic cash companions get their own code `G-xxxxxxxx`
+> (derived from the source document's `kd_op`, number and date).
+
 ### ms_opr — document lines (operations)
 
 One document line = one record. The heart of the system: every record
@@ -89,9 +95,10 @@ at what price before and after.
 | `kd_im` | **item** → `sprim` |
 | `kol_op` | **quantity** |
 | `ed_iz` | unit of measure |
-| `sm_op` | price **BEFORE** the operation (for receiving — cost incl. extra expenses; for expenditure — sale price) |
-| `sm_op1` | price **AFTER** (for receiving — supplier price; for expenditure — warehouse cost) |
+| `sm_op` | **first price of the pair** — meaning depends on `kd_op`, see the table below |
+| `sm_op1` | **second price of the pair** — meaning depends on `kd_op`, see the table below |
 | `sm_opdl` / `sm_op1dl` | the same prices in dollars |
+| `nm_ka` | on POS sale lines — the receipt's payment account (empty = "on credit": for such lines a rollback returns the debt `sprps.sm_os`); on cash-companion lines — the companion's account |
 | `pr_op` | direction: `+` receiving, `-` expenditure |
 | `nm_zpo` | FK to the item card `ms_ops` (running totals) |
 | `nm_zps` | FK to the source stock lot `ms_skl` (for expenditure — which lot it's drawn from) |
@@ -107,9 +114,39 @@ at what price before and after.
 
 > **`ms_opr` methodology** (critical for processing): every operation answers
 > "what / from where / to where / price before→after / quantity". The
-> `sm_op`/`sm_op1` fields form a before/after pair; their actual meaning
-> depends on `kd_op`. See the `process_*_doc()` functions in `database.php`
-> for details.
+> `sm_op`/`sm_op1` fields form a pair, but their meaning DEPENDS ON THE
+> DOCUMENT TYPE — it isn't "before/after" everywhere. The table below is the
+> only place where this is written down in one piece; the `process_*_doc()`
+> code (`database/documents.php`, `database/pos_cash.php`) matches it.
+
+#### Meaning of `sm_op` and `sm_op1` per document type
+
+In goods documents the prices are **per unit**, not the line amount (amount =
+`kol_op × price`); in cash documents (`kd_op=3`) `sm_op`/`sm_op1` are payment
+amounts. This rule used to be broken in the receiving dialog (audit
+2026-10-03, I-05, fixed): writing the line amount into a unit-price field
+gave the lot a cost `kol_op` times too high.
+
+| `kd_op` | Document | `sm_op` | `sm_op1` | Document total `ms_dok.sm_zd` |
+|---|---|---|---|---|
+| 1 | Receiving | **Cost** — landed cost per unit: before Calculate equal to `sm_op1`, after it includes the share of extra expenses; becomes `ms_skl.sm_tk` of the new lot | **Price** — the supplier's invoice price per unit; goes to the supplier price catalog `ms_prs.sm_sp` and to `ms_ops.sm_pr` | Σ `kol_op × sm_op1` (+ extra sums `ms_sum`, `pr_sum=2`) |
+| 2, 5 | Expenditure / Selling | **sale price** | **lot cost** — must match `ms_skl.sm_tk` (otherwise "cost price mismatch"); on the mirror "+" line of a transfer `sm_op1 = sm_op` | Σ `kol_op × sm_op`; for the daily POS document (`kd_op=5` with no partner in the header) — only the sum of the "on credit" lines (that's how a rollback knows a debt was created) |
+| 3 | Money (cash/bank) | money **out** (debit) | money **in** (credit) | partner balance `sprps.sm_os += sm_op − sm_op1` (per line with `kd_ps`) |
+| 7 ("−", component) | Manufacture | the price at which the line enters the document total | cost of the component lot (== `ms_skl.sm_tk`); Calculate uses it for the product cost | Σ by the sign of `pr_op`: `kol_op × sm_op` |
+| 7 ("+", product) | Manufacture | **unit cost of the product** (Calculate writes the same value as into `sm_op1`) | **unit cost of the product** — becomes `ms_skl.sm_tk` of the new lot; Calculate derives it from the components and common expenses (`ms_sum`, `pr_sum=0`) | — |
+| 7, `pr_ch=70` | Correction | state **before** (with `kol_op`) | state **after** (with `kol_op1`) | — |
+| 9 | Discount / revaluation | **new** price | **old** price — must match the lot's `ms_skl.sm_tk`; the lot is taken WHOLE | — |
+
+Where this comes from: `contdok()` (per-type checks, `database/documents.php`),
+`process_receiving_doc` step 4 (lot cost `sm_tk` from `sm_op`, catalog price
+and total from `sm_op1`), `calc.php` (Calculate: extra expenses go into Cost
+`sm_op`, optionally also into Price `sm_op1`), `process_expenditure_doc` 4b
+(check of `sm_op1` against `sm_tk`) and total, `process_workshop_doc`,
+`process_cash_doc` and `process_discount_doc` (`database/pos_cash.php`),
+`auto_create_cash_operation` (`database/core.php`). The `contdok` error texts
+for receiving call `sm_op` "PURCHASE PRICE" and `sm_op1` "SALE PRICE" — these
+are historical labels; per the code they are Cost and the supplier's Price
+(see row 1).
 
 ### ms_ops — item card (running totals)
 
@@ -164,6 +201,10 @@ This is the implementation of lot-based (batch) accounting from the concept.
 | `ms_eve` | event log (audit log) |
 | `ms_opz`/`ms_ntz`/`ms_lab` | for orders: quotes / notes / labor |
 | `dl_dok`/`dl_opr` | transaction journal (disaster recovery) |
+| `ms_rsl` | reservation release log: which processed line consumed which reservation (`nm_zpl` → `nm_zpr`, `kl_rs`); a line rollback recreates exactly that reservation |
+| `ms_sessions` | login sessions (sha256 of the token, `user_id`, `created_at`, `expires_at`) |
+| `ms_login_attempts` | failed logins for throttling (created on first use) |
+| `ms_schema_migrations` | which migrations from `scripts/migrations/run_all.php` were applied |
 
 ---
 

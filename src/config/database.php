@@ -14,7 +14,7 @@ if (file_exists($local)) {
     return require $local;
 }
 
-return [
+$config = [
     'host'     => getenv('DB_HOST') ?: 'localhost',
     'port'     => (int)(getenv('DB_PORT') ?: 3306),
     'database' => getenv('DB_NAME') ?: 'ims',
@@ -37,3 +37,14 @@ return [
         'max' => 5,
     ]
 ];
+
+// Десктоп-сборка (IMSD): база — файл data/ims.sqlite внутри папки. Локального конфига в git нет
+// (он для паролей), поэтому без этой ветки копия IMSD с GitHub или из архива искала бы MySQL.
+// Переменная DB_HOST явно выбирает MySQL даже при наличии файла.
+$sqlite = __DIR__ . '/../data/ims.sqlite';
+if (!getenv('DB_HOST') && file_exists($sqlite)) {
+    $config['driver'] = 'sqlite';
+    $config['path']   = $sqlite;
+}
+
+return $config;

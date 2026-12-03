@@ -33,6 +33,9 @@ When the document is processed the system automatically:
 
 No separate "close" click is needed if shipping goes through in full.
 
+Rolling back a shipment works in reverse: the shipped quantity goes back
+down, and a line (and the order) closed by that shipment reopens.
+
 ## 3. Manual close
 
 The **Close Order** button forcibly closes an order even if something is

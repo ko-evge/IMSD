@@ -34,6 +34,7 @@
  */
 
 import { Base } from '../core/Base.js';
+import { t } from '../core/i18n.js';
 import { Button } from './Button.js';
 
 export class Dialog extends Base {
@@ -437,12 +438,51 @@ export class Dialog extends Base {
           (e.target?.tagName === 'TEXTAREA' || e.target?.isContentEditable)) return;
       const top = Dialog._stack[Dialog._stack.length - 1];
       if (!top) return;
+      // Esc из открытого выпадающего списка/календаря/редактора ячейки принадлежит ему —
+      // закрыть список, а не весь диалог (аудит 2026-10-03, U-06)
+      if (e.key === 'Escape' && Dialog._popupOpenAround(e.target)) return;
       const fkeys = top.getProperty('fkeys');
-      if (!fkeys || !fkeys[e.key]) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      fkeys[e.key]();
+      if (fkeys && fkeys[e.key]) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        fkeys[e.key]();
+        return;
+      }
+      Dialog._clickLabelledButton(top, e);
     }, true);
+  }
+
+  /**
+   * Запасной путь для диалогов без setFKeys(): кнопка с подписью «[Esc]»/«[F2]»/«[Del]»
+   * (Button.setFKey) нажимается по клавише. Работает только если диалог НЕ занял
+   * клавишу сам, так что существующее поведение не меняется.
+   * Del/Ins в полях ввода не перехватываем — там это правка текста. Esc, пришедший из
+   * открытого выпадающего списка/календаря, оставляем ему (закрыть список, не диалог).
+   */
+  /** Открыт ли рядом с target попап компонента (Combo/Dropdown/DatePicker) или inline-редактор ячейки. */
+  static _popupOpenAround(t) {
+    if (!t || !t.closest) return false;
+    if (t.closest('td.editing')) return true;
+    const host = t.closest('.ui-combo-wrapper, .ui-dropdown-wrapper, .ui-datepicker-wrapper');
+    if (!host) return false;
+    const pop = host.querySelector('.ui-combo-menu, .ui-dropdown-menu, .ui-calendar');
+    return !!pop && pop.style.display !== 'none' && pop.getClientRects().length > 0;
+  }
+
+  static _clickLabelledButton(dialog, e) {
+    const NAME = { Escape: 'Esc', Insert: 'Ins', Delete: 'Del' };
+    const label = NAME[e.key] || e.key;
+    const t = e.target;
+    const editable = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+    if ((e.key === 'Delete' || e.key === 'Insert') && editable) return;
+    // Enter в поле ввода/списке принадлежит полю (переход к следующему, выбор пункта), а не кнопке
+    // [Enter] диалога; явный fkeys['Enter'] обработан выше (аудит A3-01).
+    if (e.key === 'Enter' && editable) return;
+    const btn = dialog.element?.querySelector(`button[data-fkey="${label}"]:not(:disabled)`);
+    if (!btn || btn.offsetParent === null) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    btn.click();
   }
 
   // Статические хелперы для быстрых диалогов подтверждения/алерта
@@ -450,29 +490,58 @@ export class Dialog extends Base {
     const dialog = new Dialog(title);
     dialog.setSize('small');
 
-    const okBtn = new Button('OK', () => { if (onConfirm) onConfirm(); dialog.close(); });
+    const okBtn = new Button(t('OK'), () => { if (onConfirm) onConfirm(); dialog.close(); });
     okBtn.setType('primary');
-    const cancelBtn = new Button('Cancel', () => { if (onCancel) onCancel(); dialog.close(); });
+    const cancelBtn = new Button(t('Cancel'), () => { if (onCancel) onCancel(); dialog.close(); });
 
     dialog.getFooter().appendChild(okBtn.getDOMElement());
     dialog.getFooter().appendChild(cancelBtn.getDOMElement());
+    dialog.setFKeys({ Escape: () => { if (onCancel) onCancel(); dialog.close(); } });   // Esc = Cancel (A3-15)
 
     document.body.appendChild(dialog.getDOMElement());
+    Dialog._destroyOnClose(dialog);
     dialog.show();
     return dialog;
   }
 
   static alert(title, message) {
-    const dialog = new Dialog(title, message);
+    // Сообщение — текст, не HTML: в него попадают ошибки сервера и данные из БД (аудит A3-05)
+    const body = document.createElement('div');
+    body.style.whiteSpace = 'pre-wrap';
+    body.textContent = message == null ? '' : String(message);
+    const dialog = new Dialog(title, body);
     dialog.setSize('small');
 
-    const okBtn = new Button('OK', () => dialog.close());
+    const okBtn = new Button(t('OK'), () => dialog.close());
     okBtn.setType('primary');
     dialog.getFooter().appendChild(okBtn.getDOMElement());
 
+    dialog.setFKeys({ Escape: () => dialog.close() });   // Esc закрывает сообщение (A3-15)
     document.body.appendChild(dialog.getDOMElement());
+    Dialog._destroyOnClose(dialog);
     dialog.show();
     return dialog;
+  }
+
+  /**
+   * Одноразовые диалоги (confirm/alert) после закрытия убираем из DOM. hide() только прячет
+   * окно, а таких диалогов за смену набегают сотни (418 вызовов в коде) — скрытые обёртки и их
+   * обработчики копились (аудит 2026-10-03, U-07). Откладываем на тик: close() ещё доигрывает
+   * свои обработчики (в т.ч. onConfirm, который может открыть следующий диалог).
+   */
+  /** Публичный вариант для одноразовых окон прикладного кода: после закрытия окно уничтожается. */
+  static autoDestroy(dialog) {
+    Dialog._destroyOnClose(dialog);
+    return dialog;
+  }
+
+  static _destroyOnClose(dialog) {
+    dialog.on('close', () => setTimeout(() => dialog.destroy(), 0));
+  }
+
+  /** Есть ли открытый диалог (верный источник — стек, а не поиск .ui-dialog-wrapper в DOM). */
+  static hasOpen() {
+    return Dialog._stack.length > 0;
   }
 }
 

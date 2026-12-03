@@ -14,11 +14,15 @@ goods and money is recorded as a document. A document has a header
 (number, date, counterparty, warehouse) and lines (item, quantity,
 price).
 
+### Document types
+
 Document types are defined by the operations reference table. Each
 operation has a direction — receiving, expenditure, cash, order — and its
 own name. There can be several kinds of receiving alone: "Receiving from
 Supplier," "Receiving Return," "Receiving Free of Charge." The system
 distinguishes them and lets you build a report for each kind separately.
+
+### What you can do with a document
 
 **What you can do:**
 - Create documents of any type
@@ -30,6 +34,8 @@ distinguishes them and lets you build a report for each kind separately.
 - Attach serial numbers to items
 - Reserve an item for a specific customer
 
+### Document lifecycle
+
 Before processing, a document is a draft and can be changed freely. After
 processing — only through a rollback.
 
@@ -40,7 +46,9 @@ customer, for a cash operation — bank account.
 
 If the operations reference table has auto-numbering configured, the
 system assigns the document number itself and increments the counter for
-the next one.
+the next one. A number is unique within the document type and date: if two
+users try to save the same number at the same moment, only one document is
+created, the other gets a refusal.
 
 ---
 
@@ -159,6 +167,8 @@ cashier: find the item, add it to the receipt, complete the sale.
 - Apply discounts from price lists — the system automatically picks the
   right discount for the customer and item
 - Complete the sale — a sale document is created
+- Sell to a known customer on credit — with no payment account the receipt
+  amount is recorded as that customer's debt
 - Print the receipt
 
 Discount price lists let you set different prices for different customers
@@ -213,12 +223,22 @@ data with arbitrary conditions and groupings.
 and when.
 
 **Access management** — assign user permissions: who can see which
-sections, work with which warehouses.
+sections, work with which warehouses and document types. The rights are
+checked by the server, not only by hiding buttons.
+
+**Special operations** (administrator only) — correct a typo in the number
+or date of a document header without a rollback. A date change is refused
+if it would break the order of events along the goods' path (goods can't be
+issued before they arrived, all the way down the chain), if the new date is
+in a closed period, or if the document is already processed and its
+current date is in a closed period.
 
 **Employees** — the company personnel reference.
 
 **Rollback** — undo document processing. A single document can be rolled
-back, or every document after a given date.
+back, or every document after a given date (administrator only). A single
+line can be rolled back on its own only while other processed lines remain
+in the document; the last one goes only with the whole document.
 
 **Report manager** — configure report templates: which reports are
 available, which operation type they're tied to.
@@ -254,11 +274,20 @@ not to break references from old documents.
 ## Security and login
 
 **Login.** The user enters a username/password. The password is stored in
-the database as a bcrypt hash (not plain text) — comparison is done via
-`password_verify`, not a direct string match. On a successful login, the
-server creates a session — a random token is actually written to the
-database (sessions table: token → who logged in → expiry, 12 hours), not
-just handed to the client on trust.
+the database as a hash, not plain text. On a successful login the server
+creates a session — a random token written to the database, not just
+handed to the client on trust.
+
+**Protection against password guessing.** After 8 failed attempts for one
+username, or 30 from one address, within 15 minutes, login is temporarily
+closed ("try again in 15 minutes"). A successful login resets the counter
+for that username.
+
+**How long a session lasts.** A session ends after 2 hours of inactivity and
+in any case no later than 12 hours after login — then you log in again.
+Logging out ends the session on the server immediately. Changing a user's
+password or access level ends all of that user's sessions; a deleted user
+loses access at once, not when the session expires.
 
 **Every request to the server.** The app automatically attaches the
 current session's token to every action — this is done in a single,
@@ -277,11 +306,22 @@ there's no session, without a session the server refuses the very first
 action, so login has become not just the first screen but effectively a
 required condition for using the app.
 
-**What isn't checked yet.** The server currently only checks "is the user
-logged in at all," not "can this particular user perform this particular
-action." Role-based permissions are currently only enforced in the UI
-(hiding unavailable buttons) — the server doesn't re-verify them. This is
-the next step in the system's development, not yet done.
+**Permissions are checked by the server.** What a user may do is set in
+the access-management window: which document types, which features
+(reservation, placement, serial numbers, history, rollback, price lists,
+queries…) and which sections (Point of Sale, Orders, Projects). The server
+re-checks these rights on every request — a forbidden action is refused
+even if someone bypasses the interface. A few actions are for
+administrators only: assigning rights, system settings (including the
+closed period), bulk rollback, the report registry, Special Operations,
+viewing logs, bulk import of stock and BOMs, and editing the users and
+other system reference tables.
+
+**Reports open with their own pass.** A report opens in a new browser tab
+via a link. That link doesn't carry your session but a separate pass valid
+for 30 minutes — so a report address left in the browser history or copied
+somewhere stops working on its own and doesn't give access to the rest of
+the system.
 
 ---
 

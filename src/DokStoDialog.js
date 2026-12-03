@@ -141,7 +141,7 @@ class LineQtyDialog {
       const pc = opts.projectContext;
       const remaining = (parseFloat(pc.kl_zk) || 0) - (parseFloat(pc.kl_sk) || 0);
       const oc = document.createElement('div');
-      oc.style.cssText = 'font-size:12px;color:var(--text-secondary);background:var(--bg-info-subtle);border:1px solid var(--border-info-subtle);border-radius:4px;padding:6px 8px';
+      oc.style.cssText = 'font-size:12px;color:var(--text-secondary);background:var(--bg-info-subtle);border:1px solid var(--border-info-subtle);border-radius:var(--shape-box, 4px);padding:6px 8px';
       oc.innerHTML =
         `Project #${pc.nm_prj}: ` +
         `Target <b>${fmtNum(pc.kl_zk, 4)}</b> · ` +
@@ -544,6 +544,7 @@ export class DokStoDialog {
       }
 
       const dlg = new ui.Dialog(trs('[562] Select Assembly'));
+      ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
       dlg.setWidth('500px');
       dlg.setHeight('350px');
       const grid = new ui.Grid();

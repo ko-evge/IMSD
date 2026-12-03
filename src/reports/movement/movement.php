@@ -24,6 +24,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../services/DBConnection.php';
 require_once __DIR__ . '/../_auth_guard.php';
+require_once __DIR__ . '/../_sql_helpers.php';
 require_once __DIR__ . '/../_report_errors.php';
 require_once __DIR__ . '/../_report_engine.php';
 require_once __DIR__ . '/../report_branding.php';
@@ -47,7 +48,7 @@ $whName = (string)($whStmt->fetchColumn() ?: "#$nm_sk");
 $qtyHaving = $mode === 'short' ? 'HAVING SUM(t.kol_tk) > 0' : '';
 $stmt = $conn->prepare("
     SELECT t.kd_im, t.kd_st, t.ed_iz, t.kd_lc, t.kd_tg,
-           COALESCE(i.im_tb, CONCAT('Item #', t.kd_im)) AS item_name,
+           COALESCE(i.im_tb, " . sql_cat($conn, "'Item #'", "t.kd_im") . ") AS item_name,
            COALESCE(tg.im_tg, '') AS group_name
     FROM ms_skl t
     LEFT JOIN sprim i  ON i.kd_im = t.kd_im

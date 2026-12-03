@@ -14,6 +14,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../services/DBConnection.php';
 require_once __DIR__ . '/../_auth_guard.php';
+require_once __DIR__ . '/../_sql_helpers.php';
 require_once __DIR__ . '/../_report_errors.php';
 require_once __DIR__ . '/../_report_engine.php';
 require_once __DIR__ . '/../report_branding.php';
@@ -23,7 +24,7 @@ $conn = DBConnection::getInstance()->connect();
 $L = load_report_lang_for_user($conn, $auth['user_id'] ?? null);
 
 $stmt = $conn->prepare("
-    SELECT sp.kd_im, sp.kd_st, COALESCE(i.im_tb, CONCAT('Item #', sp.kd_im)) AS nm_im,
+    SELECT sp.kd_im, sp.kd_st, COALESCE(i.im_tb, " . sql_cat($conn, "'Item #'", "sp.kd_im") . ") AS nm_im,
            COALESCE(tg.im_tg, '(No group)') AS group_name
     FROM spriz sp
     LEFT JOIN sprim i  ON i.kd_im = sp.kd_im

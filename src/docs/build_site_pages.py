@@ -41,7 +41,7 @@ PAGES = [
     ("projects_en", "projects_en", "Supplier Orders (F4)", "en"),
     ("events_ru", "events", "События", "ru"),
     ("events_en", "events_en", "Events", "en"),
-    ("taxes_ru", "taxes_ru", "Налоги — бизнес-логика и справочники", "ru"),
+    ("taxes_ru", "taxes", "Налоги — бизнес-логика и справочники", "ru"),
     ("taxes_en", "taxes_en", "Taxes — Business Logic and Reference Setup", "en"),
     ("performance_ru", "performance", "Производительность", "ru"),
     ("performance_en", "performance_en", "Performance", "en"),
@@ -57,6 +57,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
 <title>{title} — IMS Documentation</title>
 <meta name="description" content="{description}">
 <link rel="canonical" href="{canonical}">
+{alternates}
 <meta property="og:type" content="article">
 <meta property="og:title" content="{title} — IMS Documentation">
 <meta property="og:description" content="{description}">
@@ -86,6 +87,7 @@ INDEX_TEMPLATE = """<!DOCTYPE html>
 <title>{page_title} — IMS</title>
 <meta name="description" content="{description}">
 <link rel="canonical" href="{canonical}">
+{alternates}
 <link rel="icon" type="image/svg+xml" href="../assets/brand/logo.svg">
 <link rel="stylesheet" href="docs.css">
 </head>
@@ -223,6 +225,16 @@ def extract_description(text, title, max_len=155):
     return title
 
 
+def alternates_for(out_stem):
+    """hreflang-пары ru/en: страница X.html (ru) ↔ X_en.html (en); x-default — русская (аудит A5-13)."""
+    base = out_stem[:-3] if out_stem.endswith("_en") else out_stem
+    ru, en = f"{SITE_BASE_URL}/{base}.html", f"{SITE_BASE_URL}/{base}_en.html"
+    return (f'<link rel="alternate" hreflang="ru" href="{ru}">\n'
+            f'<link rel="alternate" hreflang="en" href="{en}">\n'
+            # x-default — английская: английский основной язык документации (2026-12-03)
+            f'<link rel="alternate" hreflang="x-default" href="{en}">')
+
+
 def build_page(src_stem, out_stem, title, lang):
     src_root = (DOCS_DIR / "en") if lang == "en" else DOCS_DIR
     src = src_root / "business-logic" / f"{src_stem}.md"
@@ -241,6 +253,9 @@ def build_page(src_stem, out_stem, title, lang):
     page_html = PAGE_TEMPLATE.format(
         title=title, lang=lang, back_label=back_label, index_file=index_file, body=body,
         description=description, canonical=canonical,
+        # text/markdown — та же страница в Markdown для ИИ-агентов (кладёт build_ai_files.py)
+        alternates=alternates_for(out_stem)
+        + f'\n<link rel="alternate" type="text/markdown" href="{SITE_BASE_URL}/{out_stem}.md">',
     )
     out = SITE_DOCS_DIR / f"{out_stem}.html"
     out.write_text(page_html, encoding="utf-8")
@@ -253,10 +268,13 @@ def build_index(lang, out_name, page_title, description):
         f'      <li><a href="{out_stem}.html">{title}</a></li>'
         for _, out_stem, title, _ in pages
     )
+    if lang == "en":
+        # Обзор и FAQ (docs/en/ai/ims_overview.md) строит build_ai_files.py — только по-английски.
+        items = '      <li><a href="overview_en.html">Product overview and FAQ</a></li>\n' + items
     canonical = f"{SITE_BASE_URL}/{out_name}"
     page_html = INDEX_TEMPLATE.format(
         lang=lang, page_title=page_title, items=items,
-        description=html.escape(description), canonical=canonical,
+        description=html.escape(description), canonical=canonical, alternates=alternates_for(out_name[:-5]),
     )
     out = SITE_DOCS_DIR / out_name
     out.write_text(page_html, encoding="utf-8")

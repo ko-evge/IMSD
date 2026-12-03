@@ -125,7 +125,7 @@ function rollback_line($conn, $opr, $doc, $arm_dt_zk, $strict = true) {
         $nm_zpo = (int)$opr['nm_zpo'];
 
         if ($nm_zps > 0) {
-            $skl = $conn->prepare("SELECT nm_zp, kol_tk, pr_zp FROM ms_skl WHERE nm_zp = ?");
+            $skl = $conn->prepare("SELECT nm_zp, kol_tk, pr_zp, kol_rzm FROM ms_skl WHERE nm_zp = ?" . sql_for_update($conn));
             $skl->execute([$nm_zps]);
             $sklRow = $skl->fetch(PDO::FETCH_ASSOC);
 
@@ -133,6 +133,9 @@ function rollback_line($conn, $opr, $doc, $arm_dt_zk, $strict = true) {
                 if (!$sklRow) return ['ok' => false, 'error' => "STOCK RECORD NOT FOUND ($nm_zps)"];
                 if (round((float)$sklRow['kol_tk'], 4) < $kol_op)
                     return ['ok' => false, 'error' => 'NOT ENOUGH STOCK TO ROLLBACK'];
+                // Остаток после отката не должен стать меньше зарезервированного на партии (A1-18)
+                if (round((float)$sklRow['kol_tk'] - $kol_op, 4) < round((float)($sklRow['kol_rzm'] ?? 0), 4))
+                    return ['ok' => false, 'error' => 'STOCK IS RESERVED: release reservations first'];
             }
 
             if ($sklRow) {
@@ -144,6 +147,16 @@ function rollback_line($conn, $opr, $doc, $arm_dt_zk, $strict = true) {
                     $conn->prepare("DELETE FROM ms_skl WHERE nm_zp=?")->execute([$nm_zps]);
                 }
             }
+        }
+
+        // Последняя закупочная цена (ms_ops.sm_pr, каталог ms_prs) откатом НЕ возвращается — прежнее
+        // значение нигде не хранится (это «последняя известная цена», а не журнал); следующий приход
+        // выставит её заново (аудит A1-18: сознательное решение).
+        // ms_ops.kl_pr — накопленное количество прихода по товару: проведение прибавляло его
+        // (process_receiving_doc 4d), откат не вычитал (D-13). Не опускаем ниже нуля.
+        if ($nm_zpo > 0) {
+            $conn->prepare("UPDATE ms_ops SET kl_pr = CASE WHEN COALESCE(kl_pr, 0) - ? > 0 THEN COALESCE(kl_pr, 0) - ? ELSE 0 END WHERE nm_zp = ?")
+                 ->execute([$kol_op, $kol_op, $nm_zpo]);
         }
 
         // Строку обратно в st_dk='1'
@@ -175,10 +188,16 @@ function rollback_line($conn, $opr, $doc, $arm_dt_zk, $strict = true) {
 
         // Принимающий: убрать количество обратно
         if ($nm_zpp > 0) {
-            $sklP = $conn->prepare("SELECT nm_zp, kol_tk FROM ms_skl WHERE nm_zp=?");
+            $sklP = $conn->prepare("SELECT nm_zp, kol_tk FROM ms_skl WHERE nm_zp=?" . sql_for_update($conn));
             $sklP->execute([$nm_zpp]);
             $rowP = $sklP->fetch(PDO::FETCH_ASSOC);
             if ($strict && !$rowP) return ['ok' => false, 'error' => "DEST STOCK NOT FOUND ($nm_zpp)"];
+            // Как в OTKATPRI: если с принимающей партии уже расходовали, вычесть нечего.
+            // Без проверки партия удалялась, а исходная получала количество обратно ЦЕЛИКОМ —
+            // разница появлялась на складе из воздуха, а расходная строка ссылалась на
+            // удалённую партию (аудит 2026-10-03, D-04).
+            if ($strict && $rowP && round((float)$rowP['kol_tk'], 4) < $kol_op)
+                return ['ok' => false, 'error' => 'NOT ENOUGH STOCK AT DESTINATION TO ROLLBACK'];
             if ($rowP) {
                 $rest = round((float)$rowP['kol_tk'] - $kol_op, 4);
                 if ($rest > 0) {
@@ -191,7 +210,7 @@ function rollback_line($conn, $opr, $doc, $arm_dt_zk, $strict = true) {
 
         // Исходный: вернуть количество
         if ($nm_zps > 0) {
-            $sklS = $conn->prepare("SELECT nm_zp, kol_tk FROM ms_skl WHERE nm_zp=?");
+            $sklS = $conn->prepare("SELECT nm_zp, kol_tk FROM ms_skl WHERE nm_zp=?" . sql_for_update($conn));
             $sklS->execute([$nm_zps]);
             $rowS = $sklS->fetch(PDO::FETCH_ASSOC);
             if ($rowS) {
@@ -199,6 +218,9 @@ function rollback_line($conn, $opr, $doc, $arm_dt_zk, $strict = true) {
                 // IF() — MySQL-only; считаем pr_zp в PHP вместо SQL-условия (портируемо).
                 $conn->prepare("UPDATE ms_skl SET kol_tk=?, pr_zp=? WHERE nm_zp=?")
                      ->execute([$rest, $rest != 0 ? '1' : '0', $nm_zps]);
+            } elseif ($strict) {
+                // Партии-источника нет: молча «откатить» значило потерять количество (A1-15)
+                return ['ok' => false, 'error' => "STOCK RECORD NOT FOUND ($nm_zps)"];
             }
         }
 
@@ -212,14 +234,50 @@ function rollback_line($conn, $opr, $doc, $arm_dt_zk, $strict = true) {
         // вернуть прежнему владельцу по логу ms_ser.
         restore_consumed_serials($conn, $nm_zp);
 
+        // Резервы, погашенные этой строкой при проведении (шаг 4e process_expenditure_doc):
+        // возвращаем из журнала ms_rsl, иначе после отката отгрузки заказ открыт, а товар
+        // под него уже не зарезервирован (аудит 2026-10-03, D-13). И резерв на самой партии
+        // (kol_rzm) — проведение уменьшало его для строк с pr_rzm.
+        rsl_restore_line($conn, $nm_zp);
+        if ((int)($opr['pr_rzm'] ?? 0) > 0 && $nm_zps > 0) {
+            // Проведение сняло резерв «с отсечкой на нуле» (снято могло быть меньше kol_op), а сколько
+            // именно — не записано. Поэтому возвращаем не больше, чем лежит на партии (A1-05).
+            $conn->prepare("UPDATE ms_skl SET kol_rzm = CASE WHEN COALESCE(kol_rzm, 0) + ? > kol_tk THEN kol_tk ELSE COALESCE(kol_rzm, 0) + ? END WHERE nm_zp = ?")
+                 ->execute([$kol_op, $kol_op, $nm_zps]);
+        }
+
+        // Зеркальная приходная '+' строка перемещения (её nm_zp лежит в nm_zpa расходной,
+        // см. process_expenditure_doc 4g) исчезает вместе с парой. Откат документа целиком
+        // удаляет её сам при обходе строк, но откат ОДНОЙ строки (rollback_single_line,
+        // '+' строки в диалоге скрыты) оставлял её висеть проведённой: шапка не открывалась,
+        // а строку нельзя было провести повторно (D-08). Ссылку nm_zpa тоже обнуляем —
+        // иначе она указывает на удалённую запись.
+        $mirrorId = (int)($opr['nm_zpa'] ?? 0);
+        if ($mirrorId > 0) {
+            $conn->prepare("DELETE FROM ms_opr WHERE nm_zp=? AND pr_op='+' AND nm_zpd=?")
+                 ->execute([$mirrorId, $opr['nm_zpd']]);
+        }
+
         // Строку обратно в st_dk='1'
-        $conn->prepare("UPDATE ms_opr SET st_dk='1', nm_zpp=0 WHERE nm_zp=?")->execute([$nm_zp]);
+        $conn->prepare("UPDATE ms_opr SET st_dk='1', nm_zpp=0, nm_zpa=0 WHERE nm_zp=?")->execute([$nm_zp]);
         return ['ok' => true];
     }
 
     // ── kd_op=3: OTKATKAS ────────────────────────────────────────────────────
     if ($kd_op === '3') {
         if ($strict && $st_dk === '1') return ['ok' => false, 'error' => 'LINE IS NOT PROCESSED'];
+
+        // Зеркало шага «Обновляем баланс контрагента» в process_cash_doc
+        // (pos_cash.php): там sm_os += (sm_op - sm_op1) для строк с kd_ps.
+        // Без этого повторное проведение откатанной кассы удваивало движение долга.
+        $kdPsLine = (int)($opr['kd_ps'] ?? 0);
+        if ($kdPsLine > 0 && $st_dk === '0') {
+            $saldo = (float)($opr['sm_op'] ?? 0) - (float)($opr['sm_op1'] ?? 0);
+            $conn->prepare(
+                "UPDATE sprps SET sm_os = COALESCE(sm_os, 0) - ? WHERE kd_ps = ?"
+            )->execute([$saldo, $kdPsLine]);
+        }
+
         $conn->prepare("UPDATE ms_opr SET st_dk='1' WHERE nm_zp=?")->execute([$nm_zp]);
         return ['ok' => true];
     }
@@ -232,29 +290,54 @@ function rollback_line($conn, $opr, $doc, $arm_dt_zk, $strict = true) {
     }
 
     // ── kd_op=7, pr_ch=70: OTKATKOR (Correction) ─────────────────────────────
-    // Не дельта-откат: строка хранит снимок "до" (kol_op/sm_op) — просто
-    // возвращаем склад к этому снимку, а не reverse движения количества.
+    // Строка корректировки хранит снимок «до» (kol_op/sm_op) и целевое «после»
+    // (kol_op1/sm_op1). Откат отменяет ДЕЛЬТУ корректировки, а не задаёт партии снимок «до»
+    // как абсолютное число: если после корректировки с партии уже что-то продали, абсолютный
+    // откат «воскрешал» проданное (остаток снова = «до», хотя продано N штук; аудит
+    // 2026-10-03, D-18). Дельта: новый остаток = текущий − (после − до). Без последующих
+    // движений результат тот же, что давал снимок.
     if ($kd_op === '7' && (int)($doc['pr_ch'] ?? 0) === 70) {
         if ($strict && $st_dk === '1') return ['ok' => false, 'error' => 'LINE IS NOT PROCESSED'];
 
         $nm_zps = (int)$opr['nm_zps'];
+        $createdByLine = false;
         if ($nm_zps > 0) {
-            $skl = $conn->prepare("SELECT nm_zp FROM ms_skl WHERE nm_zp=?");
+            $skl = $conn->prepare("SELECT nm_zp, kol_tk, nm_zps FROM ms_skl WHERE nm_zp=?" . sql_for_update($conn));
             $skl->execute([$nm_zps]);
-            if ($skl->fetch()) {
+            $cur = $skl->fetch(PDO::FETCH_ASSOC);
+            // Партию создала САМА эта строка (новая позиция, nm_zps=0 при проведении) — тогда
+            // у партии ms_skl.nm_zps == id строки, см. process_correction_doc.
+            $createdByLine = $cur && (int)$cur['nm_zps'] === $nm_zp;
+            if ($cur) {
                 $kol_before = round((float)$opr['kol_op'], 4);
+                $kol_after  = round((float)$opr['kol_op1'], 4);
                 $sm_before  = (float)$opr['sm_op'];
-                if ($kol_before < 0.0001) {
-                    // До корректировки позиции не было вообще — убираем запись склада.
+                $new_kol    = round((float)$cur['kol_tk'] - ($kol_after - $kol_before), 4);
+
+                if ($new_kol < -0.0001) {
+                    // С партии после корректировки продано/списано больше, чем было бы без неё.
+                    if ($strict) return ['ok' => false, 'error' => 'NOT ENOUGH STOCK TO ROLLBACK (stock was issued after the correction)'];
+                    $new_kol = 0.0;
+                }
+                if ($createdByLine && $new_kol < 0.0001) {
+                    // До корректировки позиции не было вообще — убираем созданную ею запись склада.
                     $conn->prepare("DELETE FROM ms_skl WHERE nm_zp=?")->execute([$nm_zps]);
                 } else {
-                    $conn->prepare("UPDATE ms_skl SET kol_tk=?, sm_tk=?, pr_zp='1' WHERE nm_zp=?")
-                         ->execute([$kol_before, $sm_before, $nm_zps]);
+                    $conn->prepare("UPDATE ms_skl SET kol_tk=?, sm_tk=?, pr_zp=? WHERE nm_zp=?")
+                         ->execute([$new_kol, $sm_before, $new_kol < 0.0001 ? '0' : '1', $nm_zps]);
                 }
             }
         }
 
-        $conn->prepare("UPDATE ms_opr SET st_dk='1', nm_zps=0 WHERE nm_zp=?")->execute([$nm_zp]);
+        // Связь строки с партией сбрасываем только для партии, которую строка САМА создала.
+        // Раньше nm_zps обнулялся всегда: откатанная корректировка уже существующей партии
+        // теряла выбранную партию, и повторное проведение создавало новую позицию рядом со
+        // старой вместо правки партии.
+        if ($createdByLine) {
+            $conn->prepare("UPDATE ms_opr SET st_dk='1', nm_zps=0 WHERE nm_zp=?")->execute([$nm_zp]);
+        } else {
+            $conn->prepare("UPDATE ms_opr SET st_dk='1' WHERE nm_zp=?")->execute([$nm_zp]);
+        }
         return ['ok' => true];
     }
 
@@ -268,12 +351,12 @@ function rollback_line($conn, $opr, $doc, $arm_dt_zk, $strict = true) {
         $pr_op  = $opr['pr_op'];
 
         if ($nm_zps > 0) {
-            $skl = $conn->prepare("SELECT nm_zp, kol_tk FROM ms_skl WHERE nm_zp=?");
+            $skl = $conn->prepare("SELECT nm_zp, kol_tk FROM ms_skl WHERE nm_zp=?" . sql_for_update($conn));
             $skl->execute([$nm_zps]);
             $row = $skl->fetch(PDO::FETCH_ASSOC);
 
+            if ($strict && !$row) return ['ok' => false, 'error' => "STOCK NOT FOUND ($nm_zps)"];   // и для «−» строки (A1-15)
             if ($strict && $pr_op === '+') {
-                if (!$row) return ['ok' => false, 'error' => "STOCK NOT FOUND ($nm_zps)"];
                 if (round((float)$row['kol_tk'], 4) < $kol_op)
                     return ['ok' => false, 'error' => 'NOT ENOUGH STOCK TO ROLLBACK'];
             }
@@ -285,6 +368,11 @@ function rollback_line($conn, $opr, $doc, $arm_dt_zk, $strict = true) {
                     // IF() — MySQL-only; считаем pr_zp в PHP вместо SQL-условия (портируемо).
                     $conn->prepare("UPDATE ms_skl SET kol_tk=?, pr_zp=? WHERE nm_zp=?")
                          ->execute([$rest, $rest != 0 ? '1' : '0', $nm_zps]);
+                    // Резерв партии, снятый проведением (documents.php, ветка pr_rzm), — как в откате расхода
+                    if ((int)($opr['pr_rzm'] ?? 0) > 0) {
+                        $conn->prepare("UPDATE ms_skl SET kol_rzm = CASE WHEN COALESCE(kol_rzm, 0) + ? > kol_tk THEN kol_tk ELSE COALESCE(kol_rzm, 0) + ? END WHERE nm_zp = ?")
+                             ->execute([$kol_op, $kol_op, $nm_zps]);
+                    }
                 } else {
                     // Приходная строка: убираем с приходного склада
                     $rest = round((float)$row['kol_tk'] - $kol_op, 4);
@@ -305,8 +393,17 @@ function rollback_line($conn, $opr, $doc, $arm_dt_zk, $strict = true) {
             }
         } else {
             // Расходная строка (списанный компонент) — вернуть серийники,
-            // если списывали с S/N (см. consume_serial_numbers).
+            // если списывали с S/N (см. consume_serial_numbers) и резервы, погашенные
+            // проведением (журнал ms_rsl, D-13).
             restore_consumed_serials($conn, $nm_zp);
+            rsl_restore_line($conn, $nm_zp);
+        }
+
+        // ms_ops.kl_pr — накопленное количество прихода: проведение «+» строки производства
+        // прибавляло его, откат не вычитал (D-13). Не опускаем ниже нуля.
+        if ($pr_op === '+' && $nm_zpo > 0) {
+            $conn->prepare("UPDATE ms_ops SET kl_pr = CASE WHEN COALESCE(kl_pr, 0) - ? > 0 THEN COALESCE(kl_pr, 0) - ? ELSE 0 END WHERE nm_zp = ?")
+                 ->execute([$kol_op, $kol_op, $nm_zpo]);
         }
 
         $conn->prepare("UPDATE ms_opr SET st_dk='1' WHERE nm_zp=?")->execute([$nm_zp]);
@@ -321,24 +418,13 @@ function rollback_line($conn, $opr, $doc, $arm_dt_zk, $strict = true) {
         $nm_zps = (int)$opr['nm_zps']; // откуда взяли
         $nm_zpp = (int)$opr['nm_zpp']; // куда отдали (новая цена)
 
-        // Исходный склад: вернуть количество
-        if ($nm_zps > 0) {
-            $s = $conn->prepare("SELECT kol_tk FROM ms_skl WHERE nm_zp=?");
-            $s->execute([$nm_zps]);
-            $r = $s->fetch(PDO::FETCH_ASSOC);
-            if ($r) {
-                $rest = round((float)$r['kol_tk'] + $kol_op, 4);
-                // IF() — MySQL-only; считаем pr_zp в PHP вместо SQL-условия (портируемо).
-                $conn->prepare("UPDATE ms_skl SET kol_tk=?, pr_zp=? WHERE nm_zp=?")
-                     ->execute([$rest, $rest != 0 ? '1' : '0', $nm_zps]);
-            }
-        }
-
         // Новая запись: убрать количество
         if ($nm_zpp > 0) {
-            $s = $conn->prepare("SELECT kol_tk FROM ms_skl WHERE nm_zp=?");
+            $s = $conn->prepare("SELECT kol_tk FROM ms_skl WHERE nm_zp=?" . sql_for_update($conn));
             $s->execute([$nm_zpp]);
             $r = $s->fetch(PDO::FETCH_ASSOC);
+            if ($strict && $r && round((float)$r['kol_tk'], 4) < $kol_op)
+                return ['ok' => false, 'error' => 'NOT ENOUGH STOCK AT DESTINATION TO ROLLBACK'];
             if ($r) {
                 $rest = round((float)$r['kol_tk'] - $kol_op, 4);
                 if ($rest > 0) {
@@ -349,7 +435,26 @@ function rollback_line($conn, $opr, $doc, $arm_dt_zk, $strict = true) {
             }
         }
 
-        $conn->prepare("UPDATE ms_opr SET st_dk='1' WHERE nm_zp=?")->execute([$nm_zp]);
+        // Исходный склад: вернуть количество
+        if ($nm_zps > 0) {
+            $s = $conn->prepare("SELECT kol_tk FROM ms_skl WHERE nm_zp=?" . sql_for_update($conn));
+            $s->execute([$nm_zps]);
+            $r = $s->fetch(PDO::FETCH_ASSOC);
+            if ($r) {
+                $rest = round((float)$r['kol_tk'] + $kol_op, 4);
+                // IF() — MySQL-only; считаем pr_zp в PHP вместо SQL-условия (портируемо).
+                $conn->prepare("UPDATE ms_skl SET kol_tk=?, pr_zp=? WHERE nm_zp=?")
+                     ->execute([$rest, $rest != 0 ? '1' : '0', $nm_zps]);
+            } elseif ($strict) {
+                return ['ok' => false, 'error' => "STOCK RECORD NOT FOUND ($nm_zps)"];   // A1-15
+            }
+        }
+
+        // nm_zpp обнуляем: партия-приёмник уценки удалена (или уменьшена) выше. Если ссылку
+        // оставить, повторное проведение (process_discount_doc) считает партию уже
+        // существующей, делает UPDATE несуществующей строки (0 rows), а исходная партия
+        // уже обнулена — товар пропадает со склада без ошибки (аудит 2026-10-03, D-03).
+        $conn->prepare("UPDATE ms_opr SET st_dk='1', nm_zpp=0 WHERE nm_zp=?")->execute([$nm_zp]);
         return ['ok' => true];
     }
 
@@ -364,10 +469,18 @@ function rollback_document($conn, $nm_zpd, $user_id, $strict = true) {
     try {
         $conn->beginTransaction();
 
-        $doc = $conn->prepare("SELECT * FROM ms_dok WHERE nm_zp=?");
+        $doc = $conn->prepare("SELECT * FROM ms_dok WHERE nm_zp=?" . sql_for_update($conn));
         $doc->execute([$nm_zpd]);
         $docRow = $doc->fetch(PDO::FETCH_ASSOC);
         if (!$docRow) { $conn->rollBack(); return ['success'=>false,'error'=>'Document not found']; }
+
+        // Автоматический кассовый двойник (kd_op=3, код «G-…») создан проведением продажи/прихода и не
+        // двигал баланс контрагента: откат отдельно вычел бы его из sprps.sm_os. Он исчезает вместе с
+        // исходным документом (см. ниже) — откатывать его самостоятельно нельзя (A1-12).
+        if ((string)$docRow['kd_op'] === '3' && strncmp((string)$docRow['kd_dk'], 'G-', 2) === 0) {
+            $conn->rollBack();
+            return ['success'=>false,'error'=>'Automatic cash document: roll back the source document'];
+        }
 
         $arm = $conn->query("SELECT dt_zk FROM sprarm LIMIT 1")->fetch(PDO::FETCH_ASSOC);
         $arm_dt_zk = $arm['dt_zk'] ?? '1900-01-01';
@@ -389,13 +502,21 @@ function rollback_document($conn, $nm_zpd, $user_id, $strict = true) {
             return ['success'=>false,'error'=>'No processed lines found'];
         }
 
+        // Все партии документа — сразу и по возрастанию nm_zp (общий порядок блокировок, A1-13)
+        lock_batches($conn, array_merge(array_column($lineRows, 'nm_zps'), array_column($lineRows, 'nm_zpp')));
+
         $errors = [];
         foreach ($lineRows as $ln) {
             $r = rollback_line($conn, $ln, $docRow, $arm_dt_zk, $strict);
             if (!$r['ok']) $errors[] = "Line {$ln['nm_zp']}: {$r['error']}";
         }
 
-        if (!empty($errors) && $strict) {
+        // Любая ошибка строки отменяет откат ВСЕГО документа, и в пакетном режиме тоже.
+        // Раньше при strict=false ошибки игнорировались, шапка открывалась, кассовый двойник
+        // и налоги удалялись — документ оказывался наполовину откатанным (часть строк
+        // проведена, шапка открыта), повторное проведение дублировало эффект (D-05).
+        // Пакетный откат (mass_rollback) просто пишет ошибку по документу и идёт дальше.
+        if (!empty($errors)) {
             $conn->rollBack();
             return ['success'=>false,'error'=>implode('; ', $errors)];
         }
@@ -409,13 +530,10 @@ function rollback_document($conn, $nm_zpd, $user_id, $strict = true) {
         // не находился вообще (деньги оставались проведёнными после "отката"),
         // а при совпадении номера+даты с ЧУЖИМ кассовым документом — удаляли
         // его вместо своего.
-        if (!empty($docRow['nm_ka'])) {
-            $companionKdDk = gen_document_code($docRow['kd_dk'] . '|' . $docRow['dt_dk']);
-            $companion = $conn->prepare(
-                "SELECT nm_zp FROM ms_dok WHERE kd_dk=? AND dt_dk=? AND kd_op='3'"
-            );
-            $companion->execute([$companionKdDk, $docRow['dt_dk']]);
-            $companionId = (int)$companion->fetchColumn();
+        // Без условия по nm_ka шапки: дневной POS-документ создаётся первым чеком, и если тот был без
+        // счёта, а следующий со счётом, nm_ka шапки пуст при существующем двойнике (A1-08)
+        {
+            $companionId = cash_companion_id($conn, $docRow);
             if ($companionId) {
                 $conn->prepare(
                     "DELETE FROM ms_opr WHERE nm_zpd=? AND kd_op='3'"
@@ -426,11 +544,39 @@ function rollback_document($conn, $nm_zpd, $user_id, $strict = true) {
             }
         }
 
-        // Итоги поставщика: откатить сумму
+        // Баланс контрагента (sprps.sm_os): откат обязан быть зеркальным проведению.
+        // Приход (kd_op=1, process_receiving_doc шаг 5) делает sm_os += sm_zd, поэтому
+        // откат вычитает; расход/продажа (kd_op=2/5, process_expenditure_doc шаг 5)
+        // делает sm_os -= sm_zd, поэтому откат ПРИБАВЛЯЕТ. Раньше блок вычитал для
+        // любого kd_op — откат продажи в долг на 100 давал долг -200 вместо 0, а откат
+        // производства/уценки двигал баланс, который их проведение не трогало.
+        // Кассовые документы (kd_op=3) двигают sm_os построчно — см. rollback_line.
         if (!empty($docRow['kd_ps']) && empty($docRow['nm_ka'])) {
-            $conn->prepare(
-                "UPDATE sprps SET sm_os = COALESCE(sm_os,0) - ? WHERE kd_ps=?"
-            )->execute([$docRow['sm_zd'], $docRow['kd_ps']]);
+            $kdOpDoc = (string)$docRow['kd_op'];
+            $balanceDelta = null;
+            if ($kdOpDoc === '1') {
+                $balanceDelta = -(float)$docRow['sm_zd'];
+            } elseif ($kdOpDoc === '2' || $kdOpDoc === '5') {
+                $balanceDelta = (float)$docRow['sm_zd'];
+            }
+            if ($balanceDelta !== null) {
+                $conn->prepare(
+                    "UPDATE sprps SET sm_os = COALESCE(sm_os,0) + ? WHERE kd_ps=?"
+                )->execute([$balanceDelta, $docRow['kd_ps']]);
+            }
+        }
+
+        // Дневной POS-документ (kd_op=5 без контрагента в шапке): долг по строкам «в долг» (kd_ps > 0,
+        // счёта нет). Шапка с sm_zd > 0 — признак документа нового формата (см. pos_sell_items);
+        // у старых POS-документов поле пустое, и там баланс не трогаем, как раньше.
+        if (empty($docRow['kd_ps']) && (string)$docRow['kd_op'] === '5' && (float)($docRow['sm_zd'] ?? 0) > 0) {
+            $debt = $conn->prepare("SELECT kd_ps, SUM(kol_op * sm_op) AS amt FROM ms_opr
+                                    WHERE nm_zpd = ? AND kd_ps > 0 AND (nm_ka IS NULL OR nm_ka = 0) GROUP BY kd_ps");
+            $debt->execute([$nm_zpd]);
+            foreach ($debt->fetchAll(PDO::FETCH_ASSOC) as $d) {
+                $conn->prepare("UPDATE sprps SET sm_os = COALESCE(sm_os,0) + ? WHERE kd_ps=?")
+                     ->execute([round((float)$d['amt'], 4), $d['kd_ps']]);
+            }
         }
 
         // Авто-налог (ms_sum, pr_sum=1) — считается заново при каждом проведении
@@ -455,7 +601,7 @@ function rollback_document($conn, $nm_zpd, $user_id, $strict = true) {
     } catch (Exception $e) {
         $conn->rollBack();
         error_log("rollback_document: " . $e->getMessage());
-        return ['success'=>false,'error'=>$e->getMessage()];
+        return ['success'=>false,'error'=>client_error($e)];
     }
 }
 
@@ -466,15 +612,36 @@ function rollback_single_line($conn, $opr_nm_zp, $user_id) {
     try {
         $conn->beginTransaction();
 
-        $opr = $conn->prepare("SELECT * FROM ms_opr WHERE nm_zp=?");
+        $opr = $conn->prepare("SELECT nm_zpd FROM ms_opr WHERE nm_zp=?");
+        $opr->execute([$opr_nm_zp]);
+        $nm_zpd = $opr->fetchColumn();
+        if ($nm_zpd === false) { $conn->rollBack(); return ['success'=>false,'error'=>'Line not found']; }
+
+        // Порядок как в rollback_document: сначала шапка, потом строка. Строку перечитываем
+        // уже под блокировкой шапки — иначе два параллельных отката одной строки оба видят st_dk='0'.
+        $doc = $conn->prepare("SELECT * FROM ms_dok WHERE nm_zp=?" . sql_for_update($conn));
+        $doc->execute([$nm_zpd]);
+        $docRow = $doc->fetch(PDO::FETCH_ASSOC);
+        if (!$docRow) { $conn->rollBack(); return ['success'=>false,'error'=>'Document not found']; }
+
+        $opr = $conn->prepare("SELECT * FROM ms_opr WHERE nm_zp=?" . sql_for_update($conn));
         $opr->execute([$opr_nm_zp]);
         $oprRow = $opr->fetch(PDO::FETCH_ASSOC);
         if (!$oprRow) { $conn->rollBack(); return ['success'=>false,'error'=>'Line not found']; }
+        if ((string)$oprRow['st_dk'] !== '0') { $conn->rollBack(); return ['success'=>false,'error'=>'Line is not processed']; }
 
-        $doc = $conn->prepare("SELECT * FROM ms_dok WHERE nm_zp=?");
-        $doc->execute([$oprRow['nm_zpd']]);
-        $docRow = $doc->fetch(PDO::FETCH_ASSOC);
-        if (!$docRow) { $conn->rollBack(); return ['success'=>false,'error'=>'Document not found']; }
+        // Последняя проведённая строка = откат документа целиком: баланс контрагента, кассовый
+        // двойник, налоги и sm_zd откатывает только rollback_document.
+        // Зеркальные приходные строки перемещения (kd_op 2/5, pr_op='+') не считаем: они уходят
+        // вместе со своей строкой и в списке строк не видны — иначе у перемещения с одной реальной
+        // строкой её можно было откатить отдельно и оставить проведённую шапку без строк.
+        $left = $conn->prepare("SELECT COUNT(*) FROM ms_opr WHERE nm_zpd=? AND st_dk='0'
+                                AND NOT (kd_op IN ('2', '5') AND COALESCE(pr_op, '') = '+')");
+        $left->execute([$nm_zpd]);
+        if ((int)$left->fetchColumn() <= 1) {
+            $conn->rollBack();
+            return ['success'=>false,'error'=>'Last processed line: roll back the whole document'];
+        }
 
         $arm = $conn->query("SELECT dt_zk FROM sprarm LIMIT 1")->fetch(PDO::FETCH_ASSOC);
         $arm_dt_zk = $arm['dt_zk'] ?? '1900-01-01';
@@ -482,23 +649,13 @@ function rollback_single_line($conn, $opr_nm_zp, $user_id) {
         $r = rollback_line($conn, $oprRow, $docRow, $arm_dt_zk, true);
         if (!$r['ok']) { $conn->rollBack(); return ['success'=>false,'error'=>$r['error']]; }
 
-        // Если ВСЕ строки документа теперь st_dk='1' — открыть шапку
-        $processed = $conn->prepare(
-            "SELECT COUNT(*) FROM ms_opr WHERE nm_zpd=? AND st_dk='0'"
-        );
-        $processed->execute([$oprRow['nm_zpd']]);
-        if ((int)$processed->fetchColumn() === 0) {
-            $conn->prepare("UPDATE ms_dok SET st_dk='1', dt_ob=NULL WHERE nm_zp=?")
-                 ->execute([$oprRow['nm_zpd']]);
-        }
-
         $conn->commit();
         return ['success'=>true];
 
     } catch (Exception $e) {
         $conn->rollBack();
         error_log("rollback_single_line: " . $e->getMessage());
-        return ['success'=>false,'error'=>$e->getMessage()];
+        return ['success'=>false,'error'=>client_error($e)];
     }
 }
 

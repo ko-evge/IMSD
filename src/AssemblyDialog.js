@@ -17,7 +17,7 @@
  */
 
 import * as ui from './UIKit/index.js';
-import { apiPost, fmtNum } from './docUtils.js';
+import { apiPost, fmtNum, esc } from './docUtils.js';
 import { openReport } from './api.js';
 import { trs } from './i18n.js';
 
@@ -65,6 +65,7 @@ export class AssemblyDialog {
   // Реестр изделий (Short — список, Full — с составом каждого), PForm2.
   _showRegister() {
     const dlg = new ui.Dialog(trs('Products Register'));
+    ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     dlg.setWidth('300px');
     const body = document.createElement('div');
     body.style.cssText = 'display:flex;flex-direction:column;gap:12px;padding:14px';
@@ -210,8 +211,8 @@ class ComponentBuilder {
 
   _renderInfo() {
     const batch = parseFloat(this._assembly.kl_bl) || 1;
-    const batchNote = batch > 1 ? ` &nbsp; ${trs('Recipe batch')}: <b>${fmtNum(batch, 2)}</b> ${trs('units')}` : '';
-    this._infoBar.innerHTML = `<b>${this._assembly.im_iz || '—'}</b> &nbsp; ${trs('Cost')}: <b>${fmtNum(this._assembly.sb_izs, 2)}</b>${batchNote}`;
+    const batchNote = batch > 1 ? ` &nbsp; ${esc(trs('Recipe batch'))}: <b>${fmtNum(batch, 2)}</b> ${esc(trs('units'))}` : '';
+    this._infoBar.innerHTML = `<b>${esc(this._assembly.im_iz || '—')}</b> &nbsp; ${esc(trs('Cost'))}: <b>${fmtNum(this._assembly.sb_izs, 2)}</b>${batchNote}`;
   }
 
   // Размер партии рецепта (kl_bl) — сколько единиц/порций даёт рецепт как он
@@ -221,6 +222,7 @@ class ComponentBuilder {
   // себестоимость/списание.
   _editBatchSize() {
     const dlg = new ui.Dialog(trs('Batch Size'));
+    ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     dlg.setWidth('340px');
     const body = document.createElement('div');
     body.style.cssText = 'padding:16px;display:flex;flex-direction:column;gap:12px';
@@ -259,7 +261,7 @@ class ComponentBuilder {
 
   async _onQtyEdit(e) {
     if (e.column !== 'kl_iz') return;
-    const comp = this._components[e.rowIndex];
+    const comp = e.row;   // объект строки, не индекс (A3-02)
     if (!comp) return;
     await apiPost('update_assembly_component', { nm_zp: comp.nm_zp, kl_iz: parseFloat(e.value) || 0 });
     await this._load();
@@ -272,6 +274,7 @@ class ComponentBuilder {
     const batch = parseFloat(this._assembly.kl_bl) || 1;
 
     const dlg = new ui.Dialog(trs('Add Item'));
+    ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     dlg.setWidth('380px');
     const body = document.createElement('div');
     body.style.cssText = 'padding:16px;display:flex;flex-direction:column;gap:12px';

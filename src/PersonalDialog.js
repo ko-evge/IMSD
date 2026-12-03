@@ -61,6 +61,10 @@ export class PersonalDialog {
 
     document.addEventListener('keydown', this._onKey = (e) => {
       if (!this._dialog.element?.isConnected || this._dialog.element.style.display === 'none') return;
+      // Только когда это верхний диалог (поверх может быть confirm) и фокус не в поле ввода/правке ячейки —
+      // там Delete/Insert правят текст, а не строки (A3-13)
+      if (ui.Dialog._stack[ui.Dialog._stack.length - 1] !== this._dialog) return;
+      if (e.target?.closest?.('input, textarea, select, [contenteditable="true"], td.editing')) return;
       if (e.key === 'Insert') { e.preventDefault(); this._onNew(); }
       if (e.key === 'Delete') { e.preventDefault(); this._onDelete(); }
     }, true);
@@ -89,6 +93,7 @@ export class PersonalDialog {
 
   async _onNew() {
     const dlg = new ui.Dialog(trs('[531] New Executor'));
+    ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     dlg.setWidth('460px');
     dlg.setHeight('330px');
 
@@ -192,10 +197,10 @@ export class PersonalDialog {
   }
 
   async _onCellEdit(e) {
-    const row = this._rows[e.rowIndex];
+    const row = e.row;   // объект строки, а не индекс: после сортировки/фильтра индекс не совпадает с this._rows (A3-02)
     if (!row?.nm_zp) return;
 
-    row[e.key] = e.value;
+    row[e.column] = e.value;
 
     try {
       await apiPost('update_rab', {

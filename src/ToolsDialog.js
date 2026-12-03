@@ -7,6 +7,8 @@
  * Доступность пунктов фильтруется правами: acsTool()/isAdmin() из access.js.
  */
 import * as ui from './UIKit/index.js';
+import { appState } from './state.js';
+import { openReport } from './api.js';
 import { showRollbackDialog } from './RollbackDialog.js';
 import { showSpecialOpsDialog } from './SpecialOpsDialog.js';
 import { showLocationManagerDialog } from './LocationManagerDialog.js';
@@ -227,7 +229,7 @@ const BUTTONS = [
     ['User Access',     () => import('./UserAccessDialog.js').then(m => new m.UserAccessDialog().show()), 'users', 'Assign per-user permissions for menus and actions.'],
     ['System',          systemSettings,                            'system',          'Configure company-wide settings: default company, exchange rate, period lock, default POS sale operation.'],
     ['Events',          () => new EventLogDialog().show(),          'events',          'Manage automatic alert rules (e.g. low-stock thresholds) and view triggered event history.'],
-    ['Import',          () => window.open('import/import.html', '_blank'), 'import', 'Bulk-import data from an Excel/CSV file into the system.'],
+    ['Import',          () => openReport('import/import.html'), 'import', 'Bulk-import data from an Excel/CSV file into the system.'],
     ['Report Designer', () => new ReportManagerDialog().show(),     'report_designer', 'Open the visual editor to design or modify printed report templates.'],
     ['Companies',       () => openRef('sprps', 'Companies'),       'companies',       'Manage the list of companies — suppliers, customers, counterparties.'],
     ['Warehouses',      () => openRef('sprsk', 'Warehouses'),       'warehouses',      'Manage the list of physical warehouses.'],
@@ -242,9 +244,19 @@ const BUTTONS = [
 ];
 
 let toolsDialogInstance = null;
+let toolsDialogUserId = null;
 
 export function showToolsDialog() {
+    // Окно кешируется между открытиями, а logout страницу не перезагружает: следующий вошедший
+    // пользователь видел бы набор кнопок предыдущего (например, админские System/Special Ops) —
+    // пересобираем окно, если пользователь сменился (аудит 2026-10-03, F-18).
+    const uid = appState.user?.user_id ?? null;
+    if (toolsDialogInstance && toolsDialogUserId !== uid) {
+        toolsDialogInstance.destroy();
+        toolsDialogInstance = null;
+    }
     if (toolsDialogInstance) { toolsDialogInstance.show(); return; }
+    toolsDialogUserId = uid;
 
     const dialog = new ui.Dialog(trs('[401] Tools'));
     toolsDialogInstance = dialog;

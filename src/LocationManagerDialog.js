@@ -19,6 +19,7 @@ import { trs } from './i18n.js';
 
 export function showLocationManagerDialog() {
     const dialog = new ui.Dialog(trs('[541] Location'));
+    ui.Dialog.autoDestroy(dialog);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
     const w = Math.min(Math.floor(window.innerWidth  * 0.70), 900);
     const h = Math.min(Math.floor(window.innerHeight * 0.75), 640);
     dialog.setWidth(w + 'px');
@@ -117,6 +118,7 @@ export function showLocationManagerDialog() {
         if (!currentWarehouse) { ui.Dialog.alert(trs('Location'), trs('Select a warehouse first')); return; }
 
         const dlg = new ui.Dialog(trs('New Cell'));
+        ui.Dialog.autoDestroy(dlg);   // одноразовое окно: убираем из DOM при закрытии (A3-14)
         dlg.setWidth('320px');
         const body = document.createElement('div');
         body.style.cssText = 'padding:16px;display:flex;flex-direction:column;gap:8px';
@@ -162,7 +164,7 @@ export function showLocationManagerDialog() {
     async function clearCell() {
         if (!selectedCell) { ui.Dialog.alert(trs('Location'), trs('Select a cell first')); return; }
         if (!selectedCell.kd_im || selectedCell.kd_im === 0) { ui.Dialog.alert(trs('Location'), trs('Cell is already empty')); return; }
-        ui.Dialog.confirm(trs(`Clear cell ${selectedCell.kd_lc}?`), async () => {
+        ui.Dialog.confirm(trs('Clear cell {cell}?').replace('{cell}', selectedCell.kd_lc), async () => {
             const r = await apiPost('clear_location', { nm_zp: selectedCell.nm_zp });
             if (r.success) await loadCells();
             else ui.Dialog.alert(trs('Error'), r.error);
@@ -171,7 +173,7 @@ export function showLocationManagerDialog() {
 
     async function deleteCell() {
         if (!selectedCell) { ui.Dialog.alert(trs('Location'), trs('Select a cell first')); return; }
-        ui.Dialog.confirm(trs(`Delete cell ${selectedCell.kd_lc}?`), async () => {
+        ui.Dialog.confirm(trs('Delete cell {cell}?').replace('{cell}', selectedCell.kd_lc), async () => {
             const r = await apiPost('delete_location_cell', { nm_zp: selectedCell.nm_zp });
             if (r.success) await loadCells();
             else ui.Dialog.alert(trs('Error'), r.error);

@@ -2,7 +2,6 @@
  * UIKit — VerticalLayout Component
  *
  * Три зоны: top (фиксированная), middle (растягивается), bottom (фиксированная).
- * Паттерн взят из ActiveWidgets Grid Panel.
  *
  * Почему position:absolute вместо flexbox:
  * Flex-подход требует знать высоты top/bottom в CSS, чтобы middle получил

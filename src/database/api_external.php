@@ -103,7 +103,7 @@ function api_record_sale($conn, $data, $user_id) {
         return ['success' => true, 'nm_zp' => $nm_zpd];
     } catch (Exception $e) {
         error_log("api_record_sale error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 

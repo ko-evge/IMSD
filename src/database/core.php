@@ -6,7 +6,7 @@
 
 //==================================================================================================
 // Database Functions — SQL queries
-// Centralized SQL repository (like OLD/allsql.php)
+// Centralized SQL repository (the Delphi-era allsql.php, now in git history)
 // All SQL queries and database functions in one place
 //==================================================================================================
 
@@ -23,6 +23,115 @@
 // db_ident()  — для колонок/ключевых полей: пропускает только [A-Za-z_][A-Za-z0-9_]*,
 //               т.е. ничего, чем можно вырваться из идентификатора. Возвращает в бэктиках.
 //==================================================================================================
+
+/**
+ * Текст ошибки для ОТВЕТА клиенту. Исключения самой базы (PDOException) несут структуру БД —
+ * имена таблиц и полей, фрагменты SQL — и раньше уходили в ответ как есть (~130 мест, аудит
+ * 2026-10-03, I-11). Теперь клиент видит нейтральный текст, а подробности пишутся в серверный
+ * лог (Tools → Log Viewer). Остальные исключения — это сообщения самого кода («Batch not found»,
+ * проверки) и показываются как раньше.
+ */
+function client_error($e) {
+    if ($e instanceof PDOException) {
+        error_log('DB error: ' . $e->getMessage());
+        return 'Database error (details are in the server log)';
+    }
+    // Имена таблиц/колонок из db_table()/db_ident() клиенту не показываем — иначе можно перебором
+    // выяснять схему БД (аудит A2-10)
+    if ($e instanceof InvalidArgumentException) {
+        error_log('Invalid request: ' . $e->getMessage());
+        return 'Invalid request';
+    }
+    return $e->getMessage();
+}
+
+/**
+ * Суффикс блокирующего чтения для SELECT внутри транзакции проведения/отката.
+ *
+ * Как защищаемся от одновременной работы: проведение читает партии склада
+ * (ms_skl) и шапку документа через SELECT ... FOR UPDATE. InnoDB держит такую
+ * блокировку строки до конца транзакции, поэтому второй документ на ту же
+ * партию (или второй клик «Провести» на тот же документ) ЖДЁТ, пока первый
+ * закончит, и читает уже итоговое состояние — проверка «хватает ли товара» и
+ * списание остатка не разделены окном, в которое успевает вклиниться другой
+ * документ. Блокируются только эти строки: создание документов, справочники,
+ * отчёты и документы на другие партии не ждут никого (чтение без FOR UPDATE
+ * не блокируется вовсе).
+ * Партии берём в порядке nm_zp (ORDER BY ... перед этим суффиксом), чтобы два
+ * документа с общими партиями не заблокировали друг друга крест-накрест.
+ * SQLite (десктоп-сборка) не знает FOR UPDATE — там транзакция и так
+ * блокирует всю БД, суффикс пустой.
+ */
+function sql_for_update($conn) {
+    return $conn->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite' ? '' : ' FOR UPDATE';
+}
+
+/**
+ * Серверная проверка прав из окна User Access (sprset) и config.json — раньше их проверял только браузер
+ * (аудит A2-01). Путь «раздел.элемент» (features.rollback, tools.query, doc_types.5, menu.F6_pos): запрет, если
+ * config.json (что включено в продукте) или первое по st_s правило sprset для пользователя равно FALSE —
+ * ровно как acs() в access.js и get_user_access.
+ */
+function access_denied($conn, $user_id, $form, $elem) {
+    static $cfg = null;
+    if ($cfg === null) {
+        $f = __DIR__ . '/../config.json';
+        $cfg = is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
+    }
+    if (($cfg[$form][$elem] ?? null) === false) return true;
+    $q = $conn->prepare("SELECT st_ft FROM sprset WHERE kd_p = ? AND st_fr = ? AND st_rl = ? ORDER BY st_s ASC LIMIT 1");
+    $q->execute([$user_id, $form, $elem]);
+    $rule = $q->fetchColumn();
+    return $rule !== false && strtolower((string)$rule) === 'false';
+}
+
+/** Какому праву (раздел.элемент) подчиняется действие API. Действия без записи доступны любому вошедшему. */
+const ACTION_ACCESS = [
+    'features.reservation' => ['add_reservation', 'delete_reservation', 'get_reservations', 'get_batch_reservations', 'get_reservation_lines', 'get_item_reservations'],
+    'features.location'    => ['get_locations', 'place_location', 'clear_location', 'create_location_cell', 'delete_location_cell', 'set_location_item'],
+    'features.serial_numbers' => ['get_serial_numbers', 'add_serial_number', 'delete_serial_number', 'get_available_serials', 'consume_serial_numbers'],
+    'features.history'     => ['get_item_operations', 'get_company_history'],
+    'features.personal'    => ['get_rab', 'add_rab', 'update_rab', 'delete_rab', 'get_sprkl', 'get_sprpd'],
+    'features.charges'     => ['get_sums', 'add_sum', 'update_sum', 'delete_sum', 'get_sprsm'],
+    'features.calculate'   => ['calc_sync', 'calc_from_dollar', 'calc_to_dollar', 'calc_add_expenses', 'calc_margin', 'calc_round', 'calc_clear'],
+    'features.products'    => ['get_assemblies', 'add_assembly', 'update_assembly_batch', 'delete_assembly', 'get_assembly_components', 'add_assembly_component', 'update_assembly_component', 'delete_assembly_component', 'calculate_assembly_cost'],
+    'features.bom'         => ['expand_bom', 'delete_product_line', 'get_doc_products', 'add_doc_product', 'remove_doc_product', 'expand_doc_products'],
+    'features.discount'    => ['discount_get_all', 'discount_create', 'discount_update', 'discount_delete'],
+    'features.import'      => ['import_stock', 'import_bom', 'import_reference_row'],
+    'features.rollback'    => ['rollback_doc', 'rollback_line', 'get_rollback_docs', 'get_rollback_lines'],
+    'features.mass_rollback' => ['mass_rollback'],
+    'tools.price_list'     => ['pricelist_get_all', 'pricelist_create', 'pricelist_delete', 'pricelist_get_lines', 'pricelist_copy_from_warehouse', 'pricelist_copy_from_pricelist', 'pricelist_add_line', 'pricelist_delete_line', 'pricelist_update_line_price', 'pricelist_adjust_prices'],
+    'tools.query'          => ['get_queries', 'save_query', 'count_query_results', 'delete_query'],
+    'tools.control'        => ['get_control_hooks'],
+    'tools.events'         => ['get_event_rules', 'add_event_rule', 'delete_event_rule', 'close_event_rule'],
+    'menu.F6_pos'          => ['pos_lookup', 'pos_sell', 'pos_preview_tax', 'pos_get_pricelists', 'pos_get_discount_price'],
+    'menu.F4_projects'     => ['get_projects', 'add_project', 'update_project', 'close_project', 'reopen_project', 'delete_project', 'get_prj_lines', 'add_prj_line', 'update_prj_line', 'delete_prj_line', 'get_open_project_lines', 'get_project_components'],
+    'menu.F3_orders'       => ['get_orders', 'add_order', 'update_order', 'close_order', 'reopen_order', 'delete_order', 'get_zak_lines', 'add_zak_line', 'update_zak_line', 'delete_zak_line', 'get_open_order_lines', 'save_order_variant', 'get_order_variants', 'load_order_variant', 'delete_order_variant'],
+];
+
+/** Путь права для действия или null. */
+function action_access_path($action) {
+    static $map = null;
+    if ($map === null) {
+        $map = [];
+        foreach (ACTION_ACCESS as $path => $actions) foreach ($actions as $a) $map[$a] = $path;
+    }
+    return $map[$action] ?? null;
+}
+
+/**
+ * Блокирует партии склада одним запросом в порядке nm_zp. Все пути, которым нужно несколько партий сразу
+ * (проведение, откат, POS, уценка), берут их в одном порядке — иначе два документа с общими партиями
+ * блокируют их навстречу друг другу и один получает deadlock (аудит A1-13). Повторная блокировка
+ * следом (SELECT … FOR UPDATE по одной партии) бесплатна: замок уже наш.
+ */
+function lock_batches($conn, array $ids) {
+    $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn($v) => $v > 0)));
+    if (!$ids) return;
+    sort($ids);
+    $in = implode(',', array_fill(0, count($ids), '?'));
+    $conn->prepare("SELECT nm_zp FROM ms_skl WHERE nm_zp IN ($in) ORDER BY nm_zp" . sql_for_update($conn))->execute($ids);
+}
 
 /**
  * Validate a table name against the live schema. Returns the real (correctly-cased)
@@ -113,8 +222,60 @@ function create_document_header($conn, array $fields): int {
  * не просто случайная строка "для вида" (см. get_user_by_token ниже —
  * раньше проверялась только длина токена, не факт существования сессии).
  */
+/**
+ * Создаёт сессию и возвращает токен. В базе хранится sha256 токена, а не сам токен: чтение таблицы
+ * (через справочники, дамп БД, бэкап) не даёт готовых к использованию сессий (I-10). Просроченные
+ * сессии чистятся здесь же. Даты считаются в PHP и биндятся — портируемо на SQLite.
+ */
+function create_session($conn, int $user_id, string $ttl) {
+    $token   = bin2hex(random_bytes(32));
+    $nowStr  = date('Y-m-d H:i:s');
+    $expires = date('Y-m-d H:i:s', strtotime($ttl));
+    $conn->prepare("DELETE FROM ms_sessions WHERE expires_at < ?")->execute([$nowStr]);
+    $conn->prepare("INSERT INTO ms_sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
+         ->execute([hash('sha256', $token), $user_id, $nowStr, $expires]);
+    return $token;
+}
+
+/**
+ * Ограничение перебора паролей (аудит A2-04): неудачные входы пишутся в ms_login_attempts; при
+ * ≥ 8 неудач на один логин или ≥ 30 с одного адреса за 15 минут вход временно закрыт. Успешный вход
+ * счётчик логина обнуляет. Таблица создаётся при первом обращении (портируемо MySQL/SQLite).
+ */
+function login_throttle($conn, $username, $ip, $mode) {
+    $sqlite = $conn->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
+    $conn->exec($sqlite
+        ? "CREATE TABLE IF NOT EXISTS ms_login_attempts (nm_zp INTEGER PRIMARY KEY AUTOINCREMENT, ip TEXT, username TEXT, dt_try TEXT)"
+        : "CREATE TABLE IF NOT EXISTS ms_login_attempts (nm_zp INT AUTO_INCREMENT PRIMARY KEY, ip VARCHAR(45), username VARCHAR(80), dt_try DATETIME, KEY k_user (username, dt_try), KEY k_ip (ip, dt_try)) ENGINE=InnoDB");
+    $since = date('Y-m-d H:i:s', time() - 900);
+    if ($mode === 'check') {
+        $u = $conn->prepare("SELECT COUNT(*) FROM ms_login_attempts WHERE username = ? AND dt_try > ?");
+        $u->execute([(string)$username, $since]);
+        $i = $conn->prepare("SELECT COUNT(*) FROM ms_login_attempts WHERE ip = ? AND dt_try > ?");
+        $i->execute([(string)$ip, $since]);
+        return ((int)$u->fetchColumn() >= 8) || ((int)$i->fetchColumn() >= 30);
+    }
+    if ($mode === 'fail') {
+        $conn->prepare("INSERT INTO ms_login_attempts (ip, username, dt_try) VALUES (?, ?, ?)")
+             ->execute([(string)$ip, (string)$username, date('Y-m-d H:i:s')]);
+        $conn->prepare("DELETE FROM ms_login_attempts WHERE dt_try < ?")->execute([date('Y-m-d H:i:s', time() - 86400)]);
+    } elseif ($mode === 'ok') {
+        $conn->prepare("DELETE FROM ms_login_attempts WHERE username = ?")->execute([(string)$username]);
+    }
+    return false;
+}
+
 function authenticate_user_db($conn, $username, $password, $kd_lg = null) {
     try {
+        $ip = $_SERVER['REMOTE_ADDR'] ?? 'cli';
+        // Служебные учётки внешних систем («api_…», см. api_external.php) в интерфейс не входят (A2-13)
+        if (strncmp((string)$username, 'api_', 4) === 0) {
+            login_throttle($conn, $username, $ip, 'fail');
+            return ['success' => false, 'error' => 'Invalid username or password'];
+        }
+        if (login_throttle($conn, $username, $ip, 'check')) {
+            return ['success' => false, 'error' => 'Too many failed attempts. Try again in 15 minutes'];
+        }
         $stmt = $conn->prepare('SELECT * FROM sprus WHERE im_p = ? AND (pr_dl IS NULL OR pr_dl != "1")');
         $stmt->execute([$username]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -131,15 +292,8 @@ function authenticate_user_db($conn, $username, $password, $kd_lg = null) {
         }
 
         if ($user && $ok) {
-            $token = bin2hex(random_bytes(32));
-            // NOW()/+INTERVAL — MySQL-only; считаем в PHP и биндим как обычные
-            // параметры, чтобы то же выражение работало и на SQLite (десктоп-сборка).
-            $nowStr    = date('Y-m-d H:i:s');
-            $expiresStr = date('Y-m-d H:i:s', strtotime('+12 hours'));
-            $conn->prepare(
-                "INSERT INTO ms_sessions (token, user_id, created_at, expires_at)
-                 VALUES (?, ?, ?, ?)"
-            )->execute([$token, (int)$user['kd_p'], $nowStr, $expiresStr]);
+            login_throttle($conn, $username, $ip, 'ok');
+            $token = create_session($conn, (int)$user['kd_p'], '+2 hours');   // скользящее окно, см. get_user_by_token
 
             // Язык интерфейса выбирается кнопками на экране ДО логина
             // (см. shell.js createLanguageSwitcher) и передаётся сюда вместе
@@ -170,11 +324,12 @@ function authenticate_user_db($conn, $username, $password, $kd_lg = null) {
             // входа с любым введённым текстом писались в лог открытым текстом,
             // что позволяло собирать по логам реальные логины/опечатки паролей.
             error_log("AUTH FAILED");
+            login_throttle($conn, $username, $ip, 'fail');
             return ['success' => false, 'error' => 'Invalid username or password'];
         }
     } catch (Exception $e) {
         error_log("AUTH ERROR: " . $e->getMessage());
-        return ['success' => false, 'error' => 'Authentication error: ' . $e->getMessage()];
+        return ['success' => false, 'error' => 'Authentication error'];   // детали — в error_log выше
     }
 }
 
@@ -188,13 +343,30 @@ function get_user_by_token($conn, $token) {
         return ['success' => false, 'authenticated' => false];
     }
     // NOW() — MySQL-only, см. authenticate_user_db() выше для того же приёма.
+    // sha256 токена (см. authenticate_user_db) + пользователь не удалён: раньше удалённый
+    // (sprus.pr_dl='1') продолжал работать до конца 12-часовой сессии (I-10).
+    $now  = time();
     $stmt = $conn->prepare(
-        "SELECT user_id FROM ms_sessions WHERE token = ? AND expires_at > ?"
+        "SELECT s.user_id, s.created_at, s.expires_at FROM ms_sessions s
+         JOIN sprus u ON u.kd_p = s.user_id AND (u.pr_dl IS NULL OR u.pr_dl != '1')
+         WHERE s.token = ? AND s.expires_at > ?"
     );
-    $stmt->execute([$token, date('Y-m-d H:i:s')]);
+    $stmt->execute([hash('sha256', $token), date('Y-m-d H:i:s', $now)]);
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$row) {
         return ['success' => false, 'authenticated' => false];
+    }
+    // Сессия живёт 2 часа бездействия (скользящее окно), но не дольше 12 часов от входа (A2-06).
+    // Короткие «билеты» отчётов (< 1 часа) не продлеваются.
+    $created = strtotime($row['created_at']);
+    $expires = strtotime($row['expires_at']);
+    if ($expires - $created >= 3600) {
+        if ($created + 43200 < $now) return ['success' => false, 'authenticated' => false];
+        if ($expires < $now + 6000) {   // обновляем не на каждом запросе, а когда осталось меньше ~100 минут
+            $newExp = min($now + 7200, $created + 43200);
+            $conn->prepare("UPDATE ms_sessions SET expires_at = ? WHERE token = ?")
+                 ->execute([date('Y-m-d H:i:s', $newExp), hash('sha256', $token)]);
+        }
     }
     return ['success' => true, 'authenticated' => true, 'user_id' => (int)$row['user_id']];
 }
@@ -229,6 +401,9 @@ function sql_alldoc($conn, $lg = 1) {
             m.pr_ch,
             m.kd_ps,
             m.nm_sk,
+            m.nm_ka,
+            m.sm3,
+            m.sm4,
             COALESCE(us.im_p{$lg_suffix}, '') as impl,
             COALESCE(sm.im_sm{$lg_suffix}, '') as imsm,
             COALESCE(opl.im_opl{$lg_suffix}, '') as imopl,
@@ -345,7 +520,7 @@ function get_warehouse_stock($conn, $nm_sk, $lg = 1, $search = '', $historical =
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
         error_log("get_warehouse_stock error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -412,7 +587,7 @@ function find_stock_for_revaluation($conn, $input) {
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
         error_log("find_stock_for_revaluation error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -484,7 +659,8 @@ function auto_consume_stock($conn, $data) {
             $take = min($avail, $remaining);
             $remaining -= $take;
 
-            add_opr_line($conn, [
+            $addRes = add_opr_line($conn, [
+                'user_id' => $data['user_id'] ?? null,   // иначе у созданных строк pr_us = NULL
                 'nm_zpd' => $nm_zpd, 'kd_dk' => $doc['kd_dk'], 'kd_op' => $doc['kd_op'],
                 'dt_dk'  => $doc['dt_dk'], 'nm_sk' => $nm_sk, 'pr_op' => '-',
                 'kd_im'  => $kd_im, 'kd_st' => $b['kd_st'] ?? '',
@@ -499,6 +675,12 @@ function auto_consume_stock($conn, $data) {
                 'kd_ds'  => (int)($b['kd_ds'] ?? 0), 'kd_md' => $b['kd_md'] ?? '',
                 'br_kod' => $b['br_kod'] ?? '', 'pr_aa'  => (int)($b['pr_aa'] ?? 0),
             ]);
+            // add_opr_line ловит свои исключения и возвращает success:false — раньше результат
+            // не проверялся: цикл шёл дальше, считал строку созданной и коммитил частичный набор
+            // (аудит 2026-10-03, I-04). Ошибка отменяет весь авто-подбор.
+            if (empty($addRes['success'])) {
+                throw new Exception($addRes['error'] ?? 'add_opr_line failed');
+            }
             $linesCreated++;
         }
         $conn->commit();
@@ -512,7 +694,7 @@ function auto_consume_stock($conn, $data) {
     } catch (Exception $e) {
         if ($conn->inTransaction()) $conn->rollBack();
         error_log("auto_consume_stock error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -532,6 +714,8 @@ function add_opr_line($conn, $data) {
     $sm_op1   = (float)($data['sm_op1']   ?? 0);
     $sm_op1dl = (float)($data['sm_op1dl'] ?? 0);
     $kol_op1  = (float)($data['kol_op1']  ?? 0);
+    // Отрицательное количество создавало бы товар из воздуха (расход -5 = приход 5; аудит A1-07)
+    if ($kol_op < 0 || $kol_op1 < 0) return ['success' => false, 'error' => 'Quantity must not be negative'];
     $bs_iz    = (float)($data['bs_iz']    ?? 0);
     $kd_st    = trim($data['kd_st']    ?? '');
     // dt_god — дата годности партии; на приходе вводится пользователем, на
@@ -572,7 +756,17 @@ function add_opr_line($conn, $data) {
         return ['success' => false, 'error' => 'nm_zpd is required'];
     }
 
+    $ownTx = false;
     try {
+        // Шапку блокируем (process_* берёт её первой): иначе строка, добавленная в момент проведения,
+        // осталась бы непроведённой внутри уже проведённого документа (аудит A1-10)
+        if (!$conn->inTransaction()) { $conn->beginTransaction(); $ownTx = true; }
+        $hs = $conn->prepare("SELECT st_dk FROM ms_dok WHERE nm_zp = ?" . sql_for_update($conn));
+        $hs->execute([$nm_zpd]);
+        if ($hs->fetchColumn() === '0') {
+            if ($ownTx) $conn->rollBack();
+            return ['success' => false, 'error' => 'Document is already processed'];
+        }
         $sql = "INSERT INTO ms_opr
                     (nm_zpd, kd_dk, kd_op, dt_dk, kd_im, kd_st, ed_iz, textp,
                      kol_op, sm_op, sm_opdl, sm_op1, sm_op1dl, kol_op1, bs_iz, dt_god,
@@ -623,10 +817,12 @@ function add_opr_line($conn, $data) {
             ':dt_us'    => $dt_us,
         ]);
         $nm_zp = (int)$conn->lastInsertId();
+        if ($ownTx) $conn->commit();
         return ['success' => $nm_zp > 0, 'nm_zp' => $nm_zp];
     } catch (Exception $e) {
+        if ($ownTx && $conn->inTransaction()) $conn->rollBack();
         error_log("add_opr_line error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -650,7 +846,7 @@ function get_available_serials($conn, $kd_im, $nm_sk) {
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
         error_log("get_available_serials error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -698,7 +894,7 @@ function consume_serial_numbers($conn, $nm_zpo, $nm_zpr, $kd_im, $nm_sk, array $
     } catch (Exception $e) {
         if ($conn->inTransaction()) $conn->rollBack();
         error_log("consume_serial_numbers error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -714,7 +910,7 @@ function clear_doc_lines($conn, $nm_zpd) {
         return ['success' => true, 'deleted' => $stmt->rowCount()];
     } catch (Exception $e) {
         error_log("clear_doc_lines error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -728,35 +924,47 @@ function update_opr_line($conn, $data) {
     $fields = [];
     $params = [':nm_zp' => $nm_zp];
 
-    foreach (['kol_op','sm_op','sm_op1','bs_iz','kd_st','ed_iz','textp'] as $f) {
+    foreach (['kol_op', 'kol_op1'] as $qf) {
+        if (isset($data[$qf]) && (float)$data[$qf] < 0) return ['success' => false, 'error' => 'Quantity must not be negative'];
+    }
+
+    // kd_im и dt_god диалог прихода шлёт при правке строки — раньше сервер молча их игнорировал
+    // («успех» без изменений; аудит 2026-10-03, F-08)
+    foreach (['kol_op','sm_op','sm_op1','bs_iz','kd_st','ed_iz','textp','kd_im','dt_god'] as $f) {
         if (array_key_exists($f, $data)) {
             $fields[] = "$f = :$f";
             $params[":$f"] = $data[$f];
         }
     }
-    // auto-calc sm_op1 if not provided but kol_op or sm_op changed
-    if (!array_key_exists('sm_op1', $data) &&
-        (array_key_exists('kol_op', $data) || array_key_exists('sm_op', $data))) {
-        // fetch current values
-        $curStmt = $conn->prepare("SELECT kol_op, sm_op FROM ms_opr WHERE nm_zp = ?");
-        $curStmt->execute([$nm_zp]);
-        $cur = $curStmt->fetch();
-        $kol = isset($params[':kol_op']) ? (float)$params[':kol_op'] : (float)($cur['kol_op'] ?? 0);
-        $smo = isset($params[':sm_op'])  ? (float)$params[':sm_op']  : (float)($cur['sm_op']  ?? 0);
-        $fields[]         = 'sm_op1 = :sm_op1';
-        $params[':sm_op1'] = $kol * $smo;
-    }
+    // Раньше при смене kol_op/sm_op без sm_op1 здесь считалось sm_op1 = kol*sm_op — сумма строки.
+    // sm_op1 — цена за единицу (см. docs/database/db_fields.md), так что это портило данные;
+    // клиенты шлют sm_op1 сами, расчёт убран (I-05).
 
     if (!$fields) return ['success' => false, 'error' => 'nothing to update'];
 
     try {
-        $sql = "UPDATE ms_opr SET " . implode(', ', $fields) . " WHERE nm_zp = :nm_zp";
+        // Править можно только непроведённую строку: у проведённой правка рассинхронизирует её с
+        // ms_skl (у update_kas_line/update_order_line такая проверка уже есть; I-03)
+        $chk = $conn->prepare("SELECT st_dk FROM ms_opr WHERE nm_zp = ?");
+        $chk->execute([$nm_zp]);
+        $st = $chk->fetchColumn();
+        if ($st === false) return ['success' => false, 'error' => 'Line not found'];
+        if ($st !== '1') return ['success' => false, 'error' => 'Line is already processed'];
+
+        // st_dk='1' повторно в самом UPDATE: проверка выше и запись — разные запросы, и проведение
+        // могло успеть между ними; условие в UPDATE ждёт блокировку и затем не находит строку (A1-10)
+        $sql = "UPDATE ms_opr SET " . implode(', ', $fields) . " WHERE nm_zp = :nm_zp AND st_dk = '1'";
         $stmt = $conn->prepare($sql);
         $stmt->execute($params);
+        if ($stmt->rowCount() === 0) {
+            // rowCount()=0 бывает и при тех же значениях (MySQL считает изменённые) — перепроверяем
+            $chk->execute([$nm_zp]);
+            if ($chk->fetchColumn() !== '1') return ['success' => false, 'error' => 'Line is already processed'];
+        }
         return ['success' => true];
     } catch (Exception $e) {
         error_log("update_opr_line error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -772,11 +980,13 @@ function delete_opr_line($conn, $nm_zp) {
         if (!$row) return ['success' => false, 'error' => 'Line not found'];
         if ($row['st_dk'] !== '1') return ['success' => false, 'error' => 'Cannot delete: line is already processed (st_dk=0)'];
 
-        $conn->prepare("DELETE FROM ms_opr WHERE nm_zp = ?")->execute([$nm_zp]);
+        $del = $conn->prepare("DELETE FROM ms_opr WHERE nm_zp = ? AND st_dk = '1'");
+        $del->execute([$nm_zp]);
+        if ($del->rowCount() === 0) return ['success' => false, 'error' => 'Cannot delete: line is already processed (st_dk=0)'];
         return ['success' => true];
     } catch (Exception $e) {
         error_log("delete_opr_line error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -837,7 +1047,7 @@ function get_doc_lines($conn, $nm_zp, $lg = 1) {
         return ['success' => true, 'data' => $rows];
     } catch (Exception $e) {
         error_log("get_doc_lines error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -887,7 +1097,7 @@ function get_kas_lines($conn, $nm_zp, $lg = 1) {
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
         error_log("get_kas_lines error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -902,7 +1112,7 @@ function get_accounts($conn, $lg = 1) {
         $stmt->execute();
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -971,7 +1181,7 @@ function search_documents($conn, array $f, $lg = 1, $limit = 200) {
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
         error_log("search_documents error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -1019,12 +1229,34 @@ function gen_document_code(string $seed): string {
  * @param bool  $isDebit  — true → sm_op (деньги УШЛИ, напр. приход/оплата поставщику),
  *                          false → sm_op1 (деньги ПРИШЛИ, напр. продажа/POS)
  */
+/**
+ * Код кассового двойника документа. kd_op исходного документа входит в код: приход №100 и
+ * продажа №100 от одной даты иначе делили бы ОДИН двойник, и откат одного удалял деньги
+ * другого (аудит A1-04). Без kd_op (старые двойники) — прежняя формула; откат и Special Ops
+ * ищут сначала новый код, потом старый — см. cash_companion_id().
+ */
+function cash_companion_code(string $kdDk, string $dtDk, string $kdOp = ''): string {
+    return gen_document_code(($kdOp !== '' ? $kdOp . '|' : '') . $kdDk . '|' . $dtDk);
+}
+
+/** nm_zp кассового двойника документа или 0 (новый код, затем код старого образца). */
+function cash_companion_id($conn, array $doc): int {
+    $q = $conn->prepare("SELECT nm_zp FROM ms_dok WHERE kd_dk = ? AND dt_dk = ? AND kd_op = '3'");
+    foreach ([cash_companion_code((string)$doc['kd_dk'], (string)$doc['dt_dk'], (string)($doc['kd_op'] ?? '')),
+              cash_companion_code((string)$doc['kd_dk'], (string)$doc['dt_dk'])] as $code) {
+        $q->execute([$code, $doc['dt_dk']]);
+        $id = (int)$q->fetchColumn();
+        if ($id) return $id;
+    }
+    return 0;
+}
+
 function auto_create_cash_operation($conn, array $doc, float $amount, float $amountDl, bool $isDebit, int $user_id): void {
     if (empty($doc['nm_ka']) || $amount <= 0) return;
 
     $origKdDk = $doc['kd_dk'];
     $dt_dk    = $doc['dt_dk'];
-    $kd_dk    = gen_document_code($origKdDk . '|' . $dt_dk);
+    $kd_dk    = cash_companion_code((string)$origKdDk, (string)$dt_dk, (string)($doc['kd_op'] ?? ''));
 
     $cashDocStmt = $conn->prepare("SELECT nm_zp FROM ms_dok WHERE kd_dk = ? AND dt_dk = ? AND kd_op = '3'");
     $cashDocStmt->execute([$kd_dk, $dt_dk]);
@@ -1117,7 +1349,7 @@ function add_kas_line($conn, $data) {
         return ['success' => $nm_zp > 0, 'nm_zp' => $nm_zp];
     } catch (Exception $e) {
         error_log("add_kas_line error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -1146,7 +1378,7 @@ function update_kas_line($conn, $data) {
         return ['success' => true];
     } catch (Exception $e) {
         error_log("update_kas_line error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -1178,7 +1410,7 @@ function get_order_lines($conn, $nm_zp, $lg = 1) {
         return ['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
     } catch (Exception $e) {
         error_log("get_order_lines error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -1220,7 +1452,7 @@ function get_linked_docs($conn, $nm_zak, $exclude_nm_zp, $lg = 1) {
         return ['success' => true, 'data' => $rows];
     } catch (Exception $e) {
         error_log("get_linked_docs error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -1267,7 +1499,7 @@ function add_order_line($conn, $data) {
         return ['success' => $nm_zp > 0, 'nm_zp' => $nm_zp];
     } catch (Exception $e) {
         error_log("add_order_line error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -1296,7 +1528,7 @@ function update_order_line($conn, $data) {
         return ['success' => true];
     } catch (Exception $e) {
         error_log("update_order_line error: " . $e->getMessage());
-        return ['success' => false, 'error' => $e->getMessage()];
+        return ['success' => false, 'error' => client_error($e)];
     }
 }
 
@@ -1318,12 +1550,12 @@ function sql_update_doc_text($conn, $nm_zp, $text) {
 /**
  * Update document color (importance marking)
  */
-function sql_update_document_color($conn, $doc_id, $color) {
-    $sql = "UPDATE ms_dok SET color = ? WHERE kd_dk = ?";
+function sql_update_document_color($conn, $nm_zp, $color) {
+    $sql = "UPDATE ms_dok SET color = ? WHERE nm_zp = ?";
 
     try {
         $stmt = $conn->prepare($sql);
-        $stmt->execute([$color, $doc_id]);
+        $stmt->execute([$color, (int)$nm_zp]);
         return true;
     } catch (Exception $e) {
         error_log("sql_update_document_color error: " . $e->getMessage());
