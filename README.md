@@ -44,3 +44,7 @@ or other system. No framework, no build step, no external dependencies.
 - Product overview and FAQ: `src/docs/en/ai/ims_overview.md`
 - Live demo: https://demo.olevsoft.com (`admin` / `USR`)
 - Site: https://olevsoft.com
+
+## License
+
+[PolyForm Shield 1.0.0](LICENSE): free to read, run, modify and use inside your own business; you may not use the code to offer a competing product or service. Commercial licenses on request via [olevsoft.com](https://olevsoft.com).
