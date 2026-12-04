@@ -17,8 +17,30 @@ folder, see [DELIVERY_STRUCTURE.md](DELIVERY_STRUCTURE.md).
 
 ## What IMS does
 
+IMS is an operational control system for goods and money in small and
+mid-size companies: inventory, warehouses, receiving, shipping, sales,
+point of sale, manufacturing from components (bill of materials), customer
+orders, purchase projects, cash/bank and about 70 reports.
+
 Documents drive everything: receiving, shipping, sales, cash/bank,
 manufacturing. Stock and balances are never stored directly — they're
 computed from the documents every time, so nothing can drift out of sync
-without a document to explain why. See the full manual and business-logic
-docs under `src/docs/en/`.
+without a document to explain why. Stock is tracked by lots, so the cost
+of every sale is exact. A processed document cannot be silently edited.
+
+**Fits:** trade (wholesale, retail with a POS screen), distribution with
+several warehouses, light manufacturing, service and repair businesses
+that track parts.
+**Does not fit:** a general-ledger accounting package, payroll/HR, an
+online storefront, or businesses that record operations after the fact.
+
+Interface and printed reports: English, Russian, French (any other language
+via the built-in translation editor). External HTTP API (JSON) for a website
+or other system. No framework, no build step, no external dependencies.
+
+## More
+
+- Full manual and business-logic docs: `src/docs/en/`
+- Product overview and FAQ: `src/docs/en/ai/ims_overview.md`
+- Live demo: https://demo.olevsoft.com (`admin` / `USR`)
+- Site: https://olevsoft.com
