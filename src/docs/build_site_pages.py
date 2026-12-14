@@ -47,6 +47,12 @@ PAGES = [
     ("performance_en", "performance_en", "Performance", "en"),
     ("hardware_requirements_ru", "hardware_requirements", "Требования к оборудованию", "ru"),
     ("hardware_requirements_en", "hardware_requirements_en", "Hardware Requirements", "en"),
+    ("buyer_questions_ru", "buyer_questions", "Вопросы покупателя", "ru"),
+    ("buyer_questions_en", "buyer_questions_en", "Buyer's questions", "en"),
+    ("backup_restore_ru", "backup_restore", "Резервное копирование и восстановление", "ru"),
+    ("backup_restore_en", "backup_restore_en", "Backup and restore", "en"),
+    ("update_rollback_ru", "update_rollback", "Обновление и откат", "ru"),
+    ("update_rollback_en", "update_rollback_en", "Updating and rolling back", "en"),
 ]
 
 PAGE_TEMPLATE = """<!DOCTYPE html>

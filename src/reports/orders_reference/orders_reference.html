@@ -1,7 +1,7 @@
 <!-- PForm2 template -->
 <table>
   <tr><td>{header}</td><td></td><td></td><td></td><td></td><td></td></tr>
-  <tr><td></td><td style="width:93px;">{$logo}</td><td style="width:167px;">{$company_name}</td><td style="width:80px;"></td><td style="width:80px;"></td><td></td></tr>
+  <tr><td></td><td style="width:93px;">{$logo:raw}</td><td style="width:167px;">{$company_name:raw}</td><td style="width:80px;"></td><td style="width:80px;"></td><td></td></tr>
   <tr><td></td><td style="width:93px;"></td><td style="font-size:9px;color:#555;width:167px;">{$company_address}</td><td style="width:80px;"></td><td style="font-size:9px;color:#555;width:80px;">{$tr_tel}:</td><td style="font-size:9px;color:#555;">{$company_phone}</td></tr>
   <tr><td></td><td style="font-weight:bold;font-size:16px;white-space:nowrap;border-top:2px solid #555;border-left:2px solid #555;">{$tr_title}</td><td style="border-top:2px solid #555;"></td><td style="border-top:2px solid #555;"></td><td style="border-top:2px solid #555;"></td><td style="border-top:2px solid #555;border-right:2px solid #555;"></td></tr>
   <tr><td></td><td style="font-weight:bold;font-size:11px;border-left:2px solid #555;">{$tr_filter}:</td><td style="font-size:11px;">{$filter_label}</td><td></td><td style="font-weight:bold;font-size:11px;">{$tr_date}:</td><td style="font-size:11px;border-right:2px solid #555;">{$__date__}</td></tr>
@@ -15,7 +15,7 @@
 </table>
 <table>
   <tr><td>{data}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-  <tr><td></td><td style="font-size:11px;text-align:center;width:60px;">{$order_num}</td><td style="font-size:11px;width:180px;">{$customer}</td><td style="font-size:11px;text-align:center;width:75px;">{$date_start}</td><td style="font-size:11px;text-align:center;width:75px;">{$date_end}</td><td style="font-size:11px;text-align:right;width:70px;">{$qty_ordered:z,SUM(1),f1}</td><td style="font-size:11px;text-align:right;width:70px;">{$qty_shipped:z,SUM(2),f1}</td><td style="font-size:11px;text-align:center;width:80px;">{$status_html}</td></tr>
+  <tr><td></td><td style="font-size:11px;text-align:center;width:60px;">{$order_num}</td><td style="font-size:11px;width:180px;">{$customer}</td><td style="font-size:11px;text-align:center;width:75px;">{$date_start}</td><td style="font-size:11px;text-align:center;width:75px;">{$date_end}</td><td style="font-size:11px;text-align:right;width:70px;">{$qty_ordered:z,SUM(1),f1}</td><td style="font-size:11px;text-align:right;width:70px;">{$qty_shipped:z,SUM(2),f1}</td><td style="font-size:11px;text-align:center;width:80px;">{$status_html:raw}</td></tr>
   <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 </table>
 <table>

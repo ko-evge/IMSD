@@ -1,0 +1,136 @@
+# Questions a buyer should ask — and the answers
+
+This page collects the questions a careful buyer (or their IT person) asks
+before trusting a stock system with real money, with straight answers and
+pointers to where the details live. It includes what IMS does *not* do.
+
+## What kind of system is it
+
+IMS is a **stock and trade operations system**: it tracks every unit of goods
+by lot, with exact cost, from receipt to sale. It is **not an accounting
+system**: it does not keep a general ledger or produce statutory financial
+statements. Taxes are tracked per document and reported, and data can be
+exported for the accountant.
+
+It is also **not a strict gatekeeper**. IMS registers what happened and
+shows problems (a shortage, a threshold, a closed period) rather than
+forbidding work. A warehouse that sometimes records things after the fact
+can still work; the system keeps the trail instead of saying "no".
+
+## Data safety and crashes
+
+**What if the server stops in the middle of processing a document?**
+Processing a document is one database transaction: either the whole document
+(stock, cash, links) is applied, or none of it. A power cut or a crash leaves
+the previous consistent state, never half a document.
+
+**What if two people work with the same goods at once?**
+Processing and rollback lock the document header and the affected lots for
+the duration of the operation. The second operator waits for the first and
+then sees the resulting balance, so "is there enough goods" and "write off"
+cannot be separated by another user's operation. Creating documents and
+reading reports lock nothing.
+
+**Can a processed document be changed afterwards?**
+Not silently. A document is corrected by an explicit, logged action:
+rolling back a line or the whole document, or — for a typo in number or date —
+the administrator's Special Operations, which refuses a change that would
+break the chronology of lots or fall into a closed period.
+
+**Where is the history?**
+Every action and error is written to the logs (Tools → Log Viewer); the cost
+of each lot and its movement chain are kept in the data and can be reported.
+
+## Backup and restore
+
+Details and the restore procedure: [Backup and restore](backup_restore_en.md).
+
+The data lives in an ordinary **MySQL database**. Backing it up is a normal
+database dump (`mysqldump`) or a snapshot of the server by the hosting
+provider, and restoring is loading that dump. IMS has no private data format
+that only IMS can read. Make the backup the responsibility of whoever runs
+the server, schedule it, and test a restore before go-live. A copy of the
+program files alone is not a backup of the data.
+
+## Scale and performance
+
+IMS is built for **one organization** with a handful to a few dozen
+concurrent operators, not for thousands of users. A load test on a year of
+activity (5074 documents, 35197 stock operations) and a concurrency test on a
+2-core, 4 GB server are described in
+[Hardware requirements](hardware_requirements_en.md) and
+[Performance](performance_en.md), including what was measured and what is
+only a reasoned estimate.
+
+## Cost and stock logic
+
+**How is cost calculated — FIFO, average?** Neither: by **lots**. Each
+receipt is its own lot with its own cost (supplier price plus spread extra
+costs such as delivery and duties); each write-off takes a specific lot, so
+the cost of every sale is exact. When one lot is not enough, the write-off is
+split across lots. See [Concept](concept_en.md) and
+[Receiving](receiving_en.md).
+
+**Returns:** customer returns use the receiving document, returns to a
+supplier go through the expenditure side; both work with lots.
+
+**Stocktake and corrections:** a stock correction is a direct "was / became"
+document with its own record.
+
+**Negative stock:** a line quantity cannot be negative, see
+[Documents](documents_en.md).
+
+## Access and security
+
+Every request is authenticated by a session token; actions are checked
+against per-user rights (by action and by document type); administrator-only
+actions are separate. Sessions end after 2 hours of inactivity (12 hours at
+most). Repeated failed logins are throttled. Reports open through one-time
+tickets, not through the session token. Use HTTPS on any server reachable
+from outside; see [Hardware requirements](hardware_requirements_en.md).
+
+## Integration
+
+An external HTTP API (JSON, API key) lets a website or other system add
+customers, create and cancel orders and sales, and read their status.
+The full API reference is provided on request. Reference lists, opening stock and bills of materials import from Excel/CSV.
+Reports can be printed or saved as PDF from the browser. Print forms are
+HTML templates of the PForm2 engine and can be edited without touching the
+program.
+
+## Independence from the developer
+
+- Data is in standard MySQL; you can read and export it with ordinary tools,
+  and the table and field meanings are documented in
+  [the database dictionary](../database/db_fields.md).
+- The program is plain PHP and JavaScript with **no build step and no
+  external runtime dependencies**: the code you run is the code you can read.
+- Licence terms are in the repository (`LICENSE`); the UIKit component
+  library and the PForm2 report engine are MIT-licensed.
+
+## Support and development
+
+- **Versions.** There is no fixed release calendar. A new version is
+  provided on request; see [Updating and rolling back](update_rollback_en.md).
+- **Reporting a problem.** Report it to us directly. We answer as fast as we
+  can; there is no published service-level agreement.
+- **Roadmap.** There is none. Software development is changing very fast
+  because of AI, and we do not want to promise what we cannot keep; we also
+  think systems like this may be needed far less in two to three years. IMS
+  is built to be useful now and to leave your data in your hands.
+- **Users and installations.** The licence (PolyForm Shield) puts no limit
+  on the number of users or installations. Its only restriction is that you
+  may not use the software to build a product that competes with ours.
+- **Your data.** It is in your own database and is handed over to you on first
+  request.
+
+## Known limits
+
+Said openly, so you do not have to find them yourself:
+
+- No general ledger and no statutory accounting reports (see above).
+- Designed for one organization; not a multi-tenant service.
+- Per-client tax rules are not implemented yet.
+- Some document types are only partly implemented (service documents, part
+  of the order dialog).
+- Server-side PDF export is an add-on on request.

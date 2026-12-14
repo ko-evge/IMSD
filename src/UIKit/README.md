@@ -1053,4 +1053,4 @@ Tooltips:        10000
 
 ---
 
-**License:** Free for any use.
+**License:** [MIT](LICENSE).

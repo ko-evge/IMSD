@@ -68,7 +68,7 @@ silently edited; corrections are explicit, recorded actions.
 | Discounts, prices | Price lists, cost of a product from component prices, discount rules. |
 | Taxes | Sales taxes configured per item group and operation and calculated automatically on sales; taxes on receipts are entered as invoiced. Country-specific fiscal rules may need adaptation. |
 | Stock | Current stock and stock on any past date; storage-cell map (what is physically where); reservations. |
-| Reports | About 70 reports and registers, printable and exportable (PDF), a named-filter builder and a report registry with configurable parameters. Print forms are HTML templates for the PForm2 engine (its visual Editor2 is published separately). All recalculated live. |
+| Reports | About 70 reports and registers, printable (print or save as PDF from the browser; server-side PDF export is a separate add-on on request), a named-filter builder and a report registry with configurable parameters. Print forms are HTML templates for the PForm2 engine (its visual Editor2 is published separately). All recalculated live. |
 | History | A processed document cannot be quietly changed; rollback and fixes are explicit, logged actions. Event log and controls (validation rules, stock-threshold alerts). |
 | Access rights | Per user: sections, tools, document types, administrator level. |
 | Import | Reference lists, opening stock and bills of materials from Excel/CSV. |

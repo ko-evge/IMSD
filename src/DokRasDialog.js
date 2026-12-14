@@ -31,6 +31,7 @@ import { acsFeature }               from './access.js';
 import { HistoryDialog }            from './HistoryDialog.js';
 import { WarehouseStockDialog }     from './WarehouseStockDialog.js';
 import { trs } from './i18n.js';
+import { askHelper } from './helperAsk.js';
 
 // ── конфиг по типу ────────────────────────────────────────────────────────
 
@@ -697,6 +698,26 @@ class QtyDialog {
     cancelBtn.setFKey('Esc');
     footer.appendChild(okBtn.element);
     footer.appendChild(cancelBtn.element);
+
+    // Помощник (версия 1): только факты экрана — числа и флаги, без данных клиента.
+    if (!this.discountMode) {
+      const helpBtn = new ui.Button(trs('Ask'), () => {
+        const sale = parseFloat(this._sm_op.getValue()) || 0;
+        const cost = parseFloat(this.item.price) || 0;
+        askHelper({
+          screen: { dialog: 'QtyDialog' },
+          facts: {
+            sale_price: sale,
+            cost_price: cost,
+            sale_price_equals_cost: sale === cost,
+            qty: parseFloat(this._kol_op.getValue()) || 0,
+            stock_qty: parseFloat(this.item.qty) || 0,
+            order_linked: !!this.orderContext,
+          },
+        });
+      });
+      footer.appendChild(helpBtn.element);
+    }
 
     // F2 = open document (справочник операций SPROPS для товара)
     this.dialog.element?.addEventListener('keydown', (e) => {
