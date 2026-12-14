@@ -17,6 +17,12 @@ shows problems (a shortage, a threshold, a closed period) rather than
 forbidding work. A warehouse that sometimes records things after the fact
 can still work; the system keeps the trail instead of saying "no".
 
+Documents may be entered in any order, not only in date order: you can
+process today's document first and add a forgotten one from last week later.
+The system steps in only to stop something that would create a contradiction
+further down the chain — for example selling an item on the 5th when,
+according to the documents, it arrived on the 10th.
+
 ## Data safety and crashes
 
 **What if the server stops in the middle of processing a document?**
