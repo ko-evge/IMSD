@@ -44,7 +44,9 @@ silently edited; corrections are explicit, recorded actions.
   system adds paperwork without adding control.
 - Companies that record operations after the fact. IMS expects the
   document to be created before the operation (except receiving); if that
-  rule cannot be followed, the data will not match reality.
+  rule cannot be followed, the data will not match reality. (Entering
+  documents out of order is technically allowed; the system intervenes only
+  when an entry would break the chain of lots. See the buyer's questions page.)
 - Businesses whose main problem is physical theft or substitution of small
   valuable goods (e.g. jewelry). IMS tracks quantities and money, not
   physical authenticity.

@@ -97,6 +97,10 @@ person doing the work no longer cares — the goods are already gone, so
 there's no incentive to get the paperwork right. Hence: document in the
 system first, physical operation against the document second.
 
+This is the recommended discipline, not a lock: IMS does not forbid entering
+documents in any order. It steps in only when an entry would break the chain
+of lots further down. See [Buyer's questions](buyer_questions_en.md).
+
 ---
 
 ## The document — the unit of work

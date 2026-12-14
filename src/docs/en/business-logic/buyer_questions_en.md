@@ -120,10 +120,16 @@ program.
   provided on request; see [Updating and rolling back](update_rollback_en.md).
 - **Reporting a problem.** Report it to us directly. We answer as fast as we
   can; there is no published service-level agreement.
-- **Roadmap.** There is none. Software development is changing very fast
-  because of AI, and we do not want to promise what we cannot keep; we also
-  think systems like this may be needed far less in two to three years. IMS
-  is built to be useful now and to leave your data in your hands.
+- **Roadmap.** There is no published roadmap. Software development is
+  changing very fast because of AI, and we prefer not to promise what we may
+  not be able to keep. What we can promise is the design: plain PHP and SQL
+  without a build step, an open database schema, and your data in your own
+  hands, so the system keeps working and stays maintainable whatever we
+  release next.
+- **Price.** There is no public price list. The price is agreed individually
+  and depends on what you need from us: installation and setup, adapting
+  forms and reports, training, support. The licence itself puts no limit on
+  users or installations. Ask us and we will answer with a concrete figure.
 - **Users and installations.** The licence (PolyForm Shield) puts no limit
   on the number of users or installations. Its only restriction is that you
   may not use the software to build a product that competes with ours.
