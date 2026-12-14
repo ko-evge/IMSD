@@ -126,10 +126,13 @@ program.
   without a build step, an open database schema, and your data in your own
   hands, so the system keeps working and stays maintainable whatever we
   release next.
-- **Price.** There is no public price list. The price is agreed individually
-  and depends on what you need from us: installation and setup, adapting
-  forms and reports, training, support. The licence itself puts no limit on
-  users or installations. Ask us and we will answer with a concrete figure.
+- **Price.** The desktop edition is free. The price of a cloud edition is not
+  fixed: it depends entirely on what you want. Whether it runs in your cloud
+  or ours, whether the AI helper is connected, whether you need custom
+  development, installation and setup, adapted forms and reports, training
+  or support. There is no public price list; tell us what you need and we
+  will name a concrete figure. The licence itself puts no limit on users or
+  installations.
 - **Users and installations.** The licence (PolyForm Shield) puts no limit
   on the number of users or installations. Its only restriction is that you
   may not use the software to build a product that competes with ours.
