@@ -154,7 +154,8 @@ program.
   without a build step, an open database schema, and your data in your own
   hands, so the system keeps working and stays maintainable whatever we
   release next.
-- **Price.** The desktop edition is free. The price of a cloud edition is not
+- **Price.** The desktop edition is free; download it from
+  <https://github.com/ko-evge/IMSD> (Code → Download ZIP, then see `RUN_ME.md`). The price of a cloud edition is not
   fixed: it depends entirely on what you want. Whether it runs in your cloud
   or ours, whether the AI helper is connected, whether you need custom
   development, installation and setup, adapted forms and reports, training
