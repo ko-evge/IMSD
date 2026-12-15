@@ -285,7 +285,7 @@ The real data is never touched.
 
 ### User-defined queries
 
-Large companies with regional dealers want reports broken down by
+A company with regional dealers wants reports broken down by
 arbitrary groups. A user creates a named filter: "Region 1" = dealers A,
 B, C. The filter can be plugged into any report. Dealers can move between
 regions — you only need to change the group's membership.

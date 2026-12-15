@@ -23,6 +23,24 @@ The system steps in only to stop something that would create a contradiction
 further down the chain — for example selling an item on the 5th when,
 according to the documents, it arrived on the 10th.
 
+## What the system forbids and what it only reports
+
+| Situation | What IMS does |
+|---|---|
+| Selling or writing off more than a lot holds | **Refuses** (it cannot take goods that are not there) |
+| Date or number that breaks the chain of lots, or falls in a closed period | **Refuses** |
+| Document with a zero price | **Refuses** to process |
+| Negative quantity in a line | **Refuses** |
+| Rolling back a document that later documents depend on | **Refuses** until those are rolled back |
+| Two documents with the same number, type and day | **Refuses** |
+| Shortage of components in production | **Allows**, records the shortage |
+| Selling below cost | **Allows** by default; the "No sale below cost" control can forbid it |
+| Documents entered out of date order | **Allows**, as long as the chain of lots stays consistent |
+| Stock below a threshold | **Allows**, shows a message |
+
+The rule of thumb: IMS forbids what would make the data contradict itself, and
+only reports everything that is a business decision.
+
 ## Data safety and crashes
 
 **What if the server stops in the middle of processing a document?**
@@ -51,7 +69,9 @@ of each lot and its movement chain are kept in the data and can be reported.
 
 Details and the restore procedure: [Backup and restore](backup_restore_en.md).
 
-The data lives in an ordinary **MySQL database**. Backing it up is a normal
+The data of the server edition lives in an ordinary **MySQL database**; the
+desktop edition keeps it in one **SQLite** file (`data/ims.sqlite`). Backing
+up the server edition is a normal
 database dump (`mysqldump`) or a snapshot of the server by the hosting
 provider, and restoring is loading that dump. IMS has no private data format
 that only IMS can read. Make the backup the responsibility of whoever runs
@@ -106,12 +126,20 @@ program.
 
 ## Independence from the developer
 
-- Data is in standard MySQL; you can read and export it with ordinary tools,
+- **Not tied to one database.** The queries are written in classic, portable
+  SQL on purpose, so that the system is not bound to MySQL. This is not only
+  a promise: the same code already runs on two engines (MySQL on the server,
+  SQLite on the desktop), and the older system that IMS descends from ran on
+  MSSQL. Another SQL database is therefore a porting job, not a rewrite; we
+  have not tested or released IMS on other engines, so ask us before relying
+  on one.
+- Data is in a standard database (MySQL on the server, SQLite on the desktop); you can read and export it with ordinary tools,
   and the table and field meanings are documented in
   [the database dictionary](../database/db_fields.md).
 - The program is plain PHP and JavaScript with **no build step and no
   external runtime dependencies**: the code you run is the code you can read.
-- Licence terms are in the repository (`LICENSE`); the UIKit component
+- The source code and the licence terms (`LICENSE`) are public:
+  <https://github.com/ko-evge/IMSD>. The UIKit component
   library and the PForm2 report engine are MIT-licensed.
 
 ## Support and development
@@ -144,8 +172,12 @@ program.
 Said openly, so you do not have to find them yourself:
 
 - No general ledger and no statutory accounting reports (see above).
-- Designed for one organization; not a multi-tenant service.
+- Designed for one organization; not a multi-tenant service. Larger
+  companies use it for one legal entity, with many dealers or points inside it.
 - Per-client tax rules are not implemented yet.
 - Some document types are only partly implemented (service documents, part
   of the order dialog).
-- Server-side PDF export is an add-on on request.
+- Server-side PDF export (without the browser) is set up for you on request;
+  printing and saving to PDF from the browser works out of the box.
+- Cloud edition: the backup of the hosted database is arranged together with
+  the hosting (ours or yours); ask us which scheme applies to you.
