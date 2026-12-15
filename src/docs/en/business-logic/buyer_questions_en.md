@@ -144,6 +144,10 @@ program.
 
 ## Support and development
 
+- **Who we are.** A private developer based in Canada (Toronto), not a
+  company. The system was written with handover in mind: the code is open,
+  the data is yours, the database is not tied to one vendor, so it can be
+  passed to another developer or your own IT person at any time.
 - **Versions.** There is no fixed release calendar. A new version is
   provided on request; see [Updating and rolling back](update_rollback_en.md).
 - **Reporting a problem.** Report it to us directly: use the "Email us" button at the top of the
