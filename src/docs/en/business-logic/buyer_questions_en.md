@@ -146,7 +146,8 @@ program.
 
 - **Versions.** There is no fixed release calendar. A new version is
   provided on request; see [Updating and rolling back](update_rollback_en.md).
-- **Reporting a problem.** Report it to us directly. We answer as fast as we
+- **Reporting a problem.** Report it to us directly: use the "Email us" button at the top of the
+  site. We answer as fast as we
   can; there is no published service-level agreement.
 - **Roadmap.** There is no published roadmap. Software development is
   changing very fast because of AI, and we prefer not to promise what we may
