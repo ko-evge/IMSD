@@ -166,7 +166,7 @@ export class ReportParamsDialog {
     row.appendChild(inp.element);
   }
 
-  _submit() {
+  _submit(format = '') {
     const extra = {};
     for (const [key, ctrl] of Object.entries(this._inputs)) extra[key] = ctrl.getValue();
 
@@ -180,6 +180,9 @@ export class ReportParamsDialog {
       }
     }
 
+    // format=xlsx: тот же отчёт, но файлом Excel (хук report_xlsx_hook в reports/_report_engine.php);
+    // отчёт строится заново — данные актуальны на момент нажатия.
+    if (format) extra.format = format;
     this._dialog.hide();
     this._onPrint(extra);
   }
@@ -196,11 +199,6 @@ export class ReportParamsDialog {
       this._queries = [];
     }
 
-    if (!this._params.length && !this._queries.length) {
-      this._onPrint({});
-      return;
-    }
-
     this._dialog = new ui.Dialog(`[302] ${this._report.im_prn}`);
     this._dialog.setWidth('520px');
     this._dialog.setProperty('autoFocus', false);
@@ -211,9 +209,11 @@ export class ReportParamsDialog {
     const printBtn = new ui.Button(trs('View / Print'), () => this._submit());
     printBtn.setType('primary');
     printBtn.setFKey('Enter');
+    const excelBtn = new ui.Button(trs('Open in Excel'), () => this._submit('xlsx'));
     const closeBtn = new ui.Button(trs('Cancel'), () => this._dialog.hide());
     closeBtn.setFKey('Esc');
     footer.appendChild(printBtn.element);
+    footer.appendChild(excelBtn.element);
     footer.appendChild(closeBtn.element);
 
     this._dialog.show();

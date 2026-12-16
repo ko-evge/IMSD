@@ -31,11 +31,21 @@ names (like "Turnover") aren't always self-explanatory on their own.
    their report list immediately when the section opens.
 3. Pick a report from the list (double-click, or the **Select** button
    below the list).
-4. If the report has parameters (period, warehouse, grouping, etc.), a
-   parameter dialog opens. If it has no parameters, the report prints
-   right away.
-5. The report opens in a new browser tab as an HTML page, ready to print
-   (Ctrl+P) or save as PDF via the browser.
+4. A dialog opens with the report's parameters (period, warehouse,
+   grouping, etc.); a report without parameters shows the dialog too,
+   with just the buttons.
+5. **View / Print** opens the report in a new browser tab as an HTML page,
+   ready to print (Ctrl+P) or save as PDF via the browser.
+   **Open in Excel** builds the same report again and downloads it as an
+   `.xlsx` file named after the report, its parameters and the time
+   (for example `receiving_register_2026-01-01_2026-12-16_full_2026-12-16_1714.xlsx`);
+   open it in Excel or LibreOffice Calc. Numbers and dates arrive as
+   numbers and dates, so you can sum, filter and sort them. The file goes
+   to your browser's download folder — set the browser to ask where to
+   save if you want another place. Because the report is built again,
+   the figures are current at the moment you click, not those of a page
+   that was opened earlier. Charts and forms that need a document (invoices,
+   delivery notes) have no Excel version.
 
 The report tab gets its own short-lived permission to read the data —
 about 30 minutes, independent of your main session. Printing or saving

@@ -152,10 +152,11 @@ $flushDoc = function () use ($gen, $mode, &$curDoc, &$docDate, &$docWarehouse, &
     $docCount++;
 };
 
-$flushGroup = function () use ($gen, $groupBy, &$curGroup, &$groupQty, &$groupQtyAfter, &$groupAmountBefore, &$groupAmountAfter) {
+$flushGroup = function () use ($gen, $mode, $groupBy, &$curGroup, &$groupQty, &$groupQtyAfter, &$groupAmountBefore, &$groupAmountAfter) {
     if ($groupBy === 'none' || $curGroup === null) return;
-    if ($gen->hasBlock('group_subtotal')) {
-        $gen->print('group_subtotal', ['group_name' => $curGroup ?: '—', 'kol_op' => $groupQty, 'kol_op1' => $groupQtyAfter, 'amount_before' => $groupAmountBefore, 'amount_after' => $groupAmountAfter]);
+    $gsBlock = $mode === 'full' ? 'group_subtotal' : 'group_subtotal_short';   // ширины колонок короткого и полного режима разные
+    if ($gen->hasBlock($gsBlock)) {
+        $gen->print($gsBlock, ['group_name' => $curGroup ?: '—', 'kol_op' => $groupQty, 'kol_op1' => $groupQtyAfter, 'amount_before' => $groupAmountBefore, 'amount_after' => $groupAmountAfter]);
     }
     $groupQty = 0.0; $groupQtyAfter = 0.0; $groupAmountBefore = 0.0; $groupAmountAfter = 0.0;
 };

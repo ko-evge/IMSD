@@ -32,6 +32,9 @@
  */
 
 function report_progress_start(): void {
+    // В режиме Excel (format=xlsx) индикатор не нужен, а ob_flush/flush отправили бы
+    // заголовки раньше времени — файл XLSX уже нельзя было бы отдать с нужным типом.
+    if (in_array($_REQUEST['format'] ?? '', ['xlsx', 'gridcheck'], true)) return;
     echo <<<'HTML'
 <div id="rprog" style="position:fixed;top:12px;right:12px;z-index:9999;background:#fff;border:1px solid #d9d9d9;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.15);padding:8px 14px;display:flex;align-items:center;gap:8px;font:12px sans-serif;color:#555">
   <span style="display:inline-block;width:14px;height:14px;border:2px solid rgba(0,0,0,.15);border-top-color:#1677ff;border-radius:50%;animation:rprog-spin .8s linear infinite"></span>
@@ -50,6 +53,9 @@ HTML;
  * @param int|null $total если известно общее количество — покажет "N / M rows"
  */
 function report_progress_tick(int $n, ?int $total = null): void {
+    // В режиме Excel (format=xlsx) индикатор не нужен, а ob_flush/flush отправили бы
+    // заголовки раньше времени — файл XLSX уже нельзя было бы отдать с нужным типом.
+    if (in_array($_REQUEST['format'] ?? '', ['xlsx', 'gridcheck'], true)) return;
     $label = $total ? "Generating… {$n} / {$total} rows" : "Generating… {$n} rows";
     $safe  = json_encode($label);
     echo "<script>(function(){var e=document.getElementById('rprog-text');if(e)e.textContent={$safe};})();</script>\n";
@@ -58,6 +64,9 @@ function report_progress_tick(int $n, ?int $total = null): void {
 }
 
 function report_progress_done(): void {
+    // В режиме Excel (format=xlsx) индикатор не нужен, а ob_flush/flush отправили бы
+    // заголовки раньше времени — файл XLSX уже нельзя было бы отдать с нужным типом.
+    if (in_array($_REQUEST['format'] ?? '', ['xlsx', 'gridcheck'], true)) return;
     echo "<script>(function(){var e=document.getElementById('rprog');if(e)e.style.display='none';})();</script>\n";
     if (ob_get_level() > 0) @ob_flush();
     @flush();
